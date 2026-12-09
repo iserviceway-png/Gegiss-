@@ -1,0 +1,20 @@
+; GEGISS — réglages PHP recommandés (php.ini, .user.ini ou « Select PHP Version » de cPanel)
+expose_php = Off
+display_errors = Off
+display_startup_errors = Off
+log_errors = On
+error_log = /home/UTILISATEUR/logs/php-error.log
+allow_url_fopen = Off
+allow_url_include = Off
+file_uploads = Off
+max_input_vars = 200
+post_max_size = 8M
+max_execution_time = 30
+memory_limit = 128M
+session.use_strict_mode = 1
+session.cookie_httponly = 1
+session.cookie_secure = 1
+session.cookie_samesite = Strict
+disable_functions = exec,passthru,shell_exec,system,proc_open,popen,curl_multi_exec,show_source,pcntl_exec
+open_basedir = /home/UTILISATEUR:/tmp
+; extensions requises : pdo_mysql ou pdo_pgsql, mbstring, json, hash

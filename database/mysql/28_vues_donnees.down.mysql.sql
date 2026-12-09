@@ -1,0 +1,20 @@
+-- Annulation migration 28 (MySQL, non exécuté).
+DROP VIEW IF EXISTS `v_budget`;
+DROP VIEW IF EXISTS `v_biens`;
+DROP VIEW IF EXISTS `v_anciens`;
+DROP VIEW IF EXISTS `v_comite`;
+DROP VIEW IF EXISTS `v_departements`;
+DROP VIEW IF EXISTS `v_secretariat_courriers`;
+DROP VIEW IF EXISTS `v_secretariat_documents`;
+DROP VIEW IF EXISTS `v_cultes`;
+DROP VIEW IF EXISTS `v_musique_repertoire`;
+DROP VIEW IF EXISTS `v_musique_presences`;
+DROP VIEW IF EXISTS `v_musique_choristes`;
+DROP VIEW IF EXISTS `v_musique_chorales`;
+DROP VIEW IF EXISTS `v_ja_presences`;
+DROP VIEW IF EXISTS `v_ja_membres`;
+DROP VIEW IF EXISTS `v_ja_clubs`;
+DROP VIEW IF EXISTS `v_ecole_rapports`;
+DROP VIEW IF EXISTS `v_ecole_visiteurs`;
+DROP VIEW IF EXISTS `v_ecole_classes`;
+DROP VIEW IF EXISTS `v_donnees`;

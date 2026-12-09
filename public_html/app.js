@@ -1,0 +1,2 @@
+/* GEGISS */
+(function(){'use strict';function heal(){try{var n=document.getElementById('nav');if(!n||!n.querySelector('.v55t'))return;if(n.querySelectorAll('.v55sec').length<2&&typeof window.v55Render==='function')window.v55Render(true)}catch(e){}}setInterval(heal,2000);window.addEventListener('error',function(){setTimeout(heal,300)});})();

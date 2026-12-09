@@ -1,0 +1,21 @@
+# CSP — Lots 1 à 3 : checklist de déploiement unique
+
+## Après envoi du zip (dans cet ordre)
+1. **Ressources vérifiées** (une seule fois, machine connectée à Internet) :
+   - sur le serveur : `php security/scripts/preparer-ressources.php`
+   - ou sur votre PC : double-clic `PREPARER_RESSOURCES.bat`, puis envoyer `public_html/assets/js/face-sri.js` et `public_html/assets/fonts/`.
+   Sans cette étape, l'application fonctionne (reconnaissance faciale en mode local, police système).
+2. `php security/scripts/verifier-env.php` (secrets/.env) puis ouvrir le site, Ctrl+F5.
+3. Console (F12) : aucune erreur rouge « Content Security Policy » sur : connexion, tableau de bord, membres (enregistrer une fiche), finances, portail public, carte/recherche d'églises, impression d'un reçu/rapport (la fenêtre d'impression doit s'ouvrir), Nos Hymnes (fichier HTML), appels.
+4. Reconnaissance faciale fédérale : l'état doit passer à « fa » (moteur en ligne vérifié). Si « lbp » : console → message « [GEGISS] face-api refusé… » (empreintes absentes ou différentes).
+5. `https://votre-domaine/storage/logs/csp-report.log` → 403/404.
+6. Après quelques jours d'usage : `php security/scripts/lire-csp.php` → vérifier la ligne « unsafe-eval ». Si 0 : retirer `'unsafe-eval'` de `script-src` (meta + .htaccess + nginx).
+
+## Politique appliquée
+- `script-src-elem 'self' blob: CDN Maps` : plus aucun `<script>` inline (118 blocs extraits dans `assets/js/bNNN.js`, manifeste : `security/LOT3_MANIFESTE_SCRIPTS.txt`).
+- `script-src-attr 'unsafe-inline'`, `style-src-attr 'unsafe-inline'` : attributs `on…=` et `style=` tolérés (migration future, Lot 4).
+- `script-src … 'unsafe-inline' 'unsafe-eval'` : sert uniquement de repli aux très anciens navigateurs (sans CSP niveau 3) et à l'évaluation de face-api ; les navigateurs récents appliquent `script-src-elem` aux balises.
+- Report-Only : même politique sans `unsafe-eval`, rapports → `api/csp-report.php`.
+
+## En cas de problème (retour arrière sans redéployer)
+L'extraction des scripts fonctionne avec n'importe quelle CSP. Pour lever un blocage soudain : remplacer la valeur de l'en-tête `Content-Security-Policy` dans `public_html/.htaccess` ET le contenu de la balise `<meta http-equiv="Content-Security-Policy">` d'`index.html` par le texte de `security/CSP_ANCIENNE.txt` (sans `frame-ancestors` dans la balise meta).

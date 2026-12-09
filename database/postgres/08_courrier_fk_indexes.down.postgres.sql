@@ -1,0 +1,21 @@
+-- Annulation migration 08
+BEGIN;
+DROP INDEX IF EXISTS idx_courrier_archives_account_id;
+DROP INDEX IF EXISTS idx_courrier_corrections_account_id;
+DROP INDEX IF EXISTS idx_courrier_delegations_director_id;
+DROP INDEX IF EXISTS idx_courrier_delegations_granted_by;
+DROP INDEX IF EXISTS idx_courrier_delegations_revoked_by;
+DROP INDEX IF EXISTS idx_courrier_envois_account_id;
+DROP INDEX IF EXISTS idx_courrier_historique_account_id;
+DROP INDEX IF EXISTS idx_courrier_missions_from_account_id;
+DROP INDEX IF EXISTS idx_courrier_missions_remplace_par_mission_id;
+DROP INDEX IF EXISTS idx_courrier_missions_retiree_par_account_id;
+DROP INDEX IF EXISTS idx_courrier_pieces_jointes_account_id;
+DROP INDEX IF EXISTS idx_courrier_reponses_auteur_account_id;
+DROP INDEX IF EXISTS idx_courrier_reponses_mission_id;
+DROP INDEX IF EXISTS idx_courrier_validations_account_id;
+DROP INDEX IF EXISTS idx_courriers_created_by_account_id;
+DROP INDEX IF EXISTS idx_courriers_holder_account_id;
+DROP INDEX IF EXISTS idx_courriers_parent_id;
+DROP INDEX IF EXISTS idx_courriers_receptionniste_account_id;
+COMMIT;

@@ -1,0 +1,70 @@
+
+(function(){
+const $=id=>document.getElementById(id);
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ME=()=>{try{return typeof me!=='undefined'?me:null}catch(e){return null}};
+const FM=()=>{try{return window.fedMe&&fedMe()}catch(e){return null}};
+const isSys=()=>{const m=ME();return !!(m&&m.role==='admin')};
+const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const toast=t=>window.gToast&&gToast(t);
+const SELCSS='padding:8px;border:1px solid var(--bd);border-radius:8px;background:inherit;color:inherit';
+/* ===== 1. Vue fédération ===== */
+function churchesOf(fed){return [...new Set([...(window.fedChurches?fedChurches(fed):[]),...(db.eglises||[]).filter(e=>norm(e.federation||e.fed)===norm(fed)).map(e=>e.nom||e.eglise),...(db.users||[]).filter(u=>norm(u.federation||u.fed)===norm(fed)&&u.eglise).map(u=>u.eglise)].filter(Boolean))]}
+const money=a=>{const t={};a.forEach(e=>{const d=e.dev||'';t[d]=(t[d]||0)+(+e.montant||0)});const k=Object.keys(t);return k.length?k.map(d=>Math.round(t[d]*100)/100+' '+E(d)).join(' + '):'—'};
+const inP=(d,p)=>{d=String(d||'');const t=new Date().toISOString();return p==='all'||(p==='month'&&d.slice(0,7)===t.slice(0,7))||(p==='year'&&d.slice(0,4)===t.slice(0,4))};
+function fedBody(fed,p){const f=FM();const feds=f?[f.fed]:(window.gFeds?window.gFeds():['UCO','ACO','MIKIN']);fed=String(fed||feds[0]).replace(/[^\p{L}\p{N} .\-’]/gu,'');p=String(p||'all').replace(/[^\w]/g,'');const dept=f&&String(f.fedDept||'').trim(),fin=!dept;
+const rows=churchesOf(fed).map(c=>{const en=(db.entrees||[]).filter(e=>norm(e.egl)===norm(c)&&inP(e.date,p)),dp=(db.depts||[]).filter(d=>norm(d.egl)===norm(c)&&(!dept||norm(d.nom).includes(norm(dept))||norm(dept).includes(norm(d.nom)))),nm=(db.membres||[]).filter(m=>norm(m.egl)===norm(c)).length;
+return `<tr><td><b>${E(c)}</b></td><td>${nm}</td>${fin?`<td>${money(en.filter(e=>e.type==='Dîme'))}</td><td>${money(en.filter(e=>e.type==='Offrande'))}</td><td>${money(en.filter(e=>e.type==='Autre'))}</td>`:''}<td>${dp.map(d=>E(d.nom)+(d.resp?' <small class=mut>('+E(d.resp)+')</small>':'')).join('<br>')||'—'}</td></tr>`}).join('');
+return `<div class=card><h3>🏛️ Vue fédération ${E(fed)}</h3><p class=mut>${dept?'Vous voyez uniquement les départements « '+E(dept)+' » des églises de votre fédération.':'Églises de la fédération, avec leurs contributions et leurs départements.'}</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">${f?'':`<select style="${SELCSS}" onchange="fedOvSet(this.value,'${p}')">${feds.map(x=>`<option${x===fed?' selected':''}>${E(x)}</option>`).join('')}</select>`}${fin?`<select style="${SELCSS}" onchange="fedOvSet('${fed}',this.value)">${[['all','Tout'],['month','Ce mois'],['year','Cette année']].map(o=>`<option value=${o[0]}${o[0]===p?' selected':''}>${o[1]}</option>`).join('')}</select>`:''}</div><div class=tw style="overflow-x:auto"><table><tr><th>Église<th>Membres${fin?'<th>Mont Dîme<th>Mont Offrandes<th>Autres contributions':''}<th>Départements</tr>${rows||'<tr><td colspan=6 class=mut>Aucune église rattachée à cette fédération.</td></tr>'}</table></div></div>`}
+window.fedOvSet=function(fed,p){window._fov={fed,p};FM()?fedOverviewUI():go('fedView')};
+window.fedOverviewUI=function(){const f=FM();if(!f)return;const o=window._fov||{};$('root').innerHTML=admShell((window.GS&&GS.bar?GS.bar():'')+fedBody(o.fed,o.p),'<span class=cn>🏛️ Vue fédération</span>',true,'fedChatUI()')};
+window.annFedUI=function(){if(!FM())return;$('root').innerHTML=admShell((window.GS&&GS.bar?GS.bar():'')+V.annFed(),'<span class=cn>📢 Annonces fédération</span>',true,'fedChatUI()')};
+V.fedView=function(){if(!isSys())return '<div class=card><p>Accès réservé.</p></div>';const o=window._fov||{};return fedBody(o.fed,o.p)};
+const _fc=window.fedChatUI;if(_fc)window.fedChatUI=function(){_fc.apply(this,arguments);try{const h=$('fcHost');if(h&&!$('gfEntry'))h.insertAdjacentHTML('beforebegin','<div class=card id=gfEntry><div style="display:flex;gap:8px;flex-wrap:wrap"><button class=pri onclick="fedOverviewUI()">🏛️ Vue de ma fédération</button><button onclick="annFedUI()">📢 Annonces et communiqués</button></div></div>')}catch(e){}};
+/* ===== 2. Messagerie en groupes ===== */
+const G=()=>db.cgroups=Array.isArray(db.cgroups)?db.cgroups:[],M=()=>db.cmsgs=Array.isArray(db.cmsgs)?db.cmsgs:[],ADM=()=>db.cgAdm=db.cgAdm&&typeof db.cgAdm==='object'?db.cgAdm:{};
+const kid=()=>String(ME().id),myEgl=()=>{try{return curEgl()||ME().eglise||''}catch(e){return ME().eglise||''}};
+const users=eg=>(window.gDir?gDir():db.users||[]).filter(u=>norm(u.eglise)===norm(eg));
+const nameOf=id=>{const u=(window.gDir?gDir():db.users||[]).find(x=>String(x.id)===String(id));return u?u.nom:'?'};
+const isCAdm=g=>(ADM()[g.egl]||[]).map(String).includes(kid()),isGAdm=g=>isSys()||(g.admins||[]).map(String).includes(kid())||isCAdm(g);
+const inG=g=>(g.members||[]).map(String).includes(kid())&&!(g.blockedM||[]).map(String).includes(kid());
+const vis=()=>G().filter(g=>isSys()||(norm(g.egl)===norm(myEgl())&&inG(g)));
+const st=window._cg=window._cg||{gid:null,panel:'',stk:false};
+const STK=['👍','🙏','❤️','😊','😂','🙌','🎉','✝️','📖','🕊️','💐','👏'];
+function msgsHtml(g){const L=M().filter(m=>m.gid===g.id).sort((a,b)=>a.ts-b.ts).slice(-150);if(!L.length)return '<p class=mut style="text-align:center">Aucun message. Écrivez le premier !</p>';
+return L.map(m=>{const mine=String(m.from)===(ME()?kid():''),b=m.t==='stk'?`<div style="font-size:52px;line-height:1.1">${E(m.text)}</div>`:m.t==='voice'?`<audio controls src="${SU(m.data)}" style="max-width:100%"></audio>`:m.t==='file'?(/^image\//.test(m.mime)?`<img src="${SU(m.data)}" style="max-width:100%;border-radius:8px"><br>`:'')+`<a download="${E(m.fname)}" href="${SU(m.data)}">📎 ${E(m.fname)}</a>`:`<span style="white-space:pre-wrap">${E(m.text)}</span>`;
+return `<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'};margin:6px 0"><div style="max-width:82%;background:${mine?'#d8f0d2':'#eef1f4'};color:#16252f;border-radius:12px;padding:7px 10px"><small style="color:#6b7b86">${mine?'Moi':E(m.nom)}</small><br>${b}<br><small style="color:#6b7b86;font-size:10px">${new Date(m.ts).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</small></div></div>`}).join('')}
+const sigOf=g=>g?g.id+'|'+M().filter(m=>m.gid===g.id).length+'|'+(g.blocked?1:0)+'|'+(g.members||[]).length+(g.blockedM||[]).length:'';
+function fill(){const g=G().find(x=>x.id===st.gid),box=$('cgm');if(!box||!g)return;const near=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.innerHTML=msgsHtml(g);box.dataset.sig=sigOf(g);if(near||!box.dataset.init){box.scrollTop=box.scrollHeight;box.dataset.init=1}}
+function post(g,o){if(g.blocked&&!isGAdm(g))return alert('Ce groupe est bloqué.');if(!isSys()&&!inG(g))return;M().push(Object.assign({id:uid(),gid:g.id,egl:g.egl,from:kid(),nom:ME().nom,ts:Date.now()},o));save();fill()}
+window.cgSend=function(){const g=G().find(x=>x.id===st.gid),i=$('cgt');if(!g||!i||!i.value.trim())return;post(g,{t:'txt',text:i.value.trim()});i.value=''};
+window.cgStk=function(e){const g=G().find(x=>x.id===st.gid);if(g)post(g,{t:'stk',text:e});st.stk=false;const r=$('cgstk');if(r)r.style.display='none'};
+window.cgFile=function(inp){const f=inp.files[0],g=G().find(x=>x.id===st.gid);if(!f||!g)return;if(f.size>350000){inp.value='';return alert('Fichier trop lourd (max. 350 Ko).')}const r=new FileReader();r.onload=()=>{post(g,{t:'file',data:r.result,fname:f.name,mime:f.type});inp.value=''};r.readAsDataURL(f)};
+let rec=null;window.cgVoice=async function(){const b=$('cgmic'),g=G().find(x=>x.id===st.gid);if(!g)return;if(rec){rec.stop();return}
+if(!window.MediaRecorder||!navigator.mediaDevices)return alert('Message vocal non disponible sur ce navigateur.');
+try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];rec=new MediaRecorder(s);rec.ondataavailable=e=>ch.push(e.data);rec.onstop=()=>{s.getTracks().forEach(t=>t.stop());clearTimeout(rec._t);const bl=new Blob(ch,{type:rec.mimeType||'audio/webm'});rec=null;if(b)b.textContent='🎤';if(bl.size>350000)return alert('Message vocal trop long (max. ~1 minute).');const r=new FileReader();r.onload=()=>post(g,{t:'voice',data:r.result,mime:bl.type});r.readAsDataURL(bl)};rec.start();if(b)b.textContent='⏹️';rec._t=setTimeout(()=>rec&&rec.stop(),60000)}catch(e){alert('Micro inaccessible.')}};
+window.cgOpen=function(id){st.gid=id;st.panel='';go('cgroups')};
+window.cgNew=function(){const n=($('cgn')||{}).value;if(!n||!n.trim())return alert('Donnez un nom au groupe.');const eg=myEgl();if(!eg)return alert('Église introuvable.');const g={id:uid(),egl:eg,name:n.trim().slice(0,60),admins:[kid()],members:[kid()],blockedM:[],blocked:false,by:kid(),ts:Date.now()};G().push(g);save();st.gid=g.id;go('cgroups');toast('✅ Groupe créé')};
+window.cgPanel=function(p){st.panel=st.panel===p?'':p;go('cgroups')};
+window.cgSaveMembers=function(){const g=G().find(x=>x.id===st.gid);if(!g||!isGAdm(g))return;const mem=[...document.querySelectorAll('.cgm_in:checked')].map(x=>x.value),bl=[...document.querySelectorAll('.cgm_bl:checked')].map(x=>x.value);g.members=[...new Set([...(g.admins||[]).map(String),...mem])];g.blockedM=bl.filter(x=>!(g.admins||[]).map(String).includes(x));save();st.panel='';go('cgroups');toast('✅ Membres enregistrés')};
+window.cgBlockG=function(){const g=G().find(x=>x.id===st.gid);if(!g||!isGAdm(g))return;if(!g.blocked&&!confirm('Bloquer ce groupe ? Plus personne ne pourra écrire.'))return;g.blocked=!g.blocked;save();go('cgroups')};
+window.cgSetAdm=function(eg){const v=($('cga_'+norm(eg))||{}).value;if(!isSys())return;const a=ADM();a[eg]=v?[v]:[];save();toast('✅ Administrateur de la messagerie enregistré')};
+V.cgroups=function(){const m=ME();if(!m)return '';const gs=vis(),g=gs.find(x=>x.id===st.gid)||null;if(!g)st.gid=null;
+let h='';
+const create=`<div class=card><h3>➕ Nouveau groupe</h3><div style="display:flex;gap:8px"><input id=cgn maxlength=60 placeholder="Nom du groupe" style="flex:1"><button class=pri onclick="cgNew()">Créer</button></div></div>`;
+if(!g){h+=`<div class=card><h3>💬 Groupes de messagerie</h3>${gs.length?gs.map(x=>`<div class=ev style="padding:9px 0;cursor:pointer" onclick="cgOpen('${x.id}')"><b>${E(x.name)}</b>${x.blocked?' 🚫':''}${isSys()?` <small class=mut>${E(x.egl)}</small>`:''}<br><small class=mut>${(x.members||[]).length} membre(s) · ${M().filter(y=>y.gid===x.id).length} message(s)</small></div>`).join(''):'<p class=mut>Vous n’êtes dans aucun groupe pour le moment.</p>'}</div>`+create;
+if(isSys()){const egs=[...new Set((db.users||[]).map(u=>u.eglise).filter(Boolean))];h+=`<div class=card><h3>🛡️ Administrateur de la messagerie par église</h3><p class=mut>Il gère les groupes de son église (membres, blocage).</p>${egs.map(e=>`<div style="margin:6px 0"><b>${E(e)}</b><div style="display:flex;gap:8px"><select id="cga_${norm(e)}" style="${SELCSS};flex:1"><option value="">— aucun —</option>${users(e).map(u=>`<option value="${E(u.id)}"${(ADM()[e]||[]).map(String).includes(String(u.id))?' selected':''}>${E(u.nom)}</option>`).join('')}</select><button onclick="cgSetAdm('${E(e).replace(/'/g,'’')}')">OK</button></div></div>`).join('')||'<p class=mut>Aucun utilisateur enregistré.</p>'}</div>`}
+return h}
+const ga=isGAdm(g),blockedMe=g.blocked&&!ga;
+h+=`<div class=card><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button onclick="cgOpen(null)">←</button><b style="flex:1">${E(g.name)}</b>${ga?`<button onclick="cgPanel('mem')">👥</button><button onclick="cgBlockG()">${g.blocked?'🔓 Débloquer':'🚫 Bloquer'}</button>`:''}</div><small class=mut>🔍 Cette messagerie peut être consultée par l’administration du système.</small>${g.blocked?'<p style="color:#b3372f;margin:6px 0">🚫 Groupe bloqué : écriture impossible.</p>':''}`;
+if(st.panel==='mem'&&ga){h+=`<div style="border-top:1px solid var(--bd);margin-top:8px;padding-top:8px"><b>Membres du groupe</b><div style="max-height:220px;overflow:auto">${users(g.egl).map(u=>{const id=String(u.id),adm=(g.admins||[]).map(String).includes(id);return `<div style="display:flex;gap:10px;align-items:center;padding:4px 0"><label style="flex:1"><input type=checkbox class=cgm_in value="${E(id)}"${(g.members||[]).map(String).includes(id)?' checked':''}${adm?' disabled':''}> ${E(u.nom)}${adm?' ⭐':''}</label>${adm?'':`<label style="font-size:12px"><input type=checkbox class=cgm_bl value="${E(id)}"${(g.blockedM||[]).map(String).includes(id)?' checked':''}> bloqué</label>`}</div>`}).join('')}</div><button class=pri onclick="cgSaveMembers()">Enregistrer</button></div>`}
+h+=`<div id=cgm style="height:46vh;overflow:auto;margin:8px 0;padding:4px;background:#fafbfc0d;border-radius:8px">${msgsHtml(g)}</div>`;
+if(blockedMe||(!isSys()&&!inG(g))){h+='<p class=mut>Vous ne pouvez pas écrire dans ce groupe.</p>'}else{
+h+=`<div id=cgstk style="display:${st.stk?'flex':'none'};flex-wrap:wrap;gap:6px;margin-bottom:6px">${STK.map(e=>`<button style="font-size:26px;padding:2px 8px" onclick="cgStk('${e}')">${e}</button>`).join('')}</div><div style="display:flex;gap:6px;align-items:center"><button onclick="st_=document.getElementById('cgstk');st_.style.display=st_.style.display==='none'?'flex':'none'">😊</button><label style="cursor:pointer;font-size:22px">📎<input type=file hidden onchange="cgFile(this)"></label><button id=cgmic onclick="cgVoice()">🎤</button><input id=cgt placeholder="Message" style="flex:1" onkeydown="if(event.key==='Enter')cgSend()"><button class=pri onclick="cgSend()">➤</button></div>`}
+return h+'</div>'};
+setInterval(()=>{try{if(cur!=='cgroups'||!ME())return;const g=G().find(x=>x.id===st.gid),b=$('cgm');if(g&&b&&b.dataset.sig!==sigOf(g))fill()}catch(e){}},3000);
+/* modules et droits */
+[['fedView','Vue fédération','🏛️'],['cgroups','Groupes de messagerie','💬']].forEach(x=>{try{if(!MODS.some(y=>y[0]===x[0]))MODS.push([x[0],x[1]]);IC[x[0]]=x[2]}catch(e){}});
+const _c=window.can;window.can=function(k){if(k==='fedView')return isSys();if(k==='cgroups')return !!ME();return _c.apply(this,arguments)};
+})();
+

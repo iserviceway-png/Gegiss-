@@ -1,0 +1,7 @@
+# GEGISS — tâches planifiées (crontab -e). Adaptez /home/UTILISATEUR.
+# Sauvegarde chiffrée quotidienne à 02:30, conservation 30 jours
+30 2 * * *  /home/UTILISATEUR/security/scripts/backup-db.sh >> /home/UTILISATEUR/logs/gegiss-backup.log 2>&1
+# Contrôle de sécurité hebdomadaire (lundi 06:00)
+0 6 * * 1   /home/UTILISATEUR/security/scripts/check-security.sh /home/UTILISATEUR https://votre-domaine.com >> /home/UTILISATEUR/logs/gegiss-security.log 2>&1
+# Nettoyage des compteurs de débit temporaires (> 1 jour)
+15 3 * * *  find "$(php -r 'echo sys_get_temp_dir();')/gegiss_rl" -type f -mtime +1 -delete 2>/dev/null

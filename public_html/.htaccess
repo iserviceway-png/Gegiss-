@@ -1,0 +1,84 @@
+# GEGISS — Apache (cPanel). Nécessite mod_rewrite, mod_headers (recommandés : mod_deflate, mod_expires).
+Options -Indexes
+ServerSignature Off
+AddDefaultCharset UTF-8
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # HTTPS obligatoire (directement ou derrière un proxy / CDN)
+  RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # Transmet l'en-tête Authorization à PHP (CGI / FastCGI le suppriment sinon → API toujours en 401)
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  # MAJ 08/12 Lots 1b+3 — alignée sur la balise <meta> : balises <script> = 'self' + CDN uniquement (script-src-elem) ; attributs on…= et style="…" tolérés (script-src-attr / style-src-attr) ; 'unsafe-eval' conservé (face-api)
+  Header always set Content-Security-Policy "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net https://unpkg.com https://maps.googleapis.com https://maps.gstatic.com; script-src-elem 'self' blob: https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net https://unpkg.com https://maps.googleapis.com https://maps.gstatic.com; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; img-src * data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net https://unpkg.com https://*.googleapis.com https://maps.gstatic.com https://overpass-api.de https://overpass.kumi.systems https://maps.mail.ru https://nominatim.openstreetmap.org; frame-src 'self' https://www.google.com https://maps.google.com https://www.google.cd; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  Header always set Referrer-Policy "no-referrer"
+  # MAJ 08/12 Lot 1 — OBSERVATION : même politique SANS unsafe-eval, en rapport seul (ne bloque rien). Rapports → api/csp-report.php
+  Header always set Reporting-Endpoints "csp=\"/api/csp-report.php\""
+  Header always set Content-Security-Policy-Report-Only "default-src 'self' data: blob:; script-src 'self' blob: https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net https://unpkg.com https://maps.googleapis.com https://maps.gstatic.com; script-src-elem 'self' blob: https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net https://unpkg.com https://maps.googleapis.com https://maps.gstatic.com; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; img-src * data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net https://unpkg.com https://*.googleapis.com https://maps.gstatic.com https://overpass-api.de https://overpass.kumi.systems https://maps.mail.ru https://nominatim.openstreetmap.org; frame-src 'self' https://www.google.com https://maps.google.com https://www.google.cd; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /api/csp-report.php; report-to csp"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  # caméra / micro / localisation : uniquement ce site (reconnaissance faciale, QR, messages vocaux)
+  Header always set Permissions-Policy "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()"
+  Header unset X-Powered-By
+  # L'API ne doit jamais être mise en cache
+  <If "%{REQUEST_URI} =~ m#^/(?:[^/]+/)*api/#">
+    Header always set Cache-Control "no-store, max-age=0"
+  </If>
+</IfModule>
+
+# Fichiers sensibles : jamais servis
+<FilesMatch "(^\.|\.(env|sql|md|log|bak|ini|sh|lock|dist|example)$|^_init\.php$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# Le fichier robots.txt doit rester lisible malgré la règle ci-dessus
+<Files "robots.txt">
+  <IfModule mod_authz_core.c>
+    Require all granted
+  </IfModule>
+</Files>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType text/css "access plus 1 week"
+  ExpiresByType application/javascript "access plus 1 week"
+</IfModule>
+
+# MAJ 08/12 Lot 3 — visionneuse d'hymnes HTML : CSP propre (scripts du fichier conservés), cadre autorisé uniquement depuis ce site
+<Files "hymne-viewer.html">
+  <IfModule mod_headers.c>
+    Header always set Content-Security-Policy "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net https://unpkg.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline'; img-src * data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://gcore.jsdelivr.net https://unpkg.com https://*.googleapis.com https://maps.gstatic.com https://overpass-api.de https://overpass.kumi.systems https://maps.mail.ru https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+    Header always unset Content-Security-Policy-Report-Only
+    Header always set X-Frame-Options "SAMEORIGIN"
+  </IfModule>
+</Files>
+
+# MAJ 08/12 Lot 2 — empreintes face-api : toujours relues (régénérées par security/scripts/preparer-ressources.php)
+<Files "face-sri.js">
+  <IfModule mod_expires.c>
+    ExpiresActive Off
+  </IfModule>
+  <IfModule mod_headers.c>
+    Header always set Cache-Control "no-cache"
+  </IfModule>
+</Files>

@@ -1,0 +1,1 @@
+window.GP_CFG={"mode":"merged","appUrl":"index.html","siteUrl":"index.html","gmapsKey":""};

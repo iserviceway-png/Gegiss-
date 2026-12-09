@@ -1,0 +1,53 @@
+
+/* ===== GEGISS · Messagerie fédérale par groupes (séparée de la messagerie personnelle) ===== */
+(function(){
+'use strict';
+try{
+ const E=window.esc||((x)=>String(x??''));
+ const fedList=[['ACO_MIKIN','ACO ↔ MIKIN',['ACO','MIKIN']],['MIKIN_UCO','MIKIN ↔ UCO',['MIKIN','UCO']],['ACO_UCO','ACO ↔ UCO',['ACO','UCO']],['ALL_FEDS','Groupe général ACO – MIKIN – UCO',['ACO','MIKIN','UCO']],['ACO_INTERNAL','Groupe interne ACO',['ACO']],['MIKIN_INTERNAL','Groupe interne MIKIN',['MIKIN']],['UCO_INTERNAL','Groupe interne UCO',['UCO']]];
+ const garr=()=>{db.fedGroups=Array.isArray(db.fedGroups)?db.fedGroups:[];return db.fedGroups};
+ const marr=()=>{db.fedGroupMsgs=Array.isArray(db.fedGroupMsgs)?db.fedGroupMsgs:[];return db.fedGroupMsgs};
+ const fusers=()=>Array.isArray(db.fedResp)?db.fedResp:[];
+ const groupBy=id=>garr().find(g=>g.id===id);
+ const activeFedUser=()=>window.fedMe?window.fedMe():null;
+ const isAdmin=()=>typeof me!=='undefined'&&me&&me.role==='admin';
+ const selfId=()=>{const a=activeFedUser();return a?a.id:(isAdmin()?'admin:'+me.id:null)};
+ const selfName=()=>{const a=activeFedUser();return a?a.nom:(isAdmin()?'Administrateur': 'Utilisateur')};
+ const seed=()=>{let changed=false;fedList.forEach(([id,name,feds])=>{let g=garr().find(x=>x.id===id);if(!g){g={id,name,feds,members:[],created:Date.now()};garr().push(g);changed=true;}
+   if(!Array.isArray(g.members))g.members=[];
+   if(!g.seeded){fusers().filter(u=>feds.includes(u.fed)&&!u.blocked).forEach(u=>{if(!g.members.includes(u.id))g.members.push(u.id)});g.seeded=true;changed=true;}
+   g.name=name;g.feds=feds;
+ });if(changed)try{save()}catch(e){} };
+ const allowedGroup=g=>{if(!g)return false;const a=activeFedUser();return !!(a&&!a.blocked&&g.feds.includes(a.fed)&&g.members.includes(a.id));};
+ const myUnread=window.__fgUnread=()=>{const id=selfId();if(!id)return 0;return marr().filter(m=>m.from!==id&&(!m.readBy||!m.readBy.includes(id))&&allowedGroup(groupBy(m.gid))).length};
+ const fmtTime=ts=>new Date(ts||Date.now()).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+ const safeSize=bytes=>bytes<1024?bytes+' o':bytes<1024*1024?(bytes/1024).toFixed(0)+' Ko':(bytes/1024/1024).toFixed(1)+' Mo';
+ window.fedGroupsUI=function(gid){seed();if(!activeFedUser()&&!isAdmin())return alert('Connectez-vous avec un compte de responsable fédéral autorisé.');window._fgSel=gid||window._fgSel||null;window._fgFile=null;
+  const body=`<div class=card><div class=row><div><h2 style="margin:0">💬 Messagerie fédérale — Groupes</h2><p class=mut style="margin:4px 0">Espace distinct de la messagerie personnelle. Chaque groupe possède son historique, ses participants, ses pièces jointes et ses notifications.</p></div><span class=tag>Non lus : ${myUnread()}</span></div><div class=row><button onclick="fedChatUI()">← Messagerie individuelle</button>${isAdmin()?'<button class=pri onclick="fgManage()">⚙️ Gérer les accès</button>':''}</div></div><div id=fgHost></div>`;
+  $('root').innerHTML=admShell((window.GS&&GS.bar?GS.bar():'')+body,'<span class=cn>💬 Groupes fédéraux</span>',true,'adminQueryUI()');window.fgRender();
+ };
+ window.fgRender=function(){seed();const host=$('fgHost');if(!host)return;const sel=window._fgSel,g=sel&&groupBy(sel),id=selfId();
+  let list=garr().filter(allowedGroup).map(x=>{const unread=marr().filter(m=>m.gid===x.id&&m.from!==id&&(!m.readBy||!m.readBy.includes(id))).length;const last=marr().filter(m=>m.gid===x.id).sort((a,b)=>b.ts-a.ts)[0];return `<button class="${sel===x.id?'pri':''}" style="text-align:left;white-space:normal" onclick="fgOpen('${x.id}')">${E(x.name)} ${unread?`<b>(${unread})</b>`:''}<br><small>${E((last&&last.txt||'Aucun message').slice(0,58))}</small></button>`}).join('');
+  if(!g||!allowedGroup(g)){host.innerHTML=`<div class=card><h3>Groupes disponibles</h3><div class=row>${list||'<p class=mut>Aucun groupe accessible. Demandez à l’administrateur de vous ajouter.</p>'}</div></div>`;return;}
+  const members=fusers().filter(u=>g.members.includes(u.id));const msgs=marr().filter(m=>m.gid===g.id).sort((a,b)=>a.ts-b.ts);
+  msgs.forEach(m=>{m.readBy=Array.isArray(m.readBy)?m.readBy:[];if(id&&!m.readBy.includes(id))m.readBy.push(id)});if(msgs.length)save();
+  const history=msgs.map(m=>`<div class="bb${m.from===id?' me':''}" style="max-width:92%"><b>${E(m.by||'Responsable')}</b><br>${E(m.txt||'').replace(/\n/g,'<br>')}${m.file?`<div style="margin-top:7px">📎 <a href="${SU(m.file.data)}" download="${E(m.file.name)}">${E(m.file.name)}</a> <small>(${safeSize(m.file.size||0)})</small>${String(m.file.type||'').startsWith('image/')?`<br><img alt="Pièce jointe" src="${SU(m.file.data)}" style="max-width:180px;max-height:160px;border-radius:8px;margin-top:5px">`:''}</div>`:''}<span class=mt>${fmtTime(m.ts)}${m.from===id?' · envoyé au groupe':''}</span></div>`).join('');
+  host.innerHTML=`<div class=grid style="grid-template-columns: minmax(180px, .8fr) minmax(280px, 1.8fr);gap:12px"><div class=card><h3>📚 Mes groupes</h3><div class=col>${list||'<p class=mut>Aucun groupe disponible.</p>'}</div><hr><b>Participants (${members.length})</b><div class=col>${members.map(u=>`<div class=row style="justify-content:flex-start"><span class=av style="background:#2a8fe0">${E(String(u.nom||'?').slice(0,1).toUpperCase())}</span><span>${E(u.nom)}<br><small class=mut>${E(u.fed)} · ${E(u.fedRole||'Responsable')}</small></span></div>`).join('')}</div>${isAdmin()?`<button onclick="fgManage('${g.id}')">⚙️ Gérer les participants et droits</button>`:''}</div><div class=card style="padding:10px"><div class=cth><div><b>${E(g.name)}</b><br><small>${E(g.feds.join(' · '))} · ${members.length} participant(s)</small></div></div><div class=cms id=fgMsgs style="height:330px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px">${history||'<div class=dsep>Aucun message. Écrivez le premier.</div>'}</div><div class=ctc style="display:flex;gap:6px;align-items:center"><input type=file id=fgAttach onchange="fgAttachPick(this)" style="max-width:125px"><textarea id=fgTxt rows=2 placeholder="Écrire au groupe…" style="flex:1"></textarea><button class=pri onclick="fgSend('${g.id}')">➤ Envoyer</button></div><small class=mut>Pièce jointe limitée à 700 Ko par fichier pour assurer la synchronisation entre fédérations. Les messages sont conservés dans l’historique du groupe.</small></div></div>`;
+  const box=$('fgMsgs');if(box)box.scrollTop=box.scrollHeight;
+ };
+ window.fgOpen=function(id){window._fgSel=id;window.fgRender()};
+ window.fgAttachPick=function(inp){const f=inp&&inp.files&&inp.files[0];window._fgFile=null;if(!f)return;if(f.size>700000){alert('Fichier trop volumineux. Limite : 700 Ko pour assurer la synchronisation.');inp.value='';return;}const r=new FileReader();r.onload=()=>{window._fgFile={name:f.name,type:f.type||'application/octet-stream',size:f.size,data:r.result};};r.onerror=()=>alert('Impossible de lire cette pièce jointe.');r.readAsDataURL(f)};
+ window.fgSend=function(gid){const g=groupBy(gid),id=selfId(),a=activeFedUser(),txt=(($('fgTxt')||{}).value||'').trim(),file=window._fgFile;if(!g||!allowedGroup(g))return alert('⛔ Vous ne faites pas partie de ce groupe.');if(!txt&&!file)return alert('Écrivez un message ou joignez un fichier.');if(file&&file.data&&file.data.length>1000000)return alert('Pièce jointe trop volumineuse pour la synchronisation.');
+  const m={id:(window.uid?uid():Date.now().toString(36)),gid,ts:Date.now(),date:typeof today==='function'?today():new Date().toISOString().slice(0,10),from:id,by:selfName(),fed:a?a.fed:'ADMIN',txt,file:file||null,readBy:[id]};marr().push(m);const ok=save();if(!ok)alert('Le message est dans la session, mais la sauvegarde locale a signalé une erreur.');try{if(typeof log==='function')log('Message envoyé dans le groupe fédéral « '+g.name+' »',m.by,'Messagerie fédérale')}catch(e){}window._fgFile=null;window.fgRender();if(window.GS&&GS.cfgOn&&GS.cfgOn())GS.sync();};
+ window.fgManage=function(gid){if(!isAdmin())return alert('Seul l’administrateur peut gérer les membres et les droits des groupes.');seed();const g=groupBy(gid)||garr()[0];if(!g)return;const candidates=fusers().filter(u=>g.feds.includes(u.fed));
+  $('root').innerHTML=admShell(`<div class=card><div class=row><h2>⚙️ Accès au groupe : ${E(g.name)}</h2><button onclick="fedGroupsUI('${g.id}')">← Retour au groupe</button></div><p class=mut>Seuls les responsables des fédérations concernées peuvent être ajoutés. Décochez un nom pour retirer immédiatement son accès à l’historique et aux messages de ce groupe.</p><div class=col>${candidates.map(u=>`<label class=ck><input type=checkbox class=fg_member value="${E(u.id)}"${g.members.includes(u.id)?' checked':''}> <b>${E(u.nom)}</b> — ${E(u.fed)} — ${E(u.fedRole||'Responsable')}${u.blocked?' (compte bloqué)':''}</label>`).join('')||'<p>Aucun responsable enregistré pour les fédérations de ce groupe.</p>'}</div><p id=fgErr class=err></p><div class=row><button class=pri onclick="fgManageSave('${g.id}')">Enregistrer les accès</button><button onclick="fedGroupsUI('${g.id}')">Annuler</button></div></div>`,`<span class=cn>⚙️ Accès groupes</span>`,true,'adminQueryUI()');
+ };
+ window.fgManageSave=function(gid){if(!isAdmin())return;const g=groupBy(gid);if(!g)return;g.members=[...document.querySelectorAll('.fg_member:checked')].map(x=>x.value);g.updated=Date.now();if(!save()){const e=$('fgErr');if(e)e.textContent='Erreur de sauvegarde. Réessayez.';return;}try{log('Droits des participants modifiés pour le groupe '+g.name)}catch(e){}alert('Accès du groupe enregistrés.');window.fedGroupsUI(gid)};
+ // Expose a clear entry point from the existing individual federal messenger.
+ const oldChat=window.fedChatUI;
+ window.fedChatUI=function(){oldChat.apply(this,arguments);try{const h=$('fcHost');if(h&&!$('fgEntry'))h.insertAdjacentHTML('beforebegin',`<div class=card id=fgEntry><div class=row><div><b>👥 Groupes fédéraux</b><br><small class=mut>Canaux ACO–MIKIN, MIKIN–UCO, ACO–UCO, groupe général et groupes internes.</small></div><button class=pri onclick="fedGroupsUI()">Ouvrir les groupes <span id=fgUnreadBadge>${myUnread()?`(${myUnread()})`:''}</span></button></div></div>`)}catch(e){console.warn(e)}};
+ let lastUnread=0;window.fgPoll=function(){try{if(!activeFedUser()&&!isAdmin())return;const n=myUnread(),b=$('fgUnreadBadge');if(b)b.textContent=n?'('+n+')':'';if(n>lastUnread&&window._fgSel&&$('fgHost'))window.fgRender();if(n>lastUnread&&!$('fgHost')&&typeof toast==='function')toast('💬','Groupe fédéral','Nouveau message dans un groupe',()=>window.fedGroupsUI());lastUnread=n}catch(e){}};
+ setInterval(window.fgPoll,4000);
+ seed();
+}catch(e){console.error('Messagerie fédérale par groupes :',e)}
+})();
