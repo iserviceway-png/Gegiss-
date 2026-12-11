@@ -117,6 +117,7 @@ if ($act === 'churches' && $method === 'GET') {
 
 /* ───────────── Côté MEMBRE ───────────── */
 if (empty($_SERVER['HTTP_X_USER_TOKEN']) && ua_blocked($pdo)) { g_fail(403, 'Application désactivée par le super administrateur.'); }
+if (in_array($act, ['login'], true) && g_env('MEMBER_LOGIN_ENABLED', '0') !== '1') { g_fail(503, 'Ce service n\'est pas encore configuré, merci d\'entrer en contact avec l\'administrateur système.'); }   // connexion membre DÉSACTIVÉE (MEMBER_LOGIN_ENABLED=1 pour réactiver)
 if ($act === 'login' && $method === 'POST') {
     $in = g_input();
     $church = g_int($in['church_id'] ?? null, 'church_id');

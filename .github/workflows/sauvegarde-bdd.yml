@@ -1,0 +1,32 @@
+# GEGISS — sauvegarde quotidienne GRATUITE de la base Supabase, chiffrée, conservée 30 jours (onglet Actions → run → Artifacts).
+# Prérequis : dépôt GitHub PRIVÉ. Secrets (Settings → Secrets and variables → Actions) :
+#   DATABASE_URL        = postgresql://postgres.IDPROJET:MOTDEPASSE@aws-0-XXXX.pooler.supabase.com:5432/postgres?sslmode=require   (Session pooler)
+#   BACKUP_PASSPHRASE   = longue phrase secrète (≥ 24 caractères) — sans elle la sauvegarde est illisible : GARDEZ-LA ailleurs aussi.
+# Restauration : gpg -d gegiss-AAAA-MM-JJ.sql.gz.gpg | gunzip | psql "URL_DE_LA_NOUVELLE_BASE"
+name: Sauvegarde base GEGISS
+on:
+  schedule: [{ cron: "0 2 * * *" }]
+  workflow_dispatch: {}
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Client PostgreSQL 17
+        run: |
+          sudo apt-get install -y curl ca-certificates gnupg >/dev/null
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update >/dev/null && sudo apt-get install -y postgresql-client-17 >/dev/null
+      - name: Dump chiffré
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$DATABASE_URL" && test -n "$BACKUP_PASSPHRASE" || { echo "Secrets manquants"; exit 1; }
+          F="gegiss-$(date -u +%F).sql.gz.gpg"
+          /usr/lib/postgresql/17/bin/pg_dump --no-owner --no-privileges "$DATABASE_URL" | gzip -9 | gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o "$F"
+          test "$(stat -c%s "$F")" -gt 20000 || { echo "Sauvegarde anormalement petite"; exit 1; }
+          echo "FILE=$F" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with: { name: gegiss-sauvegarde, path: "${{ env.FILE }}", retention-days: 30 }

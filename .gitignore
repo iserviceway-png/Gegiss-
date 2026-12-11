@@ -10,3 +10,6 @@ storage/courrier/*
 storage/logs/*
 !storage/logs/.gitkeep
 !storage/logs/.htaccess
+
+# Scripts SQL : gardés sur votre PC (INSTALLER_BASE_SUPABASE.bat), non envoyés sur GitHub
+database/

@@ -51,7 +51,7 @@ let pendingKey=null;
 function box(){return $('gpay_mb')}
 function memberShell(){let b=box();if(b)return b;const root=$('root');if(!root)return null;const cards=[...root.querySelectorAll('.card')];const at=cards.find(c=>/Mon état financier/.test(c.textContent))||cards[cards.length-1];
   b=document.createElement('div');b.id='gpay_mb';b.className='card gpay';b.style.cssText='max-width:none;text-align:left;padding:18px';if(at&&at.parentNode)at.parentNode.insertBefore(b,at.nextSibling);else root.appendChild(b);return b}
-async function memberMount(tok){MT=tok;if(!MT)return;if(pollT){clearInterval(pollT);pollT=null}const b=memberShell();if(!b)return;
+async function memberMount(tok){if(window.GPAY_OFF){const x=document.getElementById('gpay_mb');if(x)x.remove();return}MT=tok;if(!MT)return;if(pollT){clearInterval(pollT);pollT=null}const b=memberShell();if(!b)return;
   const r=await mq('config');if(r.s===401)return;
   if(r.s!==200){b.remove();return}                      // module indisponible : aucune carte
   CFG=r.j;if(CFG.mode==='off'){b.remove();return}
@@ -182,9 +182,11 @@ try{if(typeof V==='object'&&typeof V.finance==='function'){const _v=V.finance;co
 if(!pollS)pollS=setInterval(alertTick,15000);setTimeout(alertTick,2500);
 /* ═════════════ V1.72 — GEGISS PAY VISIBLE POUR TOUS (bouton permanent, écran de paiement, connexion membre) ═════════════ */
 let OV_TOK=null;
+window.GPAY_OFF=true;const PAY_OFF=true; /* GEGISS Pay désactivé : mettre false (et GEGISS_PAY_ENABLED=1 côté serveur) pour réactiver */
 async function eq(a,o){o=o||{};const c=cfg();if(!c.base)return{s:0,j:{error:'Serveur non configuré.'}};const h={'Authorization':'Bearer '+c.token};const q={method:o.body?'POST':'GET',headers:h};if(o.body){h['Content-Type']='application/json';q.body=JSON.stringify(o.body)}
   try{const r=await fetch(c.base+'espace_membre.php?a='+a,q);let j={};try{j=await r.json()}catch(e){}return{s:r.status,j}}catch(e){return{s:0,j:{error:'Serveur injoignable.'}}}}
 async function openPay(){
+  if(PAY_OFF){overlay(`<div class=gp-noprint style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">💳 GEGISS PAY</h3><button style="width:auto" onclick="GPAY.close()">✖ Fermer</button></div><div class=gp-box><b>Ce service n’est pas encore configuré, merci d’entrer en contact avec l’administrateur système.</b></div>`);return}
   const ex=$('gpay_mb');if(ex&&!$('gpay_ov')){try{ex.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}return}
   const tok=(typeof window.__mbTok==='function'&&window.__mbTok())||OV_TOK;
   overlay(`<div class=gp-noprint style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">💳 GEGISS PAY</h3><button style="width:auto" onclick="GPAY.close()">✖ Fermer</button></div><p class=mut style="margin:4px 0 8px">Payez votre dîme, vos offrandes et autres contributions par Mobile Money (M-Pesa, Orange Money, Airtel Money). Le code secret se tape chez votre opérateur : GEGISS ne le voit jamais.</p><div id=gpay_ovm></div><div id=gpay_mb class=gpay style="max-width:none;padding:0"></div>`);

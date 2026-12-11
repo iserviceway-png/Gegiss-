@@ -47,34 +47,40 @@ const PHOTOS={
   priere:{...PH('priere'),alt:'Femme africaine en prière, mains jointes, à la lumière des bougies',by:'Tosin Superson',url:'https://www.pexels.com/photo/prayer-and-devotion-in-a-nigerian-church-30356537/'},
   culte:{...PH('culte-sabbat'),alt:'Deux responsables de l’Église assis parmi les fidèles pendant le culte',by:'Bobby Dimas',url:'https://www.pexels.com/photo/vibrant-sunday-service-in-ornate-church-interior-38232286/'},
   bible:{...PH('bible'),alt:'Bible ouverte sous une lumière douce',by:'Nicole Finkel',url:'https://www.pexels.com/photo/close-up-of-open-bible-on-table-11696719/'},
-  enfant:{...PH('enfant-espoir'),alt:'Enfant noir souriant regardant au loin, plein d’espoir',by:'RDNE Stock project',url:'https://www.pexels.com/photo/a-young-girl-with-curly-hair-8083790/'},
+  enfant:{...PH('enfant-espoir'),own:1,alt:'Enfants éclaireurs en uniforme, souriants',by:'GEGISS',url:''},
   sabbat:{...PH('sabbat'),alt:'Assemblée en prière et en adoration pendant le culte du Sabbat',by:'MBARAGA BERNARD',url:'https://www.pexels.com/photo/joyful-celebration-in-a-vibrant-church-setting-35388499/'},
   service:{...PH('carte-service'),alt:'Bénévoles distribuant des vêtements à la communauté',by:'Speak Media Uganda',url:'https://www.pexels.com/photo/community-food-distribution-event-34455714/'},
-  encourage:{...PH('encouragement'),alt:'Personne les bras ouverts face au soleil levant',by:'Victor Freitas',url:'https://www.pexels.com/photo/person-spreading-hands-against-sun-847484/'},
-  evenements:{...PH('evenements'),alt:'Femme en prière au milieu d’une foule',by:'Jean-Merci Nam',url:'https://www.pexels.com/photo/a-woman-spreading-her-arms-in-prayer-13742659/'},
-  choraleDos:{...PH('chorale-dos'),alt:'Chorale en robes dorées',by:'David Iloba',url:'https://www.pexels.com/photo/a-group-of-people-in-graduation-gowns-16278649/'},
-  blog:{...PH('blog'),alt:'Femmes en adoration',by:'Luis Quintero',url:'https://www.pexels.com/photo/women-wearing-brown-dress-close-up-photography-2774546/'},
-  chant:{...PH('louange-nb'),alt:'Femme chantant au milieu de l’assemblée',by:'Wo Nfoni Media',url:'https://www.pexels.com/photo/black-and-white-candid-photo-of-a-woman-singing-in-a-crowd-14210156/'},
-  pasteur:{...PH('pasteur'),alt:'Pasteur levant les mains en adoration',by:'Kureng Workx',url:'https://www.pexels.com/photo/a-man-wearing-a-clerical-shirt-with-tab-collar-raising-his-hands-7878641/'},
-  medPriere:{...PH('med-priere'),alt:'Homme en prière devant une Bible ouverte, seul dans une église',by:'LekePOV',url:'https://www.pexels.com/photo/man-praying-alone-in-empty-church-pews-31963392/'},
-  medBible:{...PH('med-bible'),alt:'Jeune femme lisant attentivement la Bible',by:'Tima Miroshnichenko',url:'https://www.pexels.com/photo/woman-in-white-jacket-reading-a-bible-6860853/'},
-  medRecueil:{...PH('med-recueil'),alt:'Homme recueilli, le visage dans les mains, pendant le culte',by:'Wo Nfoni Media',url:'https://www.pexels.com/photo/man-in-church-standing-and-praying-with-his-hands-covering-face-14210135/'},
-  ensEtude:{...PH('ens-etude'),alt:'Trois femmes étudiant la Bible ensemble',by:'Ninthgrid',url:'https://www.pexels.com/photo/african-women-engaging-in-bible-study-together-30689318/'},
-  ensPred:{...PH('ens-predication'),alt:'Prédicateur présentant un enseignement biblique devant l’assemblée',by:'Safari Consoler',url:'https://www.pexels.com/photo/grayscale-photo-of-a-man-preaching-12076387/'},
-  ensGroupe:{...PH('ens-groupe'),alt:'Mains posées sur une Bible ouverte lors d’une étude en groupe',by:'Caleb Oquendo',url:'https://www.pexels.com/photo/hands-reading-a-bible-at-a-study-group-34612053/'},
-  vieCulte:{...PH('vie-culte'),alt:'Fidèles en prière à genoux pendant le culte',by:'David Iloba',url:'https://www.pexels.com/photo/people-praying-inside-a-church-16274229/'},
+  encourage:{...PH('encouragement'),own:1,alt:'Une femme assise face à la mer au coucher du soleil',by:'GEGISS',url:''},
+  campTentes1:{...PH('campTentes1'),own:1,alt:'Camp meeting : tentes vertes dans la forêt et repas partagé',by:'GEGISS',url:''},
+  campTentes2:{...PH('campTentes2'),own:1,alt:'Grande tente bleue et blanche du camp meeting, assemblée sous la tente',by:'GEGISS',url:''},
+  choraleBleue:{...PH('choraleBleue'),own:1,alt:'Chorale en robes bleues et étoles dorées pendant un chant',by:'GEGISS',url:''},
+  priereA:{...PH('priereA'),own:1,alt:'Fidèles en prière, mains ouvertes, en noir et blanc',by:'GEGISS',url:''},
+  priereB:{...PH('priereB'),own:1,alt:'Femme en prière, les yeux fermés, au milieu de l’assemblée',by:'GEGISS',url:''},
+  priereC:{...PH('priereC'),own:1,alt:'Foule en prière, mains levées vers le ciel',by:'GEGISS',url:''},
+  evenements:{...PH('evenements'),own:1,alt:'Camp meeting : tentes dressées sous les palmiers',by:'GEGISS',url:''},
+  choraleDos:{...PH('chorale-dos'),own:1,alt:'Chorale en robes colorées pendant un chant',by:'GEGISS',url:''},
+  blog:{...PH('blog'),own:1,alt:'Femmes réunies en adoration',by:'GEGISS',url:''},
+  chant:{...PH('louange-nb'),own:1,alt:'Mains levées en louange pendant le culte',by:'GEGISS',url:''},
+  pasteur:{...PH('pasteur'),own:1,alt:'Pasteur les bras ouverts devant l’assemblée',by:'GEGISS',url:''},
+  medPriere:{...PH('med-priere'),own:1,alt:'Homme en prière, mains jointes devant une Bible',by:'GEGISS',url:''},
+  medBible:{...PH('med-bible'),own:1,alt:'Bible ouverte sous une lumière douce',by:'GEGISS',url:''},
+  medRecueil:{...PH('med-recueil'),own:1,alt:'Femme recueillie en prière à la lumière des bougies',by:'GEGISS',url:''},
+  ensEtude:{...PH('ens-etude'),own:1,alt:'Étude biblique en groupe',by:'GEGISS',url:''},
+  ensPred:{...PH('ens-predication'),own:1,alt:'Prédicateur présentant un enseignement devant l’assemblée',by:'GEGISS',url:''},
+  ensGroupe:{...PH('ens-groupe'),own:1,alt:'Membres réunis et souriants pendant le culte',by:'GEGISS',url:''},
+  vieCulte:{...PH('vie-culte'),own:1,alt:'Fidèle en prière à genoux pendant le culte',by:'GEGISS',url:''},
   vieService:{...PH('vie-service'),alt:'Bénévoles apportant de l’aide à une personne en fauteuil roulant',by:'RDNE Stock project',url:'https://www.pexels.com/photo/love-people-africa-travel-6646878/'},
-  vieCommunion:{...PH('vie-communion'),alt:'Membres réunis, main dans la main, autour de la Bible',by:'Tima Miroshnichenko',url:'https://www.pexels.com/photo/group-of-people-praying-in-the-living-room-6860385/'},
+  vieCommunion:{...PH('vie-communion'),own:1,alt:'Membres réunis dans la communion fraternelle',by:'GEGISS',url:''},
   /* photographies fournies par GEGISS (own:1 = hors crédits Pexels) */
   jeunesse:{...PH('jeunesse'),own:1,alt:'Responsables de la jeunesse adventiste en tenue officielle verte, foulard jaune au cou, pouces levés sur une pelouse',by:'GEGISS',url:''},
   mifem:{...PH('mifem'),own:1,alt:'Deux femmes du département MIFEM, souriantes, en tenues bleues « Femmes pour Christ — J’irai atteindre mon monde »',by:'GEGISS',url:''},
-  sabbatPsaume:{...PH('sabbatPsaume'),own:1,alt:'Carte « Happy Sabbath » : une main tendue vers le soleil, Psaume 31:14-15',by:'GEGISS',url:''},
+  sabbatPsaume:{...PH('sabbatPsaume'),own:1,alt:'Fidèles montant vers l’église au coucher du soleil',by:'GEGISS',url:''},
   proverbes:{...PH('proverbes'),own:1,alt:'Une femme assise sur un rocher face à la mer au coucher du soleil, Proverbes 3:5-6',by:'GEGISS',url:''},
   priereFemme:{...PH('priereFemme'),own:1,alt:'Femme africaine en prière, mains jointes, à la lumière des bougies',by:'GEGISS',url:''},
   egliseSoir:{...PH('egliseSoir'),own:1,alt:'Fidèles montant vers une église au coucher du soleil, entre les palmiers',by:'GEGISS',url:''},
   adminUnion:{...PH('adminUnion'),own:1,alt:'Administrateurs de l’Union assis parmi les fidèles pendant le culte, Bible sur les genoux',by:'GEGISS',url:''},
   adminPres:{...PH('adminPres'),own:1,alt:'Administrateurs de l’Union et de la Division accueillis lors d’un culte d’ensemble en présence du Président de la République',by:'GEGISS',url:''},
-  choraleGospel:{...PH('choraleGospel'),own:1,alt:'Chorale gospel en robes bleues, rouges, violettes et vertes chantant avec joie dans une église',by:'GEGISS',url:''},
+  choraleGospel:{...PH('choraleGospel'),own:1,alt:'Chorale gospel en robes rouges, mains levées',by:'GEGISS',url:''},
   mamans:{...PH('mamans'),own:1,alt:'Groupe de mamans du département MIFEM réunies en plein air, tee-shirts « Voix de la femme »',by:'GEGISS',url:''},
   tem1:{...PH('tem1'),own:1,alt:'Une main tendue vers la lumière : témoignage de foi',by:'GEGISS',url:''},
   tem2:{...PH('tem2'),own:1,alt:'Un avocat plaidant devant un tribunal : témoignage de justice et de foi',by:'GEGISS',url:''},
@@ -120,7 +126,7 @@ const visExtras=cid=>{const a=((VISD().extras||{})[cid]||[]).filter(e=>e&&/^[\w]
 /* rubriques avec carrousel d'images (5 s) */
 const RUB={
  meditation:{cat:'Méditation',t:'Méditation',p:'Prendre le temps de prier, de lire la Parole et de se recueillir devant Dieu.',v:'Reçois favorablement les paroles de ma bouche et les sentiments de mon cœur, ô Éternel, mon rocher et mon libérateur !',ref:'Psaume 19:15',
-  imgs:[['medPriere','Un cœur à cœur avec Dieu dans la prière','center 40%'],['medBible','Méditer la Parole de Dieu chaque jour','center 35%'],['medRecueil','Un moment de recueillement spirituel','center 30%'],['priereFemme','Prier, les mains jointes, dans le calme','center 42%'],['seConfier','Se confier à Dieu, ensemble, dans l’étude de la Parole','center 40%']],
+  imgs:[['medPriere','Un cœur à cœur avec Dieu dans la prière','center 40%'],['medBible','Méditer la Parole de Dieu chaque jour','center 35%'],['medRecueil','Un moment de recueillement spirituel','center 30%'],['priereFemme','Prier, les mains jointes, dans le calme','center 42%'],['seConfier','Se confier à Dieu, ensemble, dans l’étude de la Parole','center 40%'],['priereA','Prier ensemble, les mains ouvertes','center 35%'],['priereB','Prier les yeux fermés, dans la confiance','center 30%'],['priereC','Une assemblée en prière, les mains levées','center 40%']],
   empty:['Les premières méditations arrivent bientôt.','Les responsables de l’église publieront ici des méditations pour nourrir votre vie de prière.']},
  enseignement:{cat:'Enseignement',t:'Enseignement',p:'Étudier ensemble la Parole de Dieu pour grandir dans la foi et dans la connaissance des Écritures.',v:'Toute Écriture est inspirée de Dieu, et utile pour enseigner, pour convaincre, pour corriger, pour instruire dans la justice.',ref:'2 Timothée 3:16',
   imgs:[['ensEtude','Étudier la Bible ensemble','center'],['ensPred','L’enseignement de la Parole','center'],['ensGroupe','Une étude biblique en groupe','center 55%'],['bibleSoleil','La Parole de Dieu, lumière de chaque jour','center 55%']],
@@ -272,7 +278,7 @@ const PTS=(a,b)=>{try{if(!window.GS||!GS.srvApi)return Promise.resolve(null);ret
 const ptDev=()=>{const n=navigator,s=screen;return {ua:n.userAgent,plateforme:(n.userAgentData&&n.userAgentData.platform)||n.platform||'',langue:n.language||'',ecran:s.width+'x'+s.height+' @'+(window.devicePixelRatio||1),fuseau:(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return ''}})(),tactile:String(n.maxTouchPoints||0),cpu:String(n.hardwareConcurrency||'')}};
 const ptMail=x=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(x||'').trim());
 function ptMemberLocal(sid,nom){const d=DB();if(!d)return null;const L=d.membres||[];return L.find(x=>String(x.id)===String(sid))||L.find(x=>N(x.nom)===N(nom))||null}
-async function memberLoginX(nom,tel,code){code=String(code||'').trim();
+async function memberLoginX(nom,tel,code){if(window.GMEMBER_OFF)return {err:window.GMEMBER_OFF_MSG};code=String(code||'').trim();
   if(!/^\d{6}$/.test(code))return {err:'Saisissez votre code membre à 6 chiffres.'};
   if(!String(nom||'').trim()||!String(tel||'').trim())return {err:'Indiquez votre nom complet et votre téléphone GEGISS.'};
   const r=await PTS('membre_login',{nom:String(nom).trim(),tel:String(tel).trim(),code});
@@ -280,7 +286,7 @@ async function memberLoginX(nom,tel,code){code=String(code||'').trim();
   if(r&&r.ok&&!r.accepte)return {err:r.message||'Informations ou code incorrects.',bad:1,verrou:!!r.verrou};
   if(r&&r.ok===false)return {err:r.err};
   const l=memberVerify(code,nom,tel,'');if(l.ok)return l;return {err:l.err,bad:/incorrect|Aucun membre/.test(l.err||'')}}
-async function memberEmailLoginX(email,code){email=String(email||'').trim().toLowerCase();code=String(code||'').trim();
+async function memberEmailLoginX(email,code){if(window.GMEMBER_OFF)return {err:window.GMEMBER_OFF_MSG};email=String(email||'').trim().toLowerCase();code=String(code||'').trim();
   if(!ptMail(email))return {err:'Saisissez une adresse e-mail valide.'};
   if(!/^\d{6}$/.test(code))return {err:'Saisissez votre code membre à 6 chiffres.'};
   const r=await PTS('membre_email_login',{email,code});
@@ -290,7 +296,7 @@ async function memberEmailLoginX(email,code){email=String(email||'').trim().toLo
   const d=DB(),m=d&&(d.membres||[]).find(x=>String(x.email||'').trim().toLowerCase()===email&&x.pinh);
   if(m){let ok=false;try{ok=m.pinh===pinH(m.id,code)}catch(e){}if(ok){LOG('Portail : connexion membre par e-mail (local)',m.nom,'Membre');return {ok:1,id:m.id,nom:m.nom}}}
   return {err:'E-mail ou code incorrect.',bad:1}}
-async function memberResetX(nom,email,tel){
+async function memberResetX(nom,email,tel){if(window.GMEMBER_OFF)return {err:window.GMEMBER_OFF_MSG};
   if(!String(nom||'').trim())return {err:'Saisissez votre nom complet.'};
   if(!ptMail(email))return {err:'Saisissez une adresse e-mail valide.'};
   if(String(tel||'').replace(/\D/g,'').length<6)return {err:'Saisissez votre numéro de téléphone GEGISS.'};
@@ -453,7 +459,7 @@ function pageHome(){const enc=encList()[0]||DEF_ENC,b=blogList().filter(x=>!SOON
   <div class="gp-rgrid">${RUB_CARDS.map(rubCard).join('')}</div>
   ${b.length?`<h3 class="gp-subh">Derniers articles</h3><div class="gp-grid3">${b.map(blogCard).join('')}</div>`:''}</div></section>
  <section class="gp-sec gp-galsec" aria-labelledby="gpGalT"><div class="gp-wrap"><div class="gp-sh" data-rv><div><span class="gp-kick">En images</span><h2 id="gpGalT">La vie de nos églises</h2><p>Louange, prière, chorales et communion fraternelle.</p></div></div>
-  <div class="gp-gal">${[['evenements','Ferveur dans la prière'],['chorale-dos','Nos chorales'],['blog','Adoration'],['louange-nb','Chants de louange'],['pasteur','Le ministère pastoral']].map(([k,t],i)=>{const key={'chorale-dos':'choraleDos','louange-nb':'chant'}[k]||k;const GALX={evenements:[['ferv1','center 40%'],['ferv2','center 25%'],['evenements','center']],choraleDos:[['chor7','center 40%'],['chor8','center 35%'],['choraleDos','center'],['choraleGospel','center']],blog:[['chor9','center 40%'],['blog','center']],pasteur:[['pas1','center 30%'],['pas2','center 30%'],['pas3','center 35%'],['pasteur','center']]};return `<figure class="gp-gi gp-gi${i+1}${key==='choraleDos'?' gp-xfd':''}" data-rv="${(i%3)+1}">${GALX[key]?multi(GALX[key],i===0?'(max-width:760px) 100vw, 50vw':'(max-width:760px) 50vw, 25vw'):picture(key,'',false,i===0?'(max-width:760px) 100vw, 50vw':'(max-width:760px) 50vw, 25vw')}<figcaption>${E(t)}</figcaption></figure>`}).join('')}</div></div></section>
+  <div class="gp-gal">${[['evenements','Ferveur dans la prière'],['chorale-dos','Nos chorales'],['blog','Adoration'],['louange-nb','Chants de louange'],['pasteur','Le ministère pastoral']].map(([k,t],i)=>{const key={'chorale-dos':'choraleDos','louange-nb':'chant'}[k]||k;const GALX={evenements:[['ferv1','center 40%'],['ferv2','center 25%'],['evenements','center'],['priereA','center 35%'],['priereB','center 30%'],['priereC','center 40%']],choraleDos:[['chor7','center 40%'],['chor8','center 35%'],['choraleDos','center'],['choraleGospel','center'],['choraleBleue','center 40%']],blog:[['chor9','center 40%'],['blog','center']],pasteur:[['pas1','center 30%'],['pas2','center 30%'],['pas3','center 35%'],['pasteur','center']]};return `<figure class="gp-gi gp-gi${i+1}${key==='choraleDos'?' gp-xfd':''}" data-rv="${(i%3)+1}">${GALX[key]?multi(GALX[key],i===0?'(max-width:760px) 100vw, 50vw':'(max-width:760px) 50vw, 25vw'):picture(key,'',false,i===0?'(max-width:760px) 100vw, 50vw':'(max-width:760px) 50vw, 25vw')}<figcaption>${E(t)}</figcaption></figure>`}).join('')}</div></div></section>
  ${homeDept()}
  <section class="gp-sec alt"><div class="gp-wrap">${sh('Agenda','Événements à venir','Camp Meeting, conférences, retraites, journées de prière, baptêmes et activités communautaires.','<a class="gp-btn gp-btn-line gp-btn-sm" href="#/evenements">Tous les événements</a>')}
   ${up.length?`<div class="gp-list">${up.map(x=>evCard(x)).join('')}</div>`:empty('Aucun événement annoncé pour le moment.','Le programme sera publié ici dès qu’il sera validé par les responsables.')}</div></section>
@@ -489,7 +495,7 @@ const DEPT_EV=[
  {id:'_ev_mifem',dept:'mifem',titre:'RENCONTRE SPIRITUELLE ET PRIÈRE DES FEMMES MIFEM',type:'Journée de prière',statut:'À programmer',ph:'mifem',pos:'center 38%',
   desc:'Activité type du département MIFEM : une rencontre qui réunit les femmes de l’église autour de la prière, de la Parole, des témoignages et de l’encouragement mutuel. La date et le lieu seront communiqués par les responsables du département.'}
 ];
-DEPT_EV.push({id:'_ev_camp',href:'#/evenements',titre:'CAMP — VIVRE LA FOI ET LA FRATERNITÉ SOUS LES TENTES',type:'Camp Meeting',statut:'À programmer',ph:'camp',pos:'center 60%',
+DEPT_EV.push({id:'_ev_camp',href:'#/evenements',titre:'CAMP — VIVRE LA FOI ET LA FRATERNITÉ SOUS LES TENTES',type:'Camp Meeting',statut:'À programmer',ph:'camp',phs:[['campTentes1','center 55%'],['campTentes2','center 60%'],['camp','center 60%']],pos:'center 60%',
   desc:'Activité type : un camp où familles et jeunes se retrouvent pour prier, étudier la Parole de Dieu et partager la vie fraternelle sous les tentes. La date et le lieu seront communiqués par les responsables.'});
 /* moments forts déjà vécus : aucune date inventée */
 const MOMENTS=[{id:'_ev_admin',href:'#/evenements',titre:'CULTE D’ENSEMBLE AVEC LES ADMINISTRATEURS DE L’UNION ET DE LA DIVISION',type:'Programme spécial',statut:'Terminé',dateTxt:'Date : non renseignée',lieuTxt:'Lieu : non renseigné',ph:'adminPres',pos:'center 30%',
@@ -497,7 +503,7 @@ const MOMENTS=[{id:'_ev_admin',href:'#/evenements',titre:'CULTE D’ENSEMBLE AVE
 const phPos=(ph,cls,eager,sizes,pos)=>picture(ph,cls,eager,sizes).replace('<img ',`<img style="object-position:${E(pos||'center')}" `);
 function multi(L,sizes){return `<span class="gp-xf">${L.map((x,i)=>{const k=Array.isArray(x)?x[0]:x,p=Array.isArray(x)?x[1]:'center';return `<span class="gp-xfi${i?'':' on'}">${phPos(k,'',i===0,sizes,p)}</span>`}).join('')}</span>`}
 function evFx(x){const st=evStatus(x);
- return `<article class="gp-fxcard gp-fxev" data-rv><a class="gp-fxm gp-fx" href="${E(x.href||'#/departements/'+x.dept)}" tabindex="-1" aria-hidden="true">${phPos(x.ph,'',false,'(max-width:760px) 100vw, 40vw',x.pos)}</a>
+ return `<article class="gp-fxcard gp-fxev" data-rv><a class="gp-fxm gp-fx" href="${E(x.href||'#/departements/'+x.dept)}" tabindex="-1" aria-hidden="true">${x.phs?multi(x.phs,'(max-width:760px) 100vw, 40vw'):phPos(x.ph,'',false,'(max-width:760px) 100vw, 40vw',x.pos)}</a>
  <div class="gp-fxb"><div class="gp-chips"><span class="gp-tag ${st.c} gp-pulse">${E(st.s)}</span><span class="gp-chip">${E(x.type)}</span></div><h3 class="gp-fxt">${E(x.titre)}</h3>
  <div class="gp-meta"><span>${IC.cal}${E(x.dateTxt||'Date : à communiquer')}</span><span>${IC.pin}${E(x.lieuTxt||'Lieu : à communiquer')}</span></div><p>${E(x.desc)}</p>
  ${x.dept?`<a class="gp-link" href="#/departements/${E(x.dept)}">Découvrir le département ${IC.arrow}</a>`:''}</div></article>`}

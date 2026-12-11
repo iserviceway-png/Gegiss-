@@ -3,6 +3,7 @@
    Le code personnel, la session du membre, la carte QR et le scan sont gérés par le SERVEUR (api/espace_membre.php).
    Hors mode serveur, l'espace membre et les cartes QR fonctionnent exactement comme avant. */
 (function(){'use strict';
+window.GMEMBER_OFF=true;window.GMEMBER_OFF_MSG='Ce service n’est pas encore configuré, merci d’entrer en contact avec l’administrateur système.'; /* connexion + réinitialisation membre DÉSACTIVÉES : mettre false pour réactiver (et MEMBER_LOGIN_ENABLED=1 côté serveur) */
 const mode=()=>typeof window.__srvMode==='function'&&window.__srvMode();
 const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const $=id=>document.getElementById(id);
@@ -55,7 +56,7 @@ if(typeof K0==='function')window.pinBlock=function(r){if(!mode())return K0.apply
 
 /* ── membre : connexion et espace (serveur) ── */
 let MT=null;window.__mbTok=()=>MT;
-window.__mbLogin=async function(ch,tel,code){try{const r=await rq('login',{body:{church_id:+ch,tel:String(tel||''),code:String(code||'')}});if(r.s===200){MT=r.j.token;await home();return {ok:1}}return {err:(r.j&&r.j.error)||'Connexion impossible.'}}catch(e){return {err:'Serveur injoignable.'}}};
+window.__mbLogin=async function(ch,tel,code){if(window.GMEMBER_OFF)return {err:window.GMEMBER_OFF_MSG};try{const r=await rq('login',{body:{church_id:+ch,tel:String(tel||''),code:String(code||'')}});if(r.s===200){MT=r.j.token;await home();return {ok:1}}return {err:(r.j&&r.j.error)||'Connexion impossible.'}}catch(e){return {err:'Serveur injoignable.'}}};
 const U0=window.memberUI,C0=window.memberCheck;
 function patchLogin(){const n=$('f_mnom');if(n){const l=n.previousElementSibling;if(l&&l.tagName==='LABEL')l.style.display='none';n.style.display='none'}
   const t=$('f_mtel');if(t){const l=t.previousElementSibling;if(l&&l.tagName==='LABEL')l.textContent='Téléphone (tel qu’enregistré)'}
@@ -63,7 +64,7 @@ function patchLogin(){const n=$('f_mnom');if(n){const l=n.previousElementSibling
   let sel=$('f_meg');if(!sel&&t){sel=document.createElement('select');sel.id='f_meg';const lb=document.createElement('label');lb.textContent='Mon église';lb.id='srv_lbl_eg';const a=t.previousElementSibling&&t.previousElementSibling.tagName==='LABEL'?t.previousElementSibling:t;a.parentNode.insertBefore(lb,a);a.parentNode.insertBefore(sel,a)}
   if(sel){sel.innerHTML='<option value="">Chargement…</option>';churches().then(L=>{sel.innerHTML=L.length?L.map(x=>`<option value="${x.id}">${E(x.nom)}</option>`).join(''):'<option value="">Aucune église disponible</option>'})}}
 if(typeof U0==='function')window.memberUI=function(){const r=U0.apply(this,arguments);if(mode())patchLogin();return r};
-if(typeof C0==='function')window.memberCheck=async function(){if(!mode())return C0.apply(this,arguments);
+if(typeof C0==='function')window.memberCheck=async function(){if(window.GMEMBER_OFF){const e0=$('le');if(e0)e0.textContent=window.GMEMBER_OFF_MSG;return}if(!mode())return C0.apply(this,arguments);
   const err=t=>{const e=$('le');if(e)e.textContent=t},tel=($('f_mtel')||{}).value||'',pin=(($('f_mpin')||{}).value||'').trim(),ch=+(($('f_meg')||{}).value||0);
   if(!ch)return err('Choisissez votre église.');if(!tel.trim())return err('Indiquez votre téléphone.');if(!/^\d{6}$/.test(pin))return err('Entrez votre code personnel à 6 chiffres.');
   const r=await rq('login',{body:{church_id:ch,tel:tel,code:pin}});

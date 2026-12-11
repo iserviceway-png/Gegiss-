@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+!.env.*.example
+*.zip
+docs
+env-templates
+.github
+node_modules

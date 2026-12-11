@@ -1,0 +1,21 @@
+# GEGISS — Blueprint Render (New + > Blueprint). Les valeurs "sync: false" sont à saisir dans le tableau de bord Render, JAMAIS dans Git.
+services:
+  - type: web
+    name: gegiss
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter          # "free" possible pour tester (le service s'endort après 15 min d'inactivité)
+    healthCheckPath: /api/health.php
+    envVars:
+      - { key: APP_ENV, value: production }
+      - { key: TRUST_PROXY, value: "1" }
+      - { key: DB_DRIVER, value: pgsql }
+      - { key: DB_PORT, value: "5432" }
+      - { key: DB_NAME, value: postgres }
+      - { key: DB_SSLMODE, value: require }
+      - { key: DB_HOST, sync: false }
+      - { key: DB_USER, sync: false }
+      - { key: DB_PASS, sync: false }
+      - { key: API_TOKEN, sync: false }
+      - { key: FED_TOKEN_SECRET, sync: false }
+      - { key: BACKUP_ENC_KEY, sync: false }

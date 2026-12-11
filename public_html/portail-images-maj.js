@@ -12,6 +12,10 @@ var M={
  'carte-service':'service', service2:'service2', 'vie-service':'vieService',
  /* administrateurs et président */
  adminUnion:'adminUnion', adminPres:'adminPres', presRep:'presRep',
+ /* 09/12 — photos manquantes remplacées par des photos existantes de même thème */
+ 'enfant-espoir':'jeunEcl', 'encouragement':'proverbes', 'evenements':'camp', 'chorale-dos':'chor7', 'choraleGospel':'chor8', 'blog':'mifem3', 'louange-nb':'tem1', 'pasteur':'pas1', 'med-priere':'vc1', 'med-bible':'bible', 'med-recueil':'ferv2', 'ens-etude':'seConfier', 'ens-predication':'pas2', 'ens-groupe':'ferv1', 'vie-culte':'vc2', 'vie-communion':'service2', 'sabbatPsaume':'egliseSoir',
+ /* 10/12 — photos fournies : camp meeting, chorale, prières */
+ campTentes1:'campTentes1', campTentes2:'campTentes2', choraleBleue:'choraleBleue', priereA:'priereA', priereB:'priereB', priereC:'priereC',
  /* divers */
  proverbes:'proverbes', camp:'camp', seConfier:'seConfier',
  /* jeunesse adventiste */

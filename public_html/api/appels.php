@@ -21,6 +21,7 @@ g_require_auth();
 $pdo = g_db();
 $U = ua_user($pdo);
 $act = (string) ($_GET['a'] ?? 'ice');
+if (g_env('CALLS_ENABLED', '0') !== '1') { g_fail(503, 'Ce service n\'est pas encore configuré, merci d\'entrer en contact avec l\'administrateur système.'); }   // appels Gegiss DÉSACTIVÉS (CALLS_ENABLED=1 pour réactiver) ; la messagerie n'est pas concernée
 
 /** @return string[] URL valides (stun:/stuns:/turn:/turns:) */
 function ap_urls(string $raw, array $schemes): array

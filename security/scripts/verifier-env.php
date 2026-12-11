@@ -16,7 +16,7 @@ foreach (['API_TOKEN', 'FED_TOKEN_SECRET', 'BACKUP_ENC_KEY'] as $k) {
     $v = $e[$k] ?? '';
     $must(strlen($v) >= 32 && !preg_match('/changeme|change_me|exemple|example|xxxx|0000|test/i', $v), "$k présent, ≥ 32 car., non factice");
 }
-$must(strlen($e['DB_PASSWORD'] ?? $e['DB_PASS'] ?? '') >= 16, 'Mot de passe BDD ≥ 16 car.');
+$must(strlen($e['DB_PASS'] ?? $e['DB_PASSWORD'] ?? '') >= 16, 'Mot de passe BDD ≥ 16 car.');
 $soft(in_array($e['DB_SSLMODE'] ?? '', ['require', 'verify-ca', 'verify-full'], true), 'DB_SSLMODE = require ou plus (Supabase/hébergé)');
 $soft(!preg_match('/sandbox|test|demo/i', $e['MOMO_MODE'] ?? ''), 'MOMO_MODE n\'est pas sandbox');
 $soft(empty($e['SUPERADMIN_IPS']) ? false : true, 'SUPERADMIN_IPS défini (liste blanche IP du superadmin, optionnel)');

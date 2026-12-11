@@ -29,6 +29,7 @@ const MOMO_FINAL_OK  = ['PAID', 'ACKNOWLEDGED', 'COMPLETED'];
 
 function momo_mode(): string
 {
+    if (g_env('GEGISS_PAY_ENABLED', '0') !== '1') { return 'off'; }   // GEGISS Pay DÉSACTIVÉ par défaut : mettre GEGISS_PAY_ENABLED=1 pour le réactiver
     $m = strtolower(g_env('MOMO_MODE', 'off'));
     if ($m === 'sandbox' && g_env('APP_ENV', 'production') === 'production') { return 'off'; }   // simulateur interdit en production
     return in_array($m, ['sandbox', 'live'], true) ? $m : 'off';

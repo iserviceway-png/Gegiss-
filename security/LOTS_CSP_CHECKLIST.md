@@ -1,5 +1,7 @@
 # CSP — Lots 1 à 3 : checklist de déploiement unique
 
+## Hébergement Render + Supabase : voir `GUIDE_RENDER_SUPABASE.md`
+
 ## Après envoi du zip (dans cet ordre)
 1. **Ressources vérifiées** (une seule fois, machine connectée à Internet) :
    - sur le serveur : `php security/scripts/preparer-ressources.php`
@@ -19,3 +21,26 @@
 
 ## En cas de problème (retour arrière sans redéployer)
 L'extraction des scripts fonctionne avec n'importe quelle CSP. Pour lever un blocage soudain : remplacer la valeur de l'en-tête `Content-Security-Policy` dans `public_html/.htaccess` ET le contenu de la balise `<meta http-equiv="Content-Security-Policy">` d'`index.html` par le texte de `security/CSP_ANCIENNE.txt` (sans `frame-ancestors` dans la balise meta).
+
+## GEGISS Pay — DÉSACTIVÉ
+- Client : `b097.js` (`window.GPAY_OFF=true`, `PAY_OFF=true`) → le bouton « 💳 GEGISS Pay » affiche : « Ce service n’est pas encore configuré, merci d’entrer en contact avec l’administrateur système. » ; la carte membre n’est plus montée.
+- Serveur : `config/momo.php` → `momo_mode()` renvoie `off` tant que `GEGISS_PAY_ENABLED=1` n’est pas défini ; `api/paiements.php` répond 503 avec le même message.
+- Réactivation : `GPAY_OFF/PAY_OFF=false` dans b097.js + variable `GEGISS_PAY_ENABLED=1` + `MOMO_MODE=live`.
+
+## Connexion et réinitialisation membre — DÉSACTIVÉES
+- Client : `window.GMEMBER_OFF=true` (b095.js) ; `memberCheck`, `__mbLogin` (b095) et `memberLoginX`, `memberEmailLoginX`, `memberResetX` (b101) affichent : « Ce service n’est pas encore configuré, merci d’entrer en contact avec l’administrateur système. » (aucun décompte d’essais, aucune réinitialisation déclenchée).
+- Serveur : `api/espace_membre.php` (a=login) et `api/portail.php` (a=membre_reset) répondent 503 tant que `MEMBER_LOGIN_ENABLED=1` n’est pas défini.
+- Réactivation : `GMEMBER_OFF=false` dans b095.js + `MEMBER_LOGIN_ENABLED=1`.
+
+## Photos du portail public
+- 17 photos absentes (enfant-espoir, encouragement, evenements, chorale-dos, choraleGospel, blog, louange-nb, pasteur, med-priere, med-bible, med-recueil, ens-etude, ens-predication, ens-groupe, vie-culte, vie-communion, sabbatPsaume) remplacées par des photos existantes de `assets/photos/maj/` via `portail-images-maj.js` ; textes alternatifs et crédits adaptés dans b101.js.
+- `portail-public.json` : fichier vide `{}` (ignoré) ; le bouton « Télécharger portail-public.json » du portail le remplace.
+
+## Appels Gegiss (audio/vidéo internet) — DÉSACTIVÉS ; messagerie inchangée
+- `assets/js/c002-appels-off.js` (chargé en dernier) : masque les boutons d'appel Gegiss, remplace `v31Call`/`v34Call`/`v52Call` par un message non bloquant « Ce service n’est pas encore configuré… ». Le code d'origine reste en place.
+- Serveur : `api/appels.php` répond 503 tant que `CALLS_ENABLED=1` n'est pas défini.
+- Messagerie, messages vocaux, pièces jointes, groupes : non modifiés.
+- Réactivation : GCALL_OFF=false, retirer la ligne c002 d'index.html, `CALLS_ENABLED=1`.
+
+## Photos ajoutées (10/12)
+- campTentes1, campTentes2 → carte « Camp » des événements (diaporama) ; choraleBleue → galerie « Nos chorales » ; priereA/B/C → galerie « Ferveur dans la prière » et page Méditation/prière.

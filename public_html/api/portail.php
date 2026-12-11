@@ -131,6 +131,7 @@ if ($method === 'POST' && $act === 'membre_email_login') {
 }
 
 /* ─────────── membre : reinitialisation du code (envoi par e-mail) ─────────── */
+if ($method === 'POST' && $act === 'membre_reset' && g_env('MEMBER_LOGIN_ENABLED', '0') !== '1') { g_fail(503, 'Ce service n\'est pas encore configuré, merci d\'entrer en contact avec l\'administrateur système.'); }   // réinitialisation membre DÉSACTIVÉE
 if ($method === 'POST' && $act === 'membre_reset') {
     $in = g_input();
     $nom = g_str($in['nom'] ?? null, 'nom', 2, 150);

@@ -63,7 +63,7 @@ if (str_starts_with($act, 'staff_')) {
 $M = ma_member($pdo);
 require_once dirname(__DIR__, 2) . '/config/transferlock.php';
 if (!in_array($act, ['mine', 'receipt'], true)) { tl_guard($pdo, (int) $M['id']); }   // MAJ 06/12 : transféré = aucun paiement ; reçus passés consultables
-if (momo_mode() === 'off' && !in_array($act, ['config', 'mine', 'notifs', 'notifs_read', 'receipt'], true)) { g_fail(503, 'Le paiement Mobile Money n\'est pas activé pour cette installation.'); }
+if (momo_mode() === 'off' && !in_array($act, ['config', 'mine', 'notifs', 'notifs_read', 'receipt'], true)) { g_fail(503, 'Ce service n\'est pas encore configuré, merci d\'entrer en contact avec l\'administrateur système.'); }
 momo_sweep($pdo, (int) $M['church_id']);
 
 $own = function (int $id) use ($pdo, $M): array {

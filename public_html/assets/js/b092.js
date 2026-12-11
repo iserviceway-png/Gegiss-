@@ -46,7 +46,7 @@
  setTimeout(wrapCulte,800);setInterval(wrapCulte,2000);
 
  /* 6. pied de page strictement identique sur toutes les pages */
- const FT='© 2026 Ir IssaCanoe, Gegiss tout droits réservés.<br><a href="mailto:Issacano@gmail.com">Issacano@gmail.com</a> | <a href="tel:+243814157638">+243 814 157 638</a><br>Gegiss V 1.0.01';
+ const FT='© 2026 Ir IssaCanoe, Gegiss tout droits réservés.<br><a href="mailto:Issacano@gmail.com">Issacano@gmail.com</a> | <a href="tel:+243814157638">+243 814 157 638</a><br>Gegiss V1.0.0.1';
  function ensureFoot(){try{const fs=document.querySelectorAll('footer,.lfoot');
   if(fs.length){fs.forEach(f=>{if(f.innerHTML!==FT)f.innerHTML=FT});return}
   const r=document.getElementById('root');if(!r)return;const l=r.querySelector('.login');
