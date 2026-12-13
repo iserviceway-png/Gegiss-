@@ -51,8 +51,8 @@ document.addEventListener('click',e=>{
 },true);
 /* Une erreur ne doit jamais laisser l'écran muet */
 let lastErr='',lastErrT=0;
-const showErr=msg=>{msg=String(msg||'').slice(0,90);const n=Date.now();if(msg===lastErr&&n-lastErrT<5000)return;lastErr=msg;lastErrT=n;try{alert('⚠ Une action n’a pas pu aboutir ('+msg+'). Vos données sont conservées, réessayez.')}catch(e){}};
-window.addEventListener('error',ev=>{if(ev&&ev.message&&!/ResizeObserver/i.test(ev.message))showErr(ev.message)});
+const showErr=msg=>{msg=String(msg||'').slice(0,90);const n=Date.now();if(msg===lastErr&&n-lastErrT<5000)return;lastErr=msg;lastErrT=n;try{let t=document.getElementById('gg_errtoast');if(!t){t=document.createElement('div');t.id='gg_errtoast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:92vw;z-index:100000;background:#7a2e0e;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.35);font:14px system-ui,sans-serif;cursor:pointer';t.onclick=()=>{t.style.display='none'};document.body.appendChild(t)}t.textContent='⚠ Une action n’a pas pu aboutir ('+msg+'). Vos données sont conservées, réessayez.';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none'},7000)}catch(e){}};
+window.addEventListener('error',ev=>{if(ev&&ev.message&&!/ResizeObserver/i.test(ev.message)){try{console.warn('[GEGISS erreur]',ev.message,(ev.error&&ev.error.stack||'').split('\n').slice(0,6).join(' | '))}catch(e){}showErr(ev.message)}});
 window.addEventListener('unhandledrejection',ev=>{const r=ev&&ev.reason;showErr(r&&r.message?r.message:r)});
 
 /* ---------- 2. Traçabilité des documents ---------- */
