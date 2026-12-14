@@ -24,7 +24,7 @@ if (!($method === 'GET' && $act === 'file')) { g_require_auth(); }   // lecture 
 $pdo = g_db();
 
 const EN_MAX_BYTES = 104857600;          // 100 Mo
-const EN_VIDEO_MAX_MB = 500;             // vidéos : 500 Mo par défaut (variable ENSEIGNEMENTS_VIDEO_MAX_MB)
+const EN_VIDEO_MAX_MB = 150;             // vidéos : 150 Mo par défaut (variable ENSEIGNEMENTS_VIDEO_MAX_MB)
 const EN_KINDS = ['AUDIO' => 'audio', 'PDF' => 'pdf', 'HTML' => 'html', 'APK' => 'apk'];
 const EN_EXT = [
     'audio' => ['mp3' => 'audio/mpeg', 'm4a' => 'audio/mp4', 'm4b' => 'audio/mp4', 'mp4' => 'audio/mp4', 'aac' => 'audio/aac', 'wav' => 'audio/wav', 'ogg' => 'audio/ogg', 'oga' => 'audio/ogg', 'opus' => 'audio/ogg',

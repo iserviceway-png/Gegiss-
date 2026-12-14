@@ -7,7 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev libzi
 COPY docker/gegiss-apache.conf /etc/apache2/conf-available/gegiss.conf
 RUN a2enconf gegiss \
  && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
- && printf 'expose_php=Off\ndisplay_errors=Off\nlog_errors=On\nerror_log=/dev/stderr\nsession.cookie_httponly=1\nsession.cookie_secure=1\nupload_max_filesize=12M\npost_max_size=14M\n' > "$PHP_INI_DIR/conf.d/zz-gegiss.ini"
+ && printf 'expose_php=Off\ndisplay_errors=Off\nlog_errors=On\nerror_log=/dev/stderr\nsession.cookie_httponly=1\nsession.cookie_secure=1\nupload_max_filesize=150M\npost_max_size=160M\nmax_execution_time=600\nmax_input_time=600\n' > "$PHP_INI_DIR/conf.d/zz-gegiss.ini"
 # Dossiers HORS web : config/, database/, security/, storage/ (seul /var/www/html est servi)
 COPY config /var/www/config
 COPY security /var/www/security

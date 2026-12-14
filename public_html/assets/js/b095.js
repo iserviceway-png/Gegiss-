@@ -3,7 +3,7 @@
    Le code personnel, la session du membre, la carte QR et le scan sont gérés par le SERVEUR (api/espace_membre.php).
    Hors mode serveur, l'espace membre et les cartes QR fonctionnent exactement comme avant. */
 (function(){'use strict';
-window.GMEMBER_OFF=true;window.GMEMBER_OFF_MSG='Ce service n’est pas encore configuré, merci d’entrer en contact avec l’administrateur système.'; /* connexion + réinitialisation membre DÉSACTIVÉES : mettre false pour réactiver (et MEMBER_LOGIN_ENABLED=1 côté serveur) */
+window.GMEMBER_OFF=false;window.GMEMBER_OFF_MSG='Ce service n’est pas encore configuré, merci d’entrer en contact avec l’administrateur système.'; /* connexion + réinitialisation membre DÉSACTIVÉES : mettre false pour réactiver (et MEMBER_LOGIN_ENABLED=1 côté serveur) */
 const mode=()=>typeof window.__srvMode==='function'&&window.__srvMode();
 const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const $=id=>document.getElementById(id);
@@ -63,7 +63,12 @@ function patchLogin(){const n=$('f_mnom');if(n){const l=n.previousElementSibling
   let p=$('f_mpin');if(p){const cl=p.cloneNode(true);p.replaceWith(cl);p=cl;cl.addEventListener('input',e=>{cl.value=cl.value.replace(/\D/g,'').slice(0,6);e.stopImmediatePropagation()});p.maxLength=6;p.placeholder='••••••';const l=p.previousElementSibling;if(l&&l.tagName==='LABEL')l.textContent='Code personnel (6 chiffres)'}
   let sel=$('f_meg');if(!sel&&t){sel=document.createElement('select');sel.id='f_meg';const lb=document.createElement('label');lb.textContent='Mon église';lb.id='srv_lbl_eg';const a=t.previousElementSibling&&t.previousElementSibling.tagName==='LABEL'?t.previousElementSibling:t;a.parentNode.insertBefore(lb,a);a.parentNode.insertBefore(sel,a)}
   if(sel){sel.innerHTML='<option value="">Chargement…</option>';churches().then(L=>{sel.innerHTML=L.length?L.map(x=>`<option value="${x.id}">${E(x.nom)}</option>`).join(''):'<option value="">Aucune église disponible</option>'})}}
-if(typeof U0==='function')window.memberUI=function(){const r=U0.apply(this,arguments);if(mode())patchLogin();return r};
+if(typeof U0==='function')window.memberUI=function(){const r=U0.apply(this,arguments);
+  /* ancien formulaire « Mon espace membre » masqué : la connexion membre se fait par le portail (Connexion / Réinitialisation) */
+  try{const rl=$('rlBox');if(rl&&rl.parentNode){const par=rl.parentNode;[...par.children].forEach(c=>{if(c!==rl&&c.tagName!=='H2'||(c.tagName==='H2'))if(c!==rl)c.style.display='none'});
+    const b=document.createElement('p');b.innerHTML='<button class=pri type=button id=mbPortalBtn>Accéder à mon espace membre</button>';par.insertBefore(b,rl);
+    const bt=b.firstChild;bt.onclick=()=>{if(typeof window.__gcx2Open==='function')window.__gcx2Open()}}}catch(e){}
+  return r};
 if(typeof C0==='function')window.memberCheck=async function(){if(window.GMEMBER_OFF){const e0=$('le');if(e0)e0.textContent=window.GMEMBER_OFF_MSG;return}if(!mode())return C0.apply(this,arguments);
   const err=t=>{const e=$('le');if(e)e.textContent=t},tel=($('f_mtel')||{}).value||'',pin=(($('f_mpin')||{}).value||'').trim(),ch=+(($('f_meg')||{}).value||0);
   if(!ch)return err('Choisissez votre église.');if(!tel.trim())return err('Indiquez votre téléphone.');if(!/^\d{6}$/.test(pin))return err('Entrez votre code personnel à 6 chiffres.');

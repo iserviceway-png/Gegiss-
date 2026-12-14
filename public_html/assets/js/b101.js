@@ -1723,6 +1723,7 @@ function gcx2Run(root,api){
   });
 })();
 }
+window.__gcx2Open=function(){gcx2Open()};
 function gcx2Open(){closeModal();const old=G('gcx2');if(old)old.remove();
  if(!G('gcx2Css')){const st=document.createElement('style');st.id='gcx2Css';st.textContent=GCX2_CSS;document.head.appendChild(st)}
  if(!G('gcx2Fonts')){const l=document.createElement('link');l.id='gcx2Fonts';l.rel='stylesheet';l.href='assets/fonts/plus-jakarta-sans.css';document.head.appendChild(l)}
@@ -1895,7 +1896,7 @@ safe(()=>(function(){
  const o=V.superadmin;if(typeof o==='function'&&!o.__supt){const w=function(){const h=o.apply(this,arguments);if(!(me&&me.sup))return h;return '<div id="supBar" class="supbar" role="tablist"></div>'+h+'<div class="card" id="ptSecCard"><h3>🛡️ Sécurité du portail</h3><p style="color:#5b6b78">Chargement…</p></div>'};
   Object.keys(o).forEach(k=>{try{w[k]=o[k]}catch(e){}});w.__supt=1;V.superadmin=w}
  setInterval(()=>{try{if(document.getElementById('supBar')){org();if(!SEC.t||Date.now()-SEC.t>30000){SEC.t=Date.now();load()}}else SEC.t=0}catch(e){}},500);
-})()());
+})());
 window.gpPortal={render,mode,logout,version:VERSION,_test:{fedVerify,memberVerify,canManage,canPrayers,canConf,prVisible,publicData,churches,MEM}};
 })();
 

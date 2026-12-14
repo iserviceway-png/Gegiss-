@@ -3,7 +3,7 @@
 (function(){
 if(window.__px23)return;window.__px23=1;
 var E=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var MAXMB=500,EXT=/\.(mp4|m4v|mov|webm|ogv|3gp)$/i;
+var MAXMB=150,EXT=/\.(mp4|m4v|mov|webm|ogv|3gp)$/i;
 var X={view:'grid',items:[],cur:null,q:'',busy:false,err:'',local:false,urls:[]};
 var I=function(s){return document.getElementById(s)};
 function pubMode(){try{return !me&&!!X.pubEg}catch(e){return !!X.pubEg}}
