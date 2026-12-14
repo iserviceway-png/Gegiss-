@@ -206,6 +206,7 @@ function churches(){const d=DB(),map=new Map();const F=['nom','adresse','ville',
   safe(()=>{(d&&d.eglises||[]).forEach(e=>put(e))});safe(()=>{if(d&&d.eg&&d.eg.nom)put(d.eg)});
   safe(()=>{(typeof knownEglises==='function'?knownEglises():[]).forEach(n=>put({nom:n}))});
   safe(()=>{(REMOTE&&Array.isArray(REMOTE.eglises)?REMOTE.eglises:[]).forEach(e=>put(e))});
+  safe(()=>{(window.__srvEglises||[]).forEach(e=>put(e))});
   const gc=geoCacheGet();const all=[...map.values()];
   all.forEach(c=>{if(!fin(c.lat)||!fin(c.lng)){const g=gc[N(c.nom)];if(g&&fin(g.lat)&&fin(g.lng)){c.lat=String(g.lat);c.lng=String(g.lng);c.approx='1'}}});
   /* synchronisation : une même église (identifiant, lieu Google ou même nom au même endroit) n'apparaît qu'une fois */
@@ -596,7 +597,7 @@ function geoCacheGet(){try{const o=JSON.parse(lsg(GCK)||'{}');return o&&typeof o
 function geoCacheSet(k,v){const o=geoCacheGet();o[k]=v;lss(GCK,JSON.stringify(o))}
 let GCBUSY=0;
 async function geocodeMissing(){if(GCBUSY)return 0;GCBUSY=1;let n=0;
- try{const gc=geoCacheGet();const todo=churches().filter(c=>(!fin(c.lat)||!fin(c.lng))&&!gc[N(c.nom)]&&(c.adresse||c.ville||c.commune)).slice(0,6);
+ try{const gc=geoCacheGet();const todo=churches().filter(c=>(!fin(c.lat)||!fin(c.lng))&&!gc[N(c.nom)]&&(c.adresse||c.ville||c.commune)).slice(0,8);
   for(let i=0;i<todo.length;i++){const c=todo[i],q=[c.adresse,c.quartier,c.commune,c.ville,c.pays].filter(Boolean).join(', ');
    try{const p=await nomGeocode(q);geoCacheSet(N(c.nom),p?{lat:p.lat,lng:p.lng,t:NOW()}:{none:1,t:NOW()});if(p)n++}catch(e){break}
    if(i<todo.length-1)await new Promise(r=>setTimeout(r,1100))}}finally{GCBUSY=0}return n}
@@ -813,7 +814,12 @@ function pendingDemands(){return safe(()=>(typeof dm==='function'?dm():[]).filte
 function regList(withPending){const L=churches().map(c=>({nom:c.nom,lat:fin(c.lat)?+c.lat:null,lng:fin(c.lng)?+c.lng:null,placeId:c.placeId||'',approx:c.approx||'',adresse:[c.adresse,c.quartier,c.commune,c.ville,c.pays].filter(Boolean).join(', ')}));return withPending?L.concat(pendingDemands()):L}
 function findDup(c,excl){const ex=excl?N(excl):'';return regList(true).find(x=>(!ex||N(x.nom)!==ex)&&sameChurch(x,c,false))||null}
 /* ---- moteur commun ---- */
-async function nearby(pos,r,withPending,onlyReg){let L=null;GEO.gmErr=0;const rx=r>0?r:50,lim=r>0?r:Infinity;
+let SRVE=null;
+function srvEglises(){if(SRVE&&Date.now()-SRVE.t<300000)return SRVE.p;
+ const P={t:Date.now()};P.p=fj('api/eglises_publiques.php',{},12000).then(j=>{if(j&&Array.isArray(j.eglises)){window.__srvEglises=j.eglises}return true}).catch(()=>false);SRVE=P;return P.p}
+async function nearby(pos,r,withPending,onlyReg){
+ await Promise.race([srvEglises(),new Promise(ok=>setTimeout(ok,6000))]);
+ try{await Promise.race([geocodeMissing(),new Promise(ok=>setTimeout(ok,10000))])}catch(e){}let L=null;GEO.gmErr=0;const rx=r>0?r:50,lim=r>0?r:Infinity;
  if(onlyReg){L=[];L.src='geg'}else{
   if(gmKey()&&!GM_BAD){try{L=await gmNearby(pos.lat,pos.lng,rx);L.src='google'}catch(e){GEO.gmErr=1;L=null}}
   if(!L){L=await osmNearby(pos.lat,pos.lng,rx);L.src='osm'}}
@@ -845,14 +851,19 @@ function geoStatus(){const r=GEO.r,sc=GEO.scope==='geg'?' GEGISS':'',zone=r>0?'d
 function geoList(){if(!GEO.items.length)return GEO.st==='searching'||GEO.st==='asking'?'<div class="gp-nsk"><i></i><i></i><i></i></div>':'';
  const lim=GEO.more?GEO.items.length:12,rest=GEO.items.length-lim;return `<ol class="gp-nl">${GEO.items.slice(0,lim).map((x,i)=>`<li class="gp-ni${GEO.sel===x.id?' on':''}" data-gid="${E(x.id)}"><span class="gp-nin">${i+1}</span><div class="gp-nib"><h3>${E(x.nom)}</h3><p>${x.adresse?E(x.adresse):'<span class="gp-na">Adresse non renseignée sur la carte</span>'}</p>
   <div class="gp-nim"><span class="gp-dist">${IC.pin}${E(fdist(x.dist))} · ≈ ${E(fmin(minTo(x.dist)))}</span>${x.geg?'<span class="gp-tag st-a">Inscrite dans GEGISS</span>':(x.adv?`<span class="gp-tag st-b">${x.advTag?'Adventiste du 7e jour (d’après la carte)':'Adventiste (d’après le nom)'}</span>`:'')}${x.approx?'<span class="gp-tag st-b" title="Position estimée à partir de l’adresse">Position estimée</span>':''}</div>
-  <div class="gp-nia"><button class="gp-link" type="button" data-geosel="${E(x.id)}">Voir sur la carte</button><a class="gp-btn gp-btn-navy gp-btn-sm" href="${E(dirUrl(GEO.pos,x))}" target="_blank" rel="noopener">Itinéraire</a>${x.geg?`<button class="gp-link" type="button" data-fiche="${E(x.geg)}">Fiche détaillée</button>`:''}</div></div></li>`).join('')}</ol>${rest>0?`<button type="button" class="gp-nmore" data-act="geomore">Afficher les ${rest} autres églises</button>`:''}`}
+  ${(()=>{const d=geoDet(x),t=telClean(d.tel);return t?`<p class="gp-ntel"><a href="tel:${E(t)}">📞 ${E(d.tel)}</a></p>`:'<p class="gp-ntel gp-na">📞 Numéro non renseigné</p>'})()}<div class="gp-nia"><button class="gp-link" type="button" data-geosel="${E(x.id)}">Voir sur la carte</button><a class="gp-btn gp-btn-navy gp-btn-sm" href="${E(dirUrl(GEO.pos,x))}" target="_blank" rel="noopener">Itinéraire</a>${x.geg?`<button class="gp-link" type="button" data-fiche="${E(x.geg)}">Fiche détaillée</button>`:''}</div></div></li>`).join('')}</ol>${rest>0?`<button type="button" class="gp-nmore" data-act="geomore">Afficher les ${rest} autres églises</button>`:''}`}
 function bearing(a,b,c,d){const t=x=>x*Math.PI/180;return Math.atan2((d-b)*Math.cos(t((a+c)/2)),(c-a))}
 function radar(){const it=GEO.items.slice(0,40);if(!GEO.pos||!it.length)return '';
  const mx=GEO.r>0?GEO.r:Math.max(1,...it.map(x=>x.dist))*1.08,R=128,C=150;
  const rings=[1/3,2/3,1].map(f=>`<circle cx="${C}" cy="${C}" r="${(R*f).toFixed(1)}" class="gp-rd-r"/><text x="${C+4}" y="${(C-R*f+11).toFixed(1)}" class="gp-rd-t">${E(fdistS(mx*f))}</text>`).join('');
  const pts=it.map((x,i)=>{const th=bearing(GEO.pos.lat,GEO.pos.lng,+x.lat,+x.lng),d=Math.min(1,x.dist/mx)*R,px=C+d*Math.sin(th),py=C-d*Math.cos(th),on=GEO.sel===x.id;
   return `<g class="gp-rd-p${on?' on':''}" data-geosel="${E(x.id)}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)})"><title>${E(x.nom)} — ${E(fdist(x.dist))}</title><circle r="${on?13:10}"/><text y="3.8">${i+1}</text></g>`}).join('');
- return `<svg class="gp-radar" viewBox="0 0 300 300" role="img" aria-label="Carte schématique : ${it.length} église${it.length>1?'s':''} autour de votre position, rayon ${E(rlab(GEO.r).toLowerCase())}">${rings}<line x1="${C}" y1="${C-R}" x2="${C}" y2="${C+R}" class="gp-rd-ax"/><line x1="${C-R}" y1="${C}" x2="${C+R}" y2="${C}" class="gp-rd-ax"/><text x="${C}" y="11" class="gp-rd-n">N</text><circle cx="${C}" cy="${C}" r="6" class="gp-rd-me"><title>Vous êtes ici</title></circle>${pts}</svg>`}
+ /* style « course » : onde de recherche + trajet animé de votre position jusqu'à l'église choisie */
+ const sx=it.find(x=>x.id===GEO.sel);let route='';
+ if(sx){const th=bearing(GEO.pos.lat,GEO.pos.lng,+sx.lat,+sx.lng),d=Math.min(1,sx.dist/mx)*R,ex=C+d*Math.sin(th),ey=C-d*Math.cos(th),mxp=(C+ex)/2+(ey-C)*.18,myp=(C+ey)/2-(ex-C)*.18,pth=`M${C} ${C} Q${mxp.toFixed(1)} ${myp.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  route=`<path d="${pth}" fill="none" stroke="#1d4e89" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 6" opacity=".85"/><circle r="6" fill="#c9a24a" stroke="#fff" stroke-width="2"><animateMotion dur="3.2s" repeatCount="indefinite" path="${pth}"/></circle>`}
+ const sweep=`<circle cx="${C}" cy="${C}" r="8" fill="none" stroke="#1d4e89" stroke-width="2"><animate attributeName="r" from="8" to="${R}" dur="2.6s" repeatCount="indefinite"/><animate attributeName="opacity" from=".6" to="0" dur="2.6s" repeatCount="indefinite"/></circle><circle cx="${C}" cy="${C}" r="7" fill="#1d4e89" stroke="#fff" stroke-width="2.5"/>`;
+ return `<svg class="gp-radar" viewBox="0 0 300 300" role="img" aria-label="Carte schématique : ${it.length} église${it.length>1?'s':''} autour de votre position, rayon ${E(rlab(GEO.r).toLowerCase())}">${rings}<line x1="${C}" y1="${C-R}" x2="${C}" y2="${C+R}" class="gp-rd-ax"/><line x1="${C-R}" y1="${C}" x2="${C+R}" y2="${C}" class="gp-rd-ax"/><text x="${C}" y="11" class="gp-rd-n">N</text><circle cx="${C}" cy="${C}" r="6" class="gp-rd-me"><title>Vous êtes ici</title></circle>${sweep}${route}${pts}</svg>`}
 function geoMap(){if(!GEO.pos)return `<div class="gp-map0">${IC.pin}<b>La carte s’affiche ici</b><small>après votre localisation</small></div>`;
  if(GEO.src==='google'&&!GM_BAD)return '<div class="gp-gmap" id="gpGmap" role="region" aria-label="Carte Google Maps des églises"></div>';
  const x=GEO.items.find(i=>i.id===GEO.sel),rd=radar(),fr=(x||GEO.scope!=='geg')?`<iframe title="Carte Google Maps${x?' — '+E(x.nom):' des églises autour de vous'}" src="${E(embUrl(GEO.pos,x,GEO.r>0?GEO.r:20))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`:'';
