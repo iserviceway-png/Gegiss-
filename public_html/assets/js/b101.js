@@ -397,7 +397,7 @@ function heroList(){const ALL=SLIDES.concat(visExtras('hero').map(e=>({p:e.key,t
 function hdChurchLogo(lg){const v=visSlot('logoEglise');if(v&&v.actif===false)return '';const s=(v&&v.src&&VIS_OK.test(v.src))?v.src:((window.GP_IMG&&GP_IMG.logoAdv)||lg||'');return s?`<img src="${E(s)}" alt="Logo de l’Église adventiste du septième jour" data-gpchlogo>`:''}
 function header(cur){const lg=LOGO();const nav=NAV.map(([k,l])=>`<a href="#/${k}" ${cur===k?'aria-current="page"':''}>${l}</a>`).join('');const md=mode(),lb=(md==='member'||md==='federal')?'Mon espace':'Se connecter',la=(md==='member'||md==='federal')?'myspace':'login';
   return `<a class="gp-skip" href="#gpMain" data-skip>Aller au contenu</a><div class="gp-hd" id="gpHd" role="banner"><div class="gp-wrap gp-hdi">
-  ${window.GP_IMG&&(GP_IMG.logoGeg||GP_IMG.logoAdv2)?`<a class="gp-brand2" href="#/" aria-label="GEGISS — Gestion et Administration de l’Église"><img src="${E(GP_IMG.logoAdv2||GP_IMG.logoGeg)}" alt="${GP_IMG.logoAdv2?'Logo de l’Église adventiste du septième jour':'Logo GEGISS'}"${GP_IMG.logoAdv2?' class="gp-lgadv"':''}><span class="gp-brand2t"><b>Église adventiste</b><small>du 7e jour</small></span></a>`:`<a class="gp-brand gp-brand-adv" href="#/" aria-label="Accueil"><span><b>Église adventiste</b><small>du 7e jour</small></span></a>`}
+  ${true?`<a class="gp-brand2" href="#/" aria-label="GEGISS — Gestion et Administration de l’Église"><img src="assets/photos/maj/logoGeg.png" alt="Logo GEGISS" class="gp-lgadv gp-lggeg"><span class="gp-brand2t"><b>GEGISS</b><small>Gestion et Administration de l’Église</small></span></a>`:`<a class="gp-brand gp-brand-adv" href="#/" aria-label="Accueil"><span><b>Église adventiste</b><small>du 7e jour</small></span></a>`}
   <div class="gp-nav" role="navigation" aria-label="Navigation principale">${nav}</div>
   <button class="gp-btn gp-btn-navy gp-btn-sm gp-login" type="button" data-act="${la}">${lb}</button>
   <a class="gp-brand gp-brand-adv gp-brand-r" id="gpChLogo" href="#/" aria-label="GEGISS — Accueil"><span><b>GEGISS</b></span>${hdChurchLogo(lg)}</a>
@@ -1067,7 +1067,7 @@ async function accApi(route,data){
 function openAcces(){
  if(G('gpAcces'))return;
  const prev=document.activeElement,root=document.createElement('div');root.id='gpAcces';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Connexion GEGISS');
- const lg=window.GP_IMG&&GP_IMG.logoGeg?`<img class="ga-logo" src="${E(GP_IMG.logoGeg)}" alt="Logo GEGISS">`:'';
+ const lg=(window.GP_IMG&&(GP_IMG.logoGeg=GP_IMG.logoGeg||'assets/photos/maj/logoGeg.png'))?`<img class="ga-logo" src="${E(GP_IMG.logoGeg)}" alt="Logo GEGISS">`:'';
  root.innerHTML=`<button type="button" class="ga-x" aria-label="Fermer la connexion" data-ga-x>${IC.close}</button>
  <main class="screen on" id="ga-role"><div class="card">${lg}
   <h1>Connexion GEGISS</h1><p class="sub">Qui êtes-vous ?</p>
@@ -1533,6 +1533,7 @@ const GCX2_HTML=`
       </div>
       <p class="msg" id="g2_msgIn" role="alert"></p>
       <button class="btn" type="submit" id="g2_btnIn">Se connecter <span aria-hidden="true">→</span></button>
+      <button class="btn" type="button" id="g2_btnScan" style="margin-top:8px;background:transparent;border:1px solid currentColor">📷 Scanner ma carte</button>
     </form>
 
     <!-- Réinitialisation -->
