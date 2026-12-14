@@ -69,6 +69,10 @@ function g_block_scanners(): void
 
 function g_json(int $status, array $payload): never
 {
+    /* Connexion refusée : petite temporisation aléatoire (freine les essais en rafale / robots, sans gêner une personne honnête) */
+    if ((in_array($status, [401, 423], true) || ($payload['accepte'] ?? null) === false) && function_exists('g_public_action') && g_public_action()) {
+        usleep(random_int(250000, 550000));
+    }
     if (!headers_sent()) {
         http_response_code($status);
         header('Content-Type: application/json; charset=utf-8');
@@ -183,8 +187,65 @@ function g_secret_ok(string $given, string $expected): bool
 }
 
 /** Exige un jeton valide (API_TOKEN) : « Authorization: Bearer … » ou « X-API-Token: … ». */
+/**
+ * Actions ouvertes SANS clé d'application : uniquement celles qui servent à se connecter (le visiteur n'a encore aucun compte).
+ * Chacune garde ses propres protections (mot de passe/code vérifié en base, verrouillage après essais, limite d'appels par adresse).
+ */
+/** Clé de verrou d'un compte fédéral (même normalisation que le portail). */
+function g_fed_key(string $login): string
+{
+    $x = mb_strtolower(trim($login), 'UTF-8');
+    $x = strtr($x, ['à'=>'a','á'=>'a','â'=>'a','ä'=>'a','ã'=>'a','å'=>'a','ç'=>'c','è'=>'e','é'=>'e','ê'=>'e','ë'=>'e','ì'=>'i','í'=>'i','î'=>'i','ï'=>'i','ñ'=>'n','ò'=>'o','ó'=>'o','ô'=>'o','ö'=>'o','õ'=>'o','ù'=>'u','ú'=>'u','û'=>'u','ü'=>'u','ý'=>'y','ÿ'=>'y','œ'=>'oe','æ'=>'ae','’'=>' ',"'"=>' ']);
+    return trim((string) preg_replace('/[^a-z0-9]+/', ' ', $x));
+}
+
+function g_public_action(): bool
+{
+    $f = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    $a = (string) ($_GET['a'] ?? '');
+    $map = [
+        'auth.php'          => ['login'],
+        'portail.php'       => ['membre_login', 'membre_email_login', 'membre_reset', 'fed_state', 'fed_fail', 'fed_ok'],
+        'espace_membre.php' => ['login', 'churches'],
+        'fed_auth.php'      => ['*'],
+    ];
+    return isset($map[$f]) && (in_array('*', $map[$f], true) || in_array($a, $map[$f], true));
+}
+
+/** Jeton de session (utilisateur « u » ou membre « m ») correctement signé par le serveur et non expiré. La vérification complète (base) reste faite par chaque service. */
+function g_session_token_ok(): bool
+{
+    try {
+        require_once __DIR__ . '/memberauth.php';
+        foreach ([['HTTP_X_USER_TOKEN', 'u'], ['HTTP_X_MEMBER_TOKEN', 'm']] as [$h, $typ]) {
+            $tok = trim((string) ($_SERVER[$h] ?? ''));
+            $p = explode('.', $tok);
+            if (count($p) !== 2) { continue; }
+            $key = $typ === 'u' ? ua_key() : ma_key();
+            if (!hash_equals(fed_b64e(hash_hmac('sha256', $p[0], $key, true)), $p[1])) { continue; }
+            $d = json_decode(fed_b64d($p[0]), true);
+            if (is_array($d) && ($d['typ'] ?? '') === $typ && (int) ($d['exp'] ?? 0) >= time()) { return true; }
+        }
+    } catch (Throwable $e) {
+        return false;
+    }
+    return false;
+}
+
 function g_require_auth(): void
 {
+    if (strlen(g_env('API_TOKEN')) >= 32) {
+        if (g_public_action()) {
+            if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 8192) { g_fail(413, 'Requête trop volumineuse.'); }   // un formulaire de connexion n'a jamais besoin de plus
+            if (g_rate_count('pubact', 600, false) >= 80) {
+                header('Retry-After: 600');
+                g_fail(429, 'Trop de tentatives. Réessayez dans quelques minutes.');
+            }
+            g_rate_count('pubact', 600, true);
+            return;
+        }
+        if (g_session_token_ok()) { return; }
+    }
     $expected = g_env('API_TOKEN');
     if (strlen($expected) < 32) {
         g_fail(503, 'API non configurée : définissez API_TOKEN (32 caractères minimum) dans .env.');
