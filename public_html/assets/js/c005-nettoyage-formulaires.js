@@ -21,15 +21,21 @@ function wipeAfterSave(){setTimeout(function(){
   document.querySelectorAll('.modal input,.modal textarea,[role=dialog] input,[role=dialog] textarea').forEach(function(e){wipe(e.parentNode)});
 },450)}
 var RE=/\/api\/(membres|users|espace_membre|portail|auth)\.php/i;
+/* Nettoyage UNIQUEMENT après réponse favorable du serveur : accès autorisé (connexion), code envoyé (réinitialisation) ou enregistrement accepté.
+   Un refus (code faux, informations incorrectes, erreur serveur) ne vide rien : la personne corrige sa saisie. */
+function succes(url,j){
+  if(!j||typeof j!=='object'||j.ok===false||j.error)return false;
+  if(/portail\.php/i.test(url))return j.accepte===true||j.envoye===true;
+  if(/auth\.php/i.test(url)&&/[?&]a=login/i.test(url))return !!(j.token||j.user);
+  if(/espace_membre\.php/i.test(url)&&/[?&]a=login/i.test(url))return !!j.token;
+  if(/auth\.php|portail\.php/i.test(url))return false;
+  return true}
 var F0=window.fetch;
 if(typeof F0==='function')window.fetch=function(u,o){
   var url=String(u&&u.url||u||''),m=String((o&&o.method)||(u&&u.method)||'GET').toUpperCase();
   var p=F0.apply(this,arguments);
-  if(m==='POST'&&RE.test(url)){p.then(function(r){try{if(r&&r.ok)wipeAfterSave()}catch(x){}},function(){})}
+  if(m==='POST'&&RE.test(url)){p.then(function(r){try{if(r&&r.ok)r.clone().json().then(function(j){if(succes(url,j))wipeAfterSave()}).catch(function(){})}catch(x){}},function(){})}
   return p};
-/* les mots de passe et codes ne restent jamais dans un champ après envoi, succès ou non */
-document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('button');if(!b)return;
-  setTimeout(function(){document.querySelectorAll('input[type=password]').forEach(function(i){if(!i.getAttribute('data-keepval'))i.value=''})},1500)},true);
 ['pagehide','beforeunload'].forEach(function(ev){window.addEventListener(ev,function(){wipe(document)})});
 window.addEventListener('pageshow',function(){wipe(document);noAuto(document)});
 document.addEventListener('DOMContentLoaded',function(){noAuto(document)});
