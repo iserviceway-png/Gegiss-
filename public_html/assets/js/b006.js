@@ -52,7 +52,7 @@ function can(m){if(m==='superadmin')return !!(me&&me.sup);if(me.role==='admin')r
 function canAct(m,a){if(me.role==='admin')return true;initActions(me);return !!me.actions?.[m]?.[a]}
 function denyAction(m,a){return alert('⛔ Action refusée : le droit « '+({view:'consulter',add:'ajouter',edit:'modifier',delete:'supprimer'}[a]||a)+' » n’est pas accordé pour « '+lab(m)+' ». Contactez l’administrateur.')}const myEgl=()=>me&&me.role==='admin'?(localStorage.getItem('adm_egl')||null):((me&&me.eglise)||db.eg.nom||'');const own=l=>{const e=myEgl(),z=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();return e?l.filter(x=>!x.egl||z(x.egl)===z(e)):l};
 const curEgl=()=>myEgl()||db.eg.nom||'';
-function knownEglises(){const s=new Set();db.users.forEach(x=>{if(x.eglise)s.add(x.eglise)});[...db.membres,...db.depts,...db.acts,...db.entrees,...db.sorties,...db.camp,...db.docs,...(db.ens||[])].forEach(x=>{if(x.egl)s.add(x.egl)});(db.corr||[]).forEach(x=>{if(x.de)s.add(x.de);if(x.a)s.add(x.a)});if(db.eg.nom)s.add(db.eg.nom);return[...s].filter(Boolean).sort()}
+function knownEglises(){const s=new Set();db.users.forEach(x=>{if(x.eglise)s.add(x.eglise)});[...db.membres,...db.depts,...db.acts,...db.entrees,...db.sorties,...db.camp,...db.docs,...(db.ens||[])].forEach(x=>{if(x.egl)s.add(x.egl)});(db.corr||[]).forEach(x=>{if(x.de)s.add(x.de);if(x.a)s.add(x.a)});if(db.eg.nom)s.add(db.eg.nom);try{(window.__srvChurchNames||[]).forEach(n=>{if(n)s.add(n)})}catch(e){}return[...s].filter(Boolean).sort()}
 function allEglises(){const cur=me.role==='admin'?'':curEgl();return knownEglises().filter(e=>e!==cur)}
 function setAdmEgl(v){if(v)lset('adm_egl',v);else{try{localStorage.removeItem('adm_egl')}catch(e){}}rl()}
 const isT=()=>(['admin','tresorier'].includes(me.role)||GL(['finance', 'sorties'],'edit')),isP=()=>(['admin','pasteur'].includes(me.role)||GL(['sorties', 'secretariat'],'edit'))||!!me.canValidate,isS=()=>(['admin','secretaire'].includes(me.role)||GL(['secretariat'],'edit'));
@@ -426,7 +426,21 @@ function closeSessionScreen(msg){
 }
 function out(){
   if(!me)return;
-  const ok=confirm('Vous serez déconnecté. Cliquez sur Oui pour vous déconnecter et sauvegarder vos données.\n\nOui = sauvegarder et se déconnecter.\nNon = fermer GEGISS.');
+  /* Fenêtre non bloquante : « Oui » = sauvegarder et se déconnecter ; « Non » = rester dans l'application (rien n'est fermé). */
+  const old=document.getElementById('gg_outask');if(old)old.remove();
+  const d=document.createElement('div');d.id='gg_outask';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(10,20,35,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div style="background:#fff;color:#1b2733;border-radius:16px;padding:20px;max-width:420px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35);font-family:inherit"><h3 style="margin:0 0 8px">Se déconnecter ?</h3><p style="margin:0 0 16px;line-height:1.45">Oui : vos données sont sauvegardées puis vous êtes déconnecté.<br>Non : vous restez dans l’application.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" id="gg_outY" style="flex:1;min-width:140px;padding:12px;border:0;border-radius:10px;background:#12324a;color:#fff;font-weight:700;cursor:pointer">Oui, sauvegarder et me déconnecter</button><button type="button" id="gg_outN" style="flex:1;min-width:120px;padding:12px;border:1px solid #9aa7b4;border-radius:10px;background:#fff;color:#1b2733;font-weight:700;cursor:pointer">Non, rester</button></div></div>';
+  document.body.appendChild(d);
+  const fin=()=>{try{d.remove()}catch(e){}};
+  d.querySelector('#gg_outN').onclick=fin;
+  d.addEventListener('click',e=>{if(e.target===d)fin()});
+  d.addEventListener('keydown',e=>{if(e.key==='Escape')fin()});
+  d.querySelector('#gg_outY').onclick=()=>{fin();outDo(true)};
+  try{d.querySelector('#gg_outN').focus()}catch(e){}
+}
+function outDo(ok){
+  if(!me)return;
   unbeat();
   clearInterval(window._aw); clearInterval(window._hb); clearInterval(window._tm); clearTimeout(window._logoutTimer);
   sdel('egl_adm'); sdel('egl_sk');

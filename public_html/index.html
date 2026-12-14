@@ -1345,6 +1345,39 @@ a.gp-pill{text-decoration:none}
 .gp-lb button:hover{background:rgba(217,168,101,.5);transform:rotate(90deg)}
 @media (prefers-reduced-motion:reduce){#gp img[data-gpimg].gp-zoomable,.gp-lb,.gp-lb img,.gp-lb p{transition:none!important;animation:none!important}}
 </style>
+<style id="gp-hd-final">
+body .gp-choices2{gap:14px}
+body .gp-choices2 .gp-choice{position:relative;overflow:hidden;padding:18px 18px 18px 22px!important;box-shadow:0 8px 22px -16px rgba(18,50,74,.45)}
+body .gp-choices2 .gp-choice::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--cc,#c9a24a)}
+body .gp-choices2 .gp-choice .gp-ic{width:58px!important;height:58px!important;border-radius:16px;background:var(--cs,#f5ecd6)!important;color:var(--cc,#9c7a24)!important}
+body .gp-choices2 .gp-choice .gp-ic svg{width:30px!important;height:30px!important}
+body .gp-choices2 .gp-cbody{flex:1;min-width:0}
+body .gp-choices2 .gp-tag{display:inline-block;margin-top:8px;font-style:normal;font-size:11.5px;font-weight:600;letter-spacing:.03em;padding:4px 10px;border-radius:999px;background:var(--cs,#f5ecd6);color:var(--cc,#9c7a24)}
+body .gp-choices2 .gp-go{font-size:30px;line-height:1;color:var(--cc,#9c7a24);flex:none;transition:transform .25s}
+body .gp-choices2 .gp-choice:hover .gp-go{transform:translateX(4px)}
+body .gp-ch-v{--cc:#0e7c86;--cs:#dff3f4}
+body .gp-ch-m{--cc:#b07d12;--cs:#fbefcf}
+body .gp-ch-f{--cc:#1d4e89;--cs:#e0ebf8}
+body .gp-staff{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--gp-surf2);font-size:14px}
+@media (max-width:480px){body .gp-choices2 .gp-choice .gp-ic{width:48px;height:48px}body .gp-choices2 .gp-choice .gp-ic svg{width:24px;height:24px}body .gp-choices2 .gp-tag{font-size:10.5px}}
+
+/* En-tête du portail : plus d'espace, logo GEGISS agrandi et poussé à gauche, menu mieux réparti (ordinateur / tablette / téléphone) */
+#gp .gp-hd .gp-wrap.gp-hdi{width:min(1560px,100% - 20px);gap:10px;height:84px}
+#gp .gp-hdi .gp-brand2{margin:0 4px 0 0;gap:10px;flex:none}
+#gp .gp-hdi .gp-brand2 img{width:68px;height:68px;border-radius:50%;object-fit:contain;background:#fff;padding:2px;box-shadow:0 4px 14px -5px rgba(18,50,74,.5)}
+#gp .gp-hdi .gp-brand2t{display:flex;flex-direction:column;line-height:1.1}
+#gp .gp-hdi .gp-brand2t b{font-family:var(--gp-fd);font-size:21px;letter-spacing:.06em;color:var(--gp-navy)}
+#gp .gp-hdi .gp-brand2t small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--gp-gold-d);font-weight:600;margin-top:3px;max-width:170px;white-space:normal}
+#gp .gp-hdi .gp-nav{flex:1 1 auto;margin-left:0;justify-content:center;gap:0;flex-wrap:nowrap;min-width:0}
+#gp .gp-hdi .gp-nav a{padding:10px 9px;font-size:14px;white-space:nowrap}
+#gp .gp-hdi .gp-nav a::after{left:9px;right:9px}
+#gp .gp-hdi>.gp-login{flex:none;white-space:nowrap}
+#gp .gp-hdi .gp-brand-r{flex:none;margin-left:4px}
+@media (max-width:1320px){#gp .gp-hdi .gp-nav a{font-size:13px;padding:10px 6px}#gp .gp-hdi .gp-brand2 img{width:58px;height:58px}#gp .gp-hdi .gp-brand2t small{display:none}}
+@media (max-width:1100px) and (min-width:981px){#gp .gp-hdi .gp-nav a{font-size:12px;padding:10px 4px}#gp .gp-hdi .gp-brand2 img{width:50px;height:50px}#gp .gp-hdi .gp-brand2t b{font-size:17px}}
+@media (max-width:980px){#gp .gp-hd .gp-wrap.gp-hdi{height:64px;gap:8px}#gp .gp-hdi .gp-brand2 img{width:46px;height:46px}#gp .gp-hdi .gp-brand2t b{font-size:16px}#gp .gp-hdi .gp-brand2t small{display:block;font-size:8px;max-width:120px}}
+@media (max-width:480px){#gp .gp-hdi .gp-brand2 img{width:40px;height:40px}#gp .gp-hdi .gp-brand2t small{display:none}#gp .gp-hdi .gp-brand2t b{font-size:14px}}
+</style>
 <script id="gp-cfg" src="assets/js/b100.js?v=18f977d43f"></script>
 <script src="portail-images.js"></script>
 <script src="portail-images-maj.js?v=3"></script>
@@ -1373,5 +1406,6 @@ a.gp-pill{text-decoration:none}
 <script src="assets/js/c004-annonces-lien.js?v=1"></script>
 <script src="assets/js/c005-nettoyage-formulaires.js?v=1"></script>
 <script src="assets/js/c006-portail-masquage.js?v=1"></script>
+<script src="assets/js/c007-clef-auto.js?v=1"></script>
 <script src="ordres-ui.js" defer></script>
 </body></html>

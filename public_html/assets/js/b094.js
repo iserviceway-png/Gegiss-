@@ -57,6 +57,7 @@ function schedule(){if(!mode()||!S.ready)return;clearTimeout(S.timer);S.timer=se
 async function chCtx(){if(!S.user&&utok()){const m=await req('auth.php','a=me');if(m.s===200&&m.j&&m.j.user)S.user=m.j.user}
   const u=S.user;const multi=!!(u&&!u.super&&Array.isArray(u.eglises)&&u.eglises.length>1);if(!u||(!u.super&&!multi))return{plain:true};if(multi)S.chs=u.eglises.slice();
   if(!S.chs||!S.chs.length){if(!S.chsP||(S.chsP.done&&Date.now()-S.chsP.t>30000)){const P={t:Date.now()};S.chsP=P;P.p=req('espace_membre.php','a=churches').finally(()=>{P.done=1})}const r=await S.chsP.p;S.chs=(r.s===200&&r.j&&r.j.eglises)||[];if(!S.chs.length)return{err:'la liste des églises du serveur est indisponible (code '+r.s+(r.j&&r.j.error?' : '+r.j.error:'')+')'}}
+  try{window.__srvChurchNames=(S.chs||[]).map(c=>c&&c.nom).filter(Boolean);S.chMaj&&S.chMaj()}catch(e){}
   const nzz=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
   const byName=nm=>{const k=nzz(nm);if(!k)return null;const ex=S.chs.filter(c=>nzz(c.nom)===k);if(ex.length>1)return null; /* V1.84 : deux églises de même nom → jamais devinée */let m=ex[0];if(!m){const c2=S.chs.filter(c=>{const z=nzz(c.nom);return z&&(z.includes(k)||k.includes(z))});if(c2.length===1)m=c2[0]}return m?m.id:null};
   /* aucune église reconnue : on demande une fois à la personne, parmi les églises du serveur (choix gardé pour la session) */
@@ -287,6 +288,9 @@ S.bpCh=S.bpCh||{};
   S.trPull=pull;S.trSoldes=soldes;S.req=req;S.chCtx=chCtx;
   S.setTok=setTok;S.localUser=localUser;S.utok=utok;/* V1.105 : « connecté en tant que » */
   setInterval(()=>{try{if(!on())return;if(!S.trPending()&&(S.sol.dirty||Date.now()-S.sol.t>20000))soldes()}catch(e){}},3000);
+  /* églises du serveur : ajoutées à la liste déroulante de l'en-tête (appareil neuf, données locales vides) */
+  S.chMaj=function(){try{const sel=document.querySelector('header select[onchange^="setAdmEgl"]');if(!sel||typeof knownEglises!=='function')return;const have=new Set([...sel.options].map(o=>o.value));knownEglises().forEach(n=>{if(n&&!have.has(n)){const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)}})}catch(e){}};
+  setInterval(()=>{try{S.chMaj()}catch(e){}},4000);
   setInterval(()=>{try{if(on()&&!S.trPending())pull()}catch(e){}},45000);
   let n0=0;const bt=setInterval(()=>{if(on()){clearInterval(bt);setTimeout(()=>pull().then(soldes),1500)}else if(++n0>120)clearInterval(bt)},1000)})();
 /* V1.87 : Écouter les enseignements ↔ serveur. Publication (admin / superadmin) : fiche + fichiers (audio, PDF, HTML, APK ; 100 Mo max) envoyés au serveur ; écoute publique, téléchargement seulement si l'administrateur l'autorise ; avis du public. La copie du navigateur est conservée. */
