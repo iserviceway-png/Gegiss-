@@ -676,7 +676,7 @@ const out=miss.map(m=>{const c=genPin();m.pinh=pinH(m.id,c);return{nom:m.nom,tel
 function memberUI(){const L=[...new Set([db.eg.nom,...knownEglises()])].filter(Boolean);
 $('root').innerHTML=`<div class=login><div class=card><h2>📨 Mon espace membre</h2><p class=mut>Consultez votre statut et votre état financier. Réservé aux membres enregistrés dans la base de l’église.</p>${L.length>1?`<label>Mon église</label><select id=f_meg>${L.map(e=>`<option>${esc(e)}</option>`).join('')}</select>`:''}`+fld(['mnom','Nom complet (tel qu’enregistré)'],'')+fld(['mtel','Téléphone (tel qu’enregistré)'],'')+`<label>Code personnel (4 chiffres)</label><input id=f_mpin type=password inputmode=numeric maxlength=4 autocomplete=off placeholder="••••" onkeydown="if(event.key==='Enter')memberCheck()"><p class=mut style="margin:4px 0;text-align:left"><small>Ce code vous est remis par le secrétariat de votre église.</small></p><p><button class=pri onclick=memberCheck()>Continuer</button></p><p id=le class=err></p><p><button onclick=memberNoCode()>Je n’ai pas encore de code</button></p>
 <div id=rlBox style="margin-top:14px;border-top:1px solid var(--bd,#d5dde3);padding-top:12px;text-align:left"><h3 style="margin:0 0 6px">🔐 Connexion des responsables</h3><p class=mut style="margin:0 0 6px"><small>Chorales, secrétaires, moniteurs de l’École du Sabbat : un seul formulaire, le système reconnaît automatiquement votre fonction.</small></p>
-<label>Identifiant</label><input id=rl_l autocomplete=username><label>Mot de passe</label><input id=rl_p type=password autocomplete=current-password onkeydown="if(event.key==='Enter')rlLogin()"><p><button class=pri type=button onclick="rlLogin()">Se connecter</button></p></div>
+<label>Identifiant</label><input id=rl_l autocomplete=off><label>Mot de passe</label><input id=rl_p type=password autocomplete=new-password onkeydown="if(event.key==='Enter')rlLogin()"><p><button class=pri type=button onclick="rlLogin()">Se connecter</button></p></div>
 <p><button onclick=loginUI()>Retour</button></p></div></div>`}
 const RL_ROLES=['president_chorale','secretaire_chorale','tresorier_chorale','secretaire','moniteur_classe'];
 function rlLogin(){reload();const l=($('rl_l')||{}).value||'',pw=($('rl_p')||{}).value||'',le=$('le');
@@ -835,7 +835,7 @@ function pubSend(eg){return; /* messagerie du site public supprimée */reload();
 db.contact=db.contact||[];db.contact.push({id:uid(),egl:eg,pers:n+(t?' ('+t+')':''),sujet:'Message du site public',msg:m,date:today(),ts:Date.now(),par:n,pub:1});if(!save()){db.contact.pop();return $('le').textContent='Message non enregistré : la mémoire de l’appareil est pleine.'}
 try{const l=pubSent();l.push({egl:eg,nom:n,msg:m,date:today()});lset('egl_sent',JSON.stringify(l.slice(-30)))}catch(e){}
 $('root').innerHTML=`<div class=login><div class=card><div style="font-size:46px">✅</div><h2>Message envoyé</h2><p class=mut>Merci, votre message a bien été transmis à ${esc(eg)}. Les responsables le trouveront dans « Nous écrire ».</p><div class=ev><small>${today()}</small><span>${esc(m)}</span></div><p><button onclick='pubHub(_egn[${egKey(eg)}])'>Retour</button></p></div></div>`}
-function loginUI(){const vide=!ls(K);$('root').innerHTML=`<div class="login hasft">${vide?`<div class=card nd><b>📂 Nouvel appareil</b><p class=mut>Aucune donnée trouvée ici. Si vous avez déjà utilisé l’application ailleurs, importez votre sauvegarde pour retrouver vos données.</p><span class=btn onclick="this.querySelector('input').click()">Importer une sauvegarde<input class=vh type=file accept=".json,application/json" onchange=imp0(this)></span></div>`:''}<div class=card><img alt="GEGISS" src="${INTRO_LOGO}" style="max-width:150px;max-height:150px;object-fit:contain;margin:4px auto 14px;display:block"><h2>Gestion de l’Église</h2><p class=mut>${esc(db.eg.nom||'Multi-églises')}</p><label>Identifiant</label><input id=lg autocapitalize=off autocomplete=username spellcheck=false><label>Mot de passe</label><input id=pw type=password onkeydown="if(event.key==='Enter')login()"><p><button class=pri onclick=login()>Se connecter</button></p><p><button onclick=egUI('new')>🏛️ Première connexion : configurer mon église</button></p><p><button onclick=codeUI()>J’ai un code provisoire</button></p><p><button onclick=memberUI()>📨 Je suis membre : contacter le secrétariat et connaître mon compte</button></p><p><button onclick=pubCal()>🗓️ Calendrier hebdomadaire</button></p><p id=le class=err></p></div>${FOOT}</div>`}
+function loginUI(){const vide=!ls(K);$('root').innerHTML=`<div class="login hasft">${vide?`<div class=card nd><b>📂 Nouvel appareil</b><p class=mut>Aucune donnée trouvée ici. Si vous avez déjà utilisé l’application ailleurs, importez votre sauvegarde pour retrouver vos données.</p><span class=btn onclick="this.querySelector('input').click()">Importer une sauvegarde<input class=vh type=file accept=".json,application/json" onchange=imp0(this)></span></div>`:''}<div class=card><img alt="GEGISS" src="${INTRO_LOGO}" style="max-width:150px;max-height:150px;object-fit:contain;margin:4px auto 14px;display:block"><h2>Gestion de l’Église</h2><p class=mut>${esc(db.eg.nom||'Multi-églises')}</p><label>Identifiant</label><input id=lg autocapitalize=off autocomplete=off autocorrect=off spellcheck=false><label>Mot de passe</label><input id=pw type=password autocomplete=new-password onkeydown="if(event.key==='Enter')login()"><p><button class=pri onclick=login()>Se connecter</button></p><p><button onclick=egUI('new')>🏛️ Première connexion : configurer mon église</button></p><p><button onclick=codeUI()>J’ai un code provisoire</button></p><p><button onclick=memberUI()>📨 Je suis membre : contacter le secrétariat et connaître mon compte</button></p><p><button onclick=pubCal()>🗓️ Calendrier hebdomadaire</button></p><p id=le class=err></p></div>${FOOT}</div>`}
 function login(){reload();const l=$('lg').value.trim(),pw=$('pw').value,u=db.users.find(x=>x.login.toLowerCase()===l.toLowerCase());if(!u||!pwOK(u,pw)){log('Échec de connexion : '+(!u?'identifiant inconnu':'mot de passe incorrect')+' (identifiant « '+l+' »)',l||'—');save();return $('le').textContent=!u?'Identifiant inconnu. Vérifiez qu’il a été créé sur cet appareil.':'Mot de passe incorrect.'}
 if(u.plan==='free'&&u.trialEnd&&Date.now()>u.trialEnd&&!u.blocked&&u.role!=='admin'){u.blocked=true;log('Compte bloqué : délai d’essai dépassé',u.nom);save()}
 if(u.blocked){log('Connexion refusée (compte bloqué)',u.nom);save();return $('le').textContent='Compte bloqué. Contactez l’administrateur.'}
@@ -2841,7 +2841,7 @@ window.cwCircuits=function(){
     function qrRegister(){db.ucoDevices=db.ucoDevices||[];const fp=deviceFingerprint();const existing=db.ucoDevices.find(x=>x.fp===fp);if(!existing)db.ucoDevices.push({id:uid(),fp,egl:curEgl(),registeredAt:today(),token:h(qrToken()+'|'+uid()+'|'+Date.now()+'|'+Math.random())});save();return db.ucoDevices.find(x=>x.fp===fp)}
     function adminSpaceUI(preFed){
       const lg=admLogo();
-      $('root').innerHTML=admShell(`<div class="card admc"><div class=admhd>${lg?`<img alt="" src="${SU(lg)}">`:''}<div><h2>🏛️ Administration ecclésiastique</h2><p class=mut>Administration ecclésiastique fédérale · accès réservé aux Responsables autorisés.</p></div></div><label for=fa_nom>Nom ou identifiant du responsable</label><input id=fa_nom autocomplete=username autocapitalize=off autocorrect=off spellcheck=false><label for=fa_pw>Mot de passe</label><input id=fa_pw type=password autocomplete=current-password autocapitalize=off autocorrect=off onkeydown="if(event.key==='Enter')fedAdminLogin()"><div class="card" style="margin:10px 0;padding:10px;text-align:left"><b>Structure</b><br><small class=mut>Fédération → Églises → Responsables → Administration et supervision</small></div><label id=fa_lbl for=fa_fed>Fédération (liste au choix)</label><select id=fa_fed data-nofed=1 aria-labelledby=fa_lbl>${window.entOpts(FED_OPTS).map(([v,t,d],i)=>{const sel=window.entPick().includes(preFed)?preFed===v:i===0;return `<option value="${v}"${sel?' selected':''}>${t}</option>`}).join('')}</select><p id=fa_err class=err></p><div class=row><button class=pri onclick=fedAdminLogin()>Se connecter</button><button onclick=loginUI()>Retour</button><button class=ko onclick=admExit()>🚪 Sortir</button></div></div>`,'<span class=admtag>Accès réservé</span>',false,'landing()');
+      $('root').innerHTML=admShell(`<div class="card admc"><div class=admhd>${lg?`<img alt="" src="${SU(lg)}">`:''}<div><h2>🏛️ Administration ecclésiastique</h2><p class=mut>Administration ecclésiastique fédérale · accès réservé aux Responsables autorisés.</p></div></div><label for=fa_nom>Nom ou identifiant du responsable</label><input id=fa_nom autocomplete=off autocapitalize=off autocorrect=off spellcheck=false><label for=fa_pw>Mot de passe</label><input id=fa_pw type=password autocomplete=new-password autocapitalize=off autocorrect=off onkeydown="if(event.key==='Enter')fedAdminLogin()"><div class="card" style="margin:10px 0;padding:10px;text-align:left"><b>Structure</b><br><small class=mut>Fédération → Églises → Responsables → Administration et supervision</small></div><label id=fa_lbl for=fa_fed>Fédération (liste au choix)</label><select id=fa_fed data-nofed=1 aria-labelledby=fa_lbl>${window.entOpts(FED_OPTS).map(([v,t,d],i)=>{const sel=window.entPick().includes(preFed)?preFed===v:i===0;return `<option value="${v}"${sel?' selected':''}>${t}</option>`}).join('')}</select><p id=fa_err class=err></p><div class=row><button class=pri onclick=fedAdminLogin()>Se connecter</button><button onclick=loginUI()>Retour</button><button class=ko onclick=admExit()>🚪 Sortir</button></div></div>`,'<span class=admtag>Accès réservé</span>',false,'landing()');
     }
     function fedAdminLogin(){const nom=$('fa_nom').value.trim(),pw=$('fa_pw').value,fed=$('fa_fed').value,E=t=>$('fa_err').textContent=t,fr=window.fedRespFind&&window.fedRespFind(nom);
       if(fr&&fr.fed==='UCO'){if(fed!=='UCO'){fedLog('Échec de connexion Espace Admin : le responsable UCO a choisi la fédération '+(FED_LABELS[fed]||fed),fr.nom,'Responsable UCO');return E('Un responsable UCO doit choisir la fédération UCO.')}return ucoStep1(fr,pw,E)}
@@ -20511,8 +20511,8 @@ API.srvUI=function(){const c=aCfg(),w=who(),admin=w&&w.kind==='admin';const d=do
  d.innerHTML=`<div class=card style="max-width:440px;width:100%;text-align:left;max-height:92vh;overflow:auto"><h3>🔌 Connexion au serveur de rapports</h3><p class=mut><small>Les droits sont vérifiés par le serveur à chaque requête. L’adresse et le jeton API sont fournis par l’administrateur (fichier .env du serveur).</small></p>
  <label>Adresse de l’API</label><input id=fsB value="${E(c.base)}" placeholder="https://votre-site.com/api/">
  <label>Jeton API (API_TOKEN)</label><input id=fsT type=password value="${E(c.token)}" autocomplete=off>
- <label>Identifiant du compte fédéral (serveur)</label><input id=fsL autocomplete=username>
- <label>Mot de passe</label><input id=fsP type=password autocomplete=current-password>
+ <label>Identifiant du compte fédéral (serveur)</label><input id=fsL autocomplete=off>
+ <label>Mot de passe</label><input id=fsP type=password autocomplete=new-password>
  <p id=fsM class=mut></p><div class=row style="gap:8px"><button class=pri type=button id=fsGo>Connecter</button><button type=button id=fsOut>Déconnecter</button><button type=button id=fsX>Fermer</button></div></div>`;
  document.body.appendChild(d);const m=$('fsM');
  $('fsX').onclick=()=>d.remove();
@@ -21731,7 +21731,7 @@ async function srvLogin(orig,args){const l=((document.getElementById('lg')||{}).
   try{await load()}catch(e){setTok(null);return say('Chargement des membres impossible : '+e.message)}
   try{reload()}catch(e){}guard();localUser(prof,pw);try{save();save()}catch(e){}
   /* la fiche locale est prête, le mot de passe saisi correspond : le déroulement d'origine (journal, écrans, rôles) continue */
-  setTimeout(()=>{try{chip()}catch(e){}},900);return orig.apply(null,args)}
+  setTimeout(()=>{try{chip()}catch(e){}},900);const __rv=orig.apply(null,args);setTimeout(()=>{try{window.__gegClearLogin&&window.__gegClearLogin(true)}catch(e){}},700);return __rv}
 function install(){
   const L0=window.login;if(typeof L0==='function'&&!L0.__srv){const W=function(){if(!mode())return L0.apply(this,arguments);srvLogin(L0,arguments);};W.__srv=1;window.login=W;try{login=W}catch(e){}}
   const R0=window.rlLogin;if(typeof R0==='function'&&!R0.__srv){const W=function(){if(!mode())return R0.apply(this,arguments);const l=(document.getElementById('rl_l')||{}).value||'',pw=(document.getElementById('rl_p')||{}).value||'';
@@ -21785,7 +21785,7 @@ function wizard(){const c=acfg(),mem=localMembers(),us=(db.users||[]).filter(u=>
   const d=dlg(`<h3>🛡️ Migration vers le serveur — Membres et comptes</h3>
   <p class=mut>Jusqu'ici, les membres et les comptes de cet appareil sont stockés dans le navigateur et modifiables par n'importe qui. Cette migration les place sur le serveur, où chaque opération est contrôlée.<br><b>Rien n'est effacé</b> : une copie de sécurité est conservée et téléchargée avant toute opération.</p>
   <div id=srvW1><label>Adresse de l'API</label><input id=srvWu value="${E(c.base)}"><label>Jeton d'accès de l'application (API_TOKEN)</label><input id=srvWt type=password value="${E(c.token)}" autocomplete=off>
-  <label>Identifiant administrateur serveur</label><input id=srvWl autocomplete=username><label>Mot de passe</label><input id=srvWp type=password autocomplete=current-password>
+  <label>Identifiant administrateur serveur</label><input id=srvWl autocomplete=off><label>Mot de passe</label><input id=srvWp type=password autocomplete=new-password>
   <p class=mut><small>Le compte administrateur serveur est créé par la personne qui installe le serveur (<code>php security/scripts/create-admin.php</code>).</small></p>
   <p id=srvWe class=err></p><p><button class=pri type=button id=srvWgo>Se connecter et analyser</button> <button type=button id=srvWx>Annuler</button></p></div><div id=srvW2></div>`);
   d.querySelector('#srvWx').onclick=()=>d.remove();
@@ -24620,12 +24620,13 @@ function heroList(){const ALL=SLIDES.concat(visExtras('hero').map(e=>({p:e.key,t
 /* ---------------- gabarit commun ---------------- */
 /* emplacement réservé : logo de l'Église en haut à droite (remplaçable par le super administrateur : « En-tête du portail ») */
 function hdChurchLogo(lg){const v=visSlot('logoEglise');if(v&&v.actif===false)return '';const s=(v&&v.src&&VIS_OK.test(v.src))?v.src:((window.GP_IMG&&GP_IMG.logoAdv)||lg||'');return s?`<img src="${E(s)}" alt="Logo de l’Église adventiste du septième jour" data-gpchlogo>`:''}
+function hdGegLogo(lg){const g=window.GP_IMG&&GP_IMG.logoGeg;return g?`<img src="${E(g)}" alt="Logo GEGISS" data-gpgeglogo>`:hdChurchLogo(lg)}
 function header(cur){const lg=LOGO();const nav=NAV.map(([k,l])=>`<a href="#/${k}" ${cur===k?'aria-current="page"':''}>${l}</a>`).join('');const md=mode(),lb=(md==='member'||md==='federal')?'Mon espace':'Se connecter',la=(md==='member'||md==='federal')?'myspace':'login';
   return `<a class="gp-skip" href="#gpMain" data-skip>Aller au contenu</a><div class="gp-hd" id="gpHd" role="banner"><div class="gp-wrap gp-hdi">
-  ${window.GP_IMG&&(GP_IMG.logoGeg||GP_IMG.logoAdv2)?`<a class="gp-brand2" href="#/" aria-label="GEGISS — Gestion et Administration de l’Église"><img src="${E(GP_IMG.logoAdv2||GP_IMG.logoGeg)}" alt="${GP_IMG.logoAdv2?'Logo de l’Église adventiste du septième jour':'Logo GEGISS'}"${GP_IMG.logoAdv2?' class="gp-lgadv"':''}><span class="gp-brand2t"><b>Église adventiste</b><small>du 7e jour</small></span></a>`:`<a class="gp-brand gp-brand-adv" href="#/" aria-label="Accueil"><span><b>Église adventiste</b><small>du 7e jour</small></span></a>`}
+  ${window.GP_IMG&&(GP_IMG.logoGeg||GP_IMG.logoAdv2)?`<a class="gp-brand2" href="#/" aria-label="GEGISS — Gestion et Administration de l’Église"><img src="${E(GP_IMG.logoAdv2||GP_IMG.logoAdv||GP_IMG.logoGeg)}" alt="${(GP_IMG.logoAdv2||GP_IMG.logoAdv)?'Logo de l’Église adventiste du septième jour':'Logo GEGISS'}"${(GP_IMG.logoAdv2||GP_IMG.logoAdv)?' class="gp-lgadv"':''}><span class="gp-brand2t"><b>Église adventiste</b><small>du 7e jour</small></span></a>`:`<a class="gp-brand gp-brand-adv" href="#/" aria-label="Accueil"><span><b>Église adventiste</b><small>du 7e jour</small></span></a>`}
   <div class="gp-nav" role="navigation" aria-label="Navigation principale">${nav}</div>
   <button class="gp-btn gp-btn-navy gp-btn-sm gp-login" type="button" data-act="${la}">${lb}</button>
-  <a class="gp-brand gp-brand-adv gp-brand-r" id="gpChLogo" href="#/" aria-label="GEGISS — Accueil"><span><b>GEGISS</b></span>${hdChurchLogo(lg)}</a>
+  <a class="gp-brand gp-brand-adv gp-brand-r" id="gpChLogo" href="#/" aria-label="GEGISS — Accueil"><span><b>GEGISS</b></span>${hdGegLogo(lg)}</a>
   <button class="gp-burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="gpDrawer" data-act="menu">${IC.menu}</button></div>
   <div class="gp-drawer" id="gpDrawer"><div role="navigation" aria-label="Menu mobile">${nav}</div><button class="gp-btn gp-btn-navy" type="button" data-act="${la}">${lb}</button></div></div>`}
 function footer(){const s=S(),lg=LOGO();const soc=[['facebook','Facebook',IC.fb],['youtube','YouTube',IC.yt],['whatsapp','WhatsApp',IC.wa],['instagram','Instagram',IC.ig]].filter(([k])=>s[k]).map(([k,l,i])=>{let u=s[k];if(k==='whatsapp'&&/^\+?[\d\s]+$/.test(u))u='https://wa.me/'+u.replace(/[^\d]/g,'');u=IMG(u)?u:(window.SU?SU(u):'');return u?`<a href="${E(u)}" target="_blank" rel="noopener" aria-label="${l}">${i}</a>`:''}).join('');
@@ -25360,12 +25361,17 @@ function openAcces(){
   else setStatus($('tel-status'),res.error?'Serveur injoignable. Réessayez.':'Ce numéro ne correspond à aucun membre.','err')});
  setTimeout(()=>{const f=root.querySelector('.role');if(f)f.focus({preventScroll:true})},80)}
 
+const GPILL={
+visitor:`<svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="gi-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4d9"/><stop offset="1" stop-color="#f3d79a"/></linearGradient></defs><rect width="80" height="80" rx="18" fill="url(#gi-v)"/><circle cx="16" cy="17" r="7" fill="#fbd36b" opacity=".9"/><path d="M0 64h80v16H0z" fill="#e6c27a" opacity=".55"/><path d="M43 66V42h28v24z" fill="#12324a"/><path d="M40 42l17-14 17 14z" fill="#0c2437"/><rect x="56" y="14" width="2.4" height="13" fill="#c8962e"/><rect x="52.4" y="18" width="9.6" height="2.4" fill="#c8962e"/><path d="M53 66V55a4 4 0 0 1 8 0v11z" fill="#fff4d9"/><rect x="46" y="47" width="5" height="7" rx="2.5" fill="#f6c453"/><rect x="63" y="47" width="5" height="7" rx="2.5" fill="#f6c453"/><circle cx="27" cy="33" r="7" fill="#e3ad76"/><path d="M20.5 31c1-6 12-7 14 0-3-2.5-10-3-14 0z" fill="#3a2a1d"/><path d="M15 66c0-12 5-19 12-19s12 7 12 19z" fill="#1f7a8c"/><rect x="11" y="49" width="7" height="12" rx="3" fill="#c8962e"/><circle cx="37" cy="54" r="5.2" fill="#fff" fill-opacity=".35" stroke="#12324a" stroke-width="2"/><path d="M41 58l5 5" stroke="#12324a" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+member:`<svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="gi-m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dff0f4"/><stop offset="1" stop-color="#b9dbe4"/></linearGradient></defs><rect width="80" height="80" rx="18" fill="url(#gi-m)"/><rect x="9" y="19" width="62" height="42" rx="7" fill="#fff" stroke="#12324a" stroke-width="2.2"/><rect x="9" y="19" width="62" height="10" rx="6" fill="#12324a"/><rect x="9" y="25" width="62" height="4" fill="#12324a"/><circle cx="23" cy="42" r="6" fill="#e3ad76"/><path d="M12.5 59c0-8 4.5-12 10.5-12s10.5 4 10.5 12z" fill="#1f7a8c"/><rect x="38" y="36" width="22" height="3.4" rx="1.7" fill="#9db3c1"/><rect x="38" y="43" width="28" height="3.4" rx="1.7" fill="#c9d5dd"/><rect x="38" y="50" width="16" height="3.4" rx="1.7" fill="#c9d5dd"/><circle cx="62" cy="58" r="11" fill="#2f9e6b" stroke="#fff" stroke-width="2.4"/><path d="M56.6 58.2l3.7 3.8 6.2-7" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="13" r="2.4" fill="#c8962e"/><circle cx="24" cy="13" r="2.4" fill="#fff" opacity=".7"/></svg>`,
+federal:`<svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="gi-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e4f7"/><stop offset="1" stop-color="#cfc6ee"/></linearGradient><linearGradient id="gi-fs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c4c70"/><stop offset="1" stop-color="#0c2437"/></linearGradient></defs><rect width="80" height="80" rx="18" fill="url(#gi-f)"/><path d="M40 9l22 8v20c0 14-9 24-22 30C27 61 18 51 18 37V17z" fill="url(#gi-fs)"/><path d="M40 15l16 6v16c0 10-6 18-16 23-10-5-16-13-16-23V21z" fill="none" stroke="#c8962e" stroke-width="1.8"/><rect x="29" y="40" width="5" height="10" rx="1.2" fill="#fff"/><rect x="37.5" y="33" width="5" height="17" rx="1.2" fill="#fff"/><rect x="46" y="37" width="5" height="13" rx="1.2" fill="#c8962e"/><circle cx="40" cy="26" r="5.6" fill="none" stroke="#f3cf7a" stroke-width="1.8"/><path d="M34.4 26h11.2M40 20.4c-3 3-3 8.2 0 11.2M40 20.4c3 3 3 8.2 0 11.2" fill="none" stroke="#f3cf7a" stroke-width="1.2"/><circle cx="62" cy="62" r="9" fill="#c8962e" stroke="#fff" stroke-width="2.2"/><path d="M62 55.6l1.9 4.1 4.4.5-3.3 3 .9 4.4-3.9-2.2-3.9 2.2.9-4.4-3.3-3 4.4-.5z" fill="#fff"/></svg>`,
+staff:`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18M11 13v2h2v-2"/></svg>`};
 function chooser(){if(SITE)return openAcces();const ov=modal(`<h2 id="gpDlgT">Se connecter</h2><p class="gp-sub">Choisissez votre profil pour accéder à l’espace GEGISS qui vous correspond.</p>
  <div class="gp-choices">
-  <button class="gp-choice" type="button" data-c="visitor"><span class="gp-ic">${IC.eye}</span><span><b>Visiteur</b><small>Découvrir les églises, écouter les enseignements, écrire à une église.</small></span></button>
-  <button class="gp-choice" type="button" data-c="member"><span class="gp-ic">${IC.id}</span><span><b>Membre</b><small>Avec le code membre remis par le secrétariat de votre église.</small></span></button>
-  <button class="gp-choice" type="button" data-c="federal"><span class="gp-ic">${IC.shield}</span><span><b>Responsable fédéral</b><small>Identifiants professionnels GEGISS. Accès à l’Espace Admin selon vos droits.</small></span></button>
- </div><p class="gp-staff">Pasteur, secrétariat, trésorerie ou autre personnel d’église ? <button type="button" data-c="staff">Connexion du personnel</button></p>`);
+  <button class="gp-choice" type="button" data-c="visitor"><span class="gp-ic gp-ill">${GPILL.visitor}</span><span><b>Visiteur</b><small>Découvrir les églises, écouter les enseignements, écrire à une église.</small></span></button>
+  <button class="gp-choice" type="button" data-c="member"><span class="gp-ic gp-ill">${GPILL.member}</span><span><b>Membre</b><small>Avec le code membre remis par le secrétariat de votre église.</small></span></button>
+  <button class="gp-choice" type="button" data-c="federal"><span class="gp-ic gp-ill">${GPILL.federal}</span><span><b>Responsable fédéral</b><small>Identifiants professionnels GEGISS. Accès à l’Espace Admin selon vos droits.</small></span></button>
+ </div><div class="gp-staffbox"><p>Pasteur, secrétariat, trésorerie ou autre personnel d’église ?</p><button type="button" class="gp-staffbtn" data-c="staff">${GPILL.staff}<span>Connexion du personnel</span></button></div>`);
  ov.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
   if(SITE){closeModal();return goApp({visitor:'visiteur',member:'membre',federal:'federal',staff:'personnel'}[c]||'visiteur')}
   if(c==='visitor'){closeModal();clearMode();setMode('visitor');openCM()}
@@ -25387,7 +25393,7 @@ function memberDlg(){const C=churches();const ov=modal(`<h2 id="gpDlgT">Connexio
 function fedDlg(pre){const ov=modal(`<h2 id="gpDlgT">Responsable fédéral</h2><p class="gp-sub">Connectez-vous avec vos identifiants professionnels GEGISS, les mêmes que pour l’Espace Admin.</p>
  <form id="gpFfm" novalidate><label for="gpFi">Identifiant ou nom du responsable</label><input id="gpFi" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" value="${E(pre||'')}" ${pre?'':'autofocus'}>
  <div id="gpFeW" style="display:none"><label for="gpFe">Adresse e-mail du compte</label><input id="gpFe" type="email" autocomplete="off" autocapitalize="off" maxlength="150"></div>
- <label for="gpFp">Mot de passe professionnel</label><input id="gpFp" type="password" autocomplete="current-password" maxlength="120" ${pre?'autofocus':''}>
+ <label for="gpFp">Mot de passe professionnel</label><input id="gpFp" type="password" autocomplete="new-password" maxlength="120" ${pre?'autofocus':''}>
  <div class="gp-note">Le code membre n’est pas accepté ici. Aucun nouveau compte n’est créé : seuls les responsables déjà enregistrés dans GEGISS peuvent se connecter.</div>
  <p class="gp-err" id="gpFerr" role="alert"></p><div class="gp-act"><button class="gp-btn gp-btn-line" type="button" data-back>Retour</button><button class="gp-btn gp-btn-navy" type="submit">Se connecter</button></div></form>`);
  ov.querySelector('[data-back]').addEventListener('click',chooser);
@@ -25531,9 +25537,9 @@ function gcxOpen(){closeModal();const old=G('gcx');if(old)old.remove();
   <form class="form-content" id="gcxForm" novalidate autocomplete="off">
    <h2>RESPONSABLE FÉDÉRAL</h2>
    <p class="hint" id="gcxHint" role="alert">Identifiant et mot de passe professionnels.</p>
-   <div class="input-group" id="gcxG1"><input type="text" id="gcxU" placeholder="Identifiant" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80"></div>
+   <div class="input-group" id="gcxG1"><input type="text" id="gcxU" placeholder="Identifiant" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"></div>
    <div class="input-group" id="gcxGe" style="display:none"><input type="email" id="gcxE" placeholder="Adresse e-mail du compte" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="150"></div>
-   <div class="input-group" id="gcxGc"><input type="password" id="gcxC" placeholder="Mot de passe" autocomplete="current-password" maxlength="120"><button type="button" class="toggle-pw" id="gcxEye" aria-label="Afficher le mot de passe" title="Afficher / masquer">👁</button></div>
+   <div class="input-group" id="gcxGc"><input type="password" id="gcxC" placeholder="Mot de passe" autocomplete="new-password" maxlength="120"><button type="button" class="toggle-pw" id="gcxEye" aria-label="Afficher le mot de passe" title="Afficher / masquer">👁</button></div>
    <button type="submit" class="btn-submit" id="gcxBtn">Se connecter</button>
    <p class="links"><a href="#" data-gcx="back">← Changer de profil</a> · <a href="#" data-gcx="home">Accueil</a></p>
   </form></div>
@@ -27742,15 +27748,164 @@ wrap();[800,2500,6000].forEach(function(t){setTimeout(wrap,t)});
  new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();
 })();
 </script>
-<script src="assets/js/c008-gegiss-hymnes.js?v=2"></script>
-<script src="assets/js/c009-gegiss-stabilite.js?v=1"></script>
+<script src="assets/js/c008-gegiss-hymnes.js?v=1"></script>
 <script src="assets/js/c012-gegiss-gouvernance.js?v=3"></script>
 <script src="assets/js/c013-gegiss-proces-verbaux.js?v=3"></script>
 <script src="assets/js/c014-gegiss-patrimoine.js?v=3"></script>
 <script src="assets/js/c015-gegiss-pasteurs.js?v=3"></script>
 <script src="assets/js/c018-gegiss-ameliorations.js?v=1"></script>
 <script src="assets/js/c016-gegiss-boite-membres.js?v=2"></script>
+<script src="assets/js/c009-gegiss-stabilite.js?v=1"></script>
 <script src="assets/js/c023-gegiss-doublons-et-masques.js?v=1"></script>
 <script src="assets/js/c019-gegiss-superadmin-px.js?v=1"></script>
 <script src="assets/js/c026-gegiss-stabilisation.js?v=1"></script>
+<style id="geg-ui2">
+/* ===== GEGISS UI 2 : en-tête harmonisé, menu « Se connecter » illustré, lampe du menu ===== */
+/* --- En-tête du portail --- */
+html body #gp .gp-hd .gp-wrap.gp-hdi{width:min(1560px,100% - 40px)}
+html body #gp .gp-hdi{height:92px;gap:20px;align-items:center}
+html body #gp .gp-brand2{display:flex;align-items:center;gap:14px;margin:0 8px 0 0;flex:none}
+html body #gp .gp-brand2 img{width:70px;height:70px;border-radius:16px;object-fit:contain;background:#fff;padding:4px;box-shadow:0 8px 20px -10px rgba(18,50,74,.6)}
+html body #gp .gp-brand2t{gap:4px}
+html body #gp .gp-brand2t b{font-size:25px;line-height:1.05;font-weight:700;letter-spacing:0;white-space:nowrap}
+html body #gp .gp-brand2t small{font-size:12.5px;letter-spacing:.24em;margin:0;color:var(--gp-gold-d,#9a6b1c)}
+html body #gp .gp-nav{gap:2px;align-items:center;margin-left:auto}
+html body #gp .gp-nav a{font-size:15px;padding:11px 13px;white-space:nowrap;line-height:1.2}
+html body #gp .gp-hdi>.gp-login{flex:none;height:46px;padding:0 20px;border-radius:999px;font-size:15px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center}
+html body #gp .gp-nav a{flex:none}
+html body #gp .gp-brand-r{display:flex;flex-direction:row;align-items:center;gap:14px;margin:0 0 0 6px;flex:none;text-align:right}
+html body #gp .gp-brand-r>span{display:block}
+html body #gp .gp-brand-r b{font-size:28px;letter-spacing:.08em;line-height:1}
+html body #gp .gp-brand-r img{width:auto;height:70px;max-width:120px;border-radius:16px;object-fit:contain;background:transparent;padding:0;box-shadow:none}
+@media (max-width:1480px){
+ html body #gp .gp-hdi{gap:14px}
+ html body #gp .gp-brand2 img{width:60px;height:60px}
+ html body #gp .gp-brand2t b{font-size:21px}html body #gp .gp-brand2t small{font-size:11px}
+ html body #gp .gp-brand-r img{height:60px;max-width:100px}html body #gp .gp-brand-r b{font-size:23px}
+ html body #gp .gp-nav a{padding:10px 10px;font-size:14.5px}
+}
+@media (max-width:1400px){
+ html body #gp .gp-brand-r b{font-size:20px}
+ html body #gp .gp-nav a{padding:10px 8px;font-size:14px}
+ html body #gp .gp-brand2t b{font-size:19px}
+}
+@media (max-width:1280px){
+ html body #gp .gp-brand-r b{display:none}
+}
+@media (max-width:1100px) and (min-width:981px){
+ html body #gp .gp-hdi{gap:8px}
+ html body #gp .gp-brand2 img,html body #gp .gp-brand-r img{width:52px;height:52px}
+ html body #gp .gp-brand-r img{width:auto;max-width:80px}
+ html body #gp .gp-brand2t b{font-size:16px}html body #gp .gp-brand2t small{font-size:9px;letter-spacing:.16em}
+ html body #gp .gp-nav a{padding:9px 6px;font-size:13px}
+ html body #gp .gp-hdi>.gp-login{padding:0 14px;height:42px;font-size:14px}
+}
+@media (max-width:980px){
+ html body #gp .gp-hdi{height:72px;gap:12px}
+ html body #gp .gp-brand2 img{width:50px;height:50px;border-radius:13px}
+ html body #gp .gp-brand2t b{font-size:18px}html body #gp .gp-brand2t small{font-size:9.5px}
+ html body #gp .gp-brand-r{margin-left:auto}
+ html body #gp .gp-brand-r img{height:50px;max-width:84px;border-radius:13px}
+}
+@media (max-width:560px){
+ html body #gp .gp-hdi{height:64px;gap:8px}
+ html body #gp .gp-brand2{gap:8px;margin:0}
+ html body #gp .gp-brand2 img{width:42px;height:42px;border-radius:11px;padding:3px}
+ html body #gp .gp-brand2t b{font-size:14.5px;white-space:normal}html body #gp .gp-brand2t small{font-size:8.5px;letter-spacing:.16em}
+ html body #gp .gp-brand-r img{height:42px;max-width:64px}
+}
+/* --- Fenêtre « Se connecter » --- */
+html body #gpLayer .gp-choices{gap:14px;margin-top:22px}
+html body #gpLayer .gp-choice{gap:18px;padding:16px 18px!important;border-radius:20px!important}
+html body #gpLayer .gp-choice .gp-ic.gp-ill{width:84px;height:84px;border-radius:20px;padding:0;background:none;color:inherit;overflow:hidden;box-shadow:0 10px 22px -12px rgba(18,50,74,.6);flex:none}
+html body #gpLayer .gp-choice .gp-ic.gp-ill svg{width:100%;height:100%;display:block}
+html body #gpLayer .gp-choice b{font-size:19px}
+html body #gpLayer .gp-choice small{font-size:14.5px;line-height:1.45;margin-top:4px}
+html body #gpLayer .gp-staffbox{margin-top:20px;padding-top:18px;border-top:1px solid var(--gp-line,#e3e9ee)}
+html body #gpLayer .gp-staffbox p{margin:0 0 12px;font-size:14px;color:var(--gp-mut,#5b6b77);text-align:center}
+html body #gpLayer .gp-staffbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;padding:0 20px;border-radius:14px;border:0;background:var(--gp-navy,#12324a);color:#fff;font:inherit;font-weight:600;font-size:16px;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s;text-decoration:none}
+html body #gpLayer .gp-staffbtn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(18,50,74,.7);background:#1b4466}
+html body #gpLayer .gp-staffbtn:focus-visible{outline:3px solid #c8962e;outline-offset:3px}
+@media (max-width:520px){html body #gpLayer .gp-choice .gp-ic.gp-ill{width:64px;height:64px;border-radius:16px}html body #gpLayer .gp-choice b{font-size:17px}}
+/* --- Lampe du menu --- */
+body.v55 nav#nav.gl-on .v55t{padding-right:32px}
+body.v55 nav#nav .gl-layer{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+body.v55.v55rail nav#nav .gl-layer{display:none}
+.gl-thread{position:absolute;width:2px;margin-left:-1px;border-radius:2px;background:linear-gradient(180deg,rgba(232,217,168,.15),rgba(240,222,160,.85));transition:height .65s cubic-bezier(.22,1.2,.36,1)}
+.gl-lamp{position:absolute;width:28px;height:46px;margin-left:-14px;transform-origin:50% 0;transition:top .65s cubic-bezier(.22,1.3,.36,1),opacity .3s;animation:gl-sway 5.5s ease-in-out infinite}
+.gl-lamp svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 10px rgba(255,196,80,.75))}
+.gl-lamp::after{content:"";position:absolute;left:50%;top:60%;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:radial-gradient(circle,rgba(255,206,100,.32),rgba(255,206,100,0) 68%);z-index:-1}
+.gl-layer.gl-nofx .gl-thread,.gl-layer.gl-nofx .gl-lamp{transition:none}
+.gl-layer.gl-dim .gl-lamp{opacity:.35}
+@keyframes gl-sway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}
+body.v55 nav#nav a.v55l.gl-lit,body.v55 nav#nav .v55sb.gl-lit{box-shadow:0 0 0 1px rgba(255,222,140,.55),0 0 24px 2px rgba(255,190,70,.5)}
+body.v55 nav#nav a.v55l[aria-current=page]{background:linear-gradient(90deg,#f4c75e,#e3a63a);color:#2a1c00}
+@media (prefers-reduced-motion:reduce){.gl-lamp{animation:none}.gl-thread,.gl-lamp{transition:none}}
+input:-webkit-autofill{animation-name:gegaf;animation-duration:.01s}
+@keyframes gegaf{from{opacity:1}to{opacity:1}}
+
+</style>
+<script>
+/* ===== GEGISS UI 2 : lampe du menu + champs de connexion toujours vides ===== */
+(function(){
+if(window.__gegUi2)return;window.__gegUi2=1;
+/* ---------- champs de connexion vides ---------- */
+var IDS=['lg','pw','rl_l','rl_p','fa_nom','fa_pw','fsL','fsP','srvWl','srvWp','gpFi','gpFp','gcxU','gcxC','g2_p','g2_gp','ga-otpi'];
+function ents(){var a=[];for(var i=0;i<IDS.length;i++){var e=document.getElementById(IDS[i]);if(e)a.push(e)}return a}
+function emptyIt(e,force){try{if(force){e.__typed=0}if(e.__typed&&!force)return;if(e.defaultValue&&!force)return;if(document.activeElement===e&&!force)return;if(e.value)e.value=''}catch(x){}}
+function prep(e){try{if(e.type==='password')e.setAttribute('autocomplete','new-password');else if(e.type==='text'&&/^(lg|rl_l|fa_nom|fsL|srvWl|gcxU|gpFi)$/.test(e.id))e.setAttribute('autocomplete','off')}catch(x){}}
+function watch(){ents().forEach(function(e){if(e.__geg)return;e.__geg=1;prep(e);emptyIt(e);[60,250,700,1500,3000].forEach(function(t){setTimeout(function(){emptyIt(e)},t)})})}
+window.__gegClearLogin=function(force){ents().forEach(function(e){emptyIt(e,true)})};
+document.addEventListener('input',function(ev){var t=ev.target;if(ev.isTrusted&&t&&t.id&&IDS.indexOf(t.id)>-1)t.__typed=1},true);
+document.addEventListener('animationstart',function(ev){if(ev.animationName==='gegaf'){var t=ev.target;if(t&&!t.__typed&&t.defaultValue==='')t.value=''}},true);
+window.addEventListener('pageshow',function(){ents().forEach(function(e){e.__geg=0});watch()});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')ents().forEach(function(e){emptyIt(e)})});
+/* ---------- lampe suspendue : éclaire le menu sélectionné ---------- */
+var layer=null,thread=null,lamp=null,lastKey='',raf=0,burstUntil=0,lit=null;
+var SVG='<svg viewBox="0 0 28 46" aria-hidden="true"><path d="M14 0v8" stroke="#e8d9a8" stroke-width="1.5"/><circle cx="14" cy="8.5" r="2" fill="none" stroke="#e8d9a8" stroke-width="1.2"/><path d="M8.5 11h11l2.2 4H6.3z" fill="#8a5a1a"/><rect x="7" y="15" width="14" height="19" rx="3" fill="#ffe08a" fill-opacity=".95" stroke="#c8962e" stroke-width="1.6"/><path d="M14 19c3 2.8 3 6.4 0 9.2-3-2.8-3-6.4 0-9.2z" fill="#ff9d2e"/><path d="M14 22.4c1.4 1.5 1.4 3.2 0 4.6-1.4-1.4-1.4-3.1 0-4.6z" fill="#fff3c0"/><rect x="6" y="34" width="16" height="3.6" rx="1.6" fill="#8a5a1a"/><path d="M10 37.6l4 6.4 4-6.4z" fill="#8a5a1a"/></svg>';
+function getNav(){return document.querySelector('body.v55 nav#nav')}
+function ensure(n){
+ if(layer&&layer.parentNode===n)return true;
+ layer=document.createElement('div');layer.className='gl-layer gl-nofx';layer.setAttribute('aria-hidden','true');
+ layer.innerHTML='<div class="gl-thread"></div><div class="gl-lamp">'+SVG+'</div>';
+ thread=layer.firstChild;lamp=layer.lastChild;n.appendChild(layer);
+ try{if(getComputedStyle(n).position==='static')n.style.position='relative'}catch(e){}
+ n.classList.add('gl-on');lastKey='';return true}
+function place(){
+ raf=0;var n=getNav();if(!n){return}
+ var t=n.querySelector('.v55t');if(!t)return;
+ ensure(n);
+ var el=n.querySelector('a.v55l[aria-current=page]');
+ if(el){var rr=el.getBoundingClientRect();if(rr.height<4)el=null}
+ if(!el){var c=n.querySelector('.v55sec.cur>.v55sb')||n.querySelector('.v55sec.open>.v55sb');el=c||null}
+ if(!el){layer.style.visibility='hidden';return}
+ layer.style.visibility='visible';
+ var key=(el.getAttribute('data-m')||el.getAttribute('data-sec')||el.textContent||'').slice(0,60);
+ var animate=(key!==lastKey)&&lastKey!=='';
+ layer.classList.toggle('gl-nofx',!animate);lastKey=key;
+ if(lit&&lit!==el)lit.classList.remove('gl-lit');el.classList.add('gl-lit');lit=el;
+ var nr=n.getBoundingClientRect(),tr=t.getBoundingClientRect(),r=el.getBoundingClientRect();
+ var cy=r.top+r.height/2,top=tr.top+8,bot=tr.bottom-8,out=cy<top||cy>bot;
+ cy=Math.min(Math.max(cy,top),bot);
+ var x=nr.width-17,y=cy-nr.top,lampTop=y-24,thTop=tr.top-nr.top;
+ thread.style.left=x+'px';thread.style.top=thTop+'px';thread.style.height=Math.max(0,lampTop-thTop+6)+'px';
+ lamp.style.left=x+'px';lamp.style.top=lampTop+'px';
+ layer.classList.toggle('gl-dim',out)}
+function schedule(){if(!raf)raf=requestAnimationFrame(place)}
+function burst(ms){burstUntil=performance.now()+(ms||600);(function f(){place();if(performance.now()<burstUntil)requestAnimationFrame(f)})()}
+var mo=new MutationObserver(function(recs){
+ var n=getNav();
+ for(var i=0;i<recs.length;i++){var m=recs[i],tg=m.target;
+  if(!n||tg===document.body||tg===n||n.contains(tg)){schedule();break}}
+ watch()});
+function boot(){
+ try{mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','class']})}catch(e){}
+ document.addEventListener('click',function(e){var n=getNav();if(n&&n.contains(e.target))burst(650)},true);
+ document.addEventListener('scroll',function(e){var n=getNav();if(n&&e.target&&e.target.classList&&e.target.classList.contains('v55t')){if(layer)layer.classList.add('gl-nofx');schedule()}},true);
+ window.addEventListener('resize',function(){schedule()});
+ watch();schedule()}
+if(document.body)boot();else document.addEventListener('DOMContentLoaded',boot);
+})();
+
+</script>
 </body></html>
