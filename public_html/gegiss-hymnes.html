@@ -108,6 +108,7 @@ nav{position:fixed;z-index:10;bottom:0;left:50%;transform:translateX(-50%);width
       <div class="row"><button class="primary" id="detailFav">♡ Ajouter aux favoris</button><button class="secondary" id="detailAudio">🎧 Audio</button></div>
       <div class="lyrics" id="detailLyrics">Les paroles extraites du recueil fourni sont affichées ici.</div>
       <div class="smallprint" id="detailMeta"></div>
+      <div class="notice" id="detailNotice">Paroles extraites du PDF fourni. Une vérification visuelle reste recommandée.</div>
     </div>
   </section>
 </main>
@@ -132,7 +133,7 @@ function renderList(id,list){$(id).innerHTML=list.length?list.map(songCard).join
 function getFiltered(){const q=$("search").value.trim().toLocaleLowerCase("fr");return hymns.filter(h=>{const matches=(h.title+" "+h.number+" "+h.lyrics+" "+h.category).toLocaleLowerCase("fr").includes(q);return matches&&(filter==="all"||(filter==="favorites"&&favorites.has(h.id))||(filter==="audio"&&h.audio)||(filter==="score"&&h.score));});}
 function render(){ $("songCount").textContent=hymns.length+" fiches";$("listCount").textContent=getFiltered().length+" résultat(s)";renderList("homeSongs",hymns.slice(0,3));renderList("allSongs",getFiltered());renderList("favoriteSongs",hymns.filter(h=>favorites.has(h.id)));if(current)updateDetailFav();}
 function wireCards(root){root.querySelectorAll("[data-fav]").forEach(b=>b.onclick=()=>{const id=b.dataset.fav;favorites.has(id)?favorites.delete(id):favorites.add(id);saveFav();});root.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openDetail(b.dataset.open));}
-function openDetail(id){current=hymns.find(h=>h.id===id);if(!current)return;$("detailNum").textContent=current.number==="—"?"HYMNE":"HYMNE N° "+current.number;$("detailTitle").textContent=current.title;$("detailLyrics").textContent=current.lyrics;$("detailMeta").textContent=current.category;updateDetailFav();showView("detail");}
+function openDetail(id){current=hymns.find(h=>h.id===id);if(!current)return;$("detailNum").textContent=current.number==="—"?"HYMNE":"HYMNE N° "+current.number;$("detailTitle").textContent=current.title;$("detailLyrics").textContent=current.lyrics;$("detailMeta").textContent=current.category;$("detailNotice").hidden=false;updateDetailFav();showView("detail");}
 function updateDetailFav(){if(!current)return;$("detailFav").textContent=favorites.has(current.id)?"♥ Retirer des favoris":"♡ Ajouter aux favoris";}
 $("detailFav").onclick=()=>{if(!current)return;favorites.has(current.id)?favorites.delete(current.id):favorites.add(current.id);saveFav();};
 $("detailAudio").onclick=()=>showView("resources");$("backBtn").onclick=()=>showView("hymns");

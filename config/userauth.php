@@ -172,33 +172,6 @@ function ua_user(PDO $pdo, bool $allowMustChange = false): array
     return $u;
 }
 
-/* ───── MAJ 08/12-SEC : ordres de suppression ─────
- * Le superadmin a TOUS les droits (ajout, modification, suppression, sans exception).
- * Un admin ne peut supprimer un membre ou une opération QUE sur ORDRE du superadmin (ordre limité dans le temps et en nombre d'usages). */
-function ua_orders_schema(PDO $pdo): void
-{
-    static $done = false;
-    if ($done) { return; }
-    $done = true;
-    $pg = g_is_pg($pdo); $id = $pg ? 'BIGSERIAL PRIMARY KEY' : 'BIGINT AUTO_INCREMENT PRIMARY KEY';
-    try {
-        $pdo->exec("CREATE TABLE IF NOT EXISTS delete_orders (id $id, issued_by BIGINT NOT NULL, to_user_id BIGINT NOT NULL, module VARCHAR(30) NOT NULL, entity_id VARCHAR(120) NULL, uses_left INT NOT NULL DEFAULT 1, expires_at TIMESTAMP NOT NULL, revoked_at TIMESTAMP NULL, note VARCHAR(200) NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
-    } catch (Throwable $e) { error_log('[GEGISS] ua_orders_schema: ' . $e->getMessage()); }
-}
-function ua_delete_gate(PDO $pdo, array $u, string $module, ?string $entityId = null): void
-{
-    if (!empty($u['is_super'])) { return; }
-    ua_orders_schema($pdo);
-    $o = g_query($pdo, "SELECT id FROM delete_orders WHERE to_user_id = ? AND module IN (?, '*') AND (entity_id IS NULL OR entity_id = ?) AND uses_left > 0 AND revoked_at IS NULL AND expires_at > ? ORDER BY CASE WHEN entity_id IS NULL THEN 1 ELSE 0 END, id LIMIT 1",
-        [(int) $u['id'], $module, (string) $entityId, gmdate('Y-m-d H:i:s')])->fetch();
-    if (!$o || g_query($pdo, 'UPDATE delete_orders SET uses_left = uses_left - 1 WHERE id = ? AND uses_left > 0', [(int) $o['id']])->rowCount() < 1) {
-        g_security_log('delete_without_order', 'u=' . (int) $u['id'] . ' m=' . preg_replace('/[^a-z_]/', '', $module));
-        ua_audit($pdo, $u, 'suppression_refusee_sans_ordre', $module, (string) $entityId, []);
-        g_fail(403, 'Suppression réservée au super administrateur. Demandez-lui un ordre de suppression (valable pour une durée limitée).');
-    }
-    ua_audit($pdo, $u, 'suppression_sur_ordre', $module, (string) $entityId, ['ordre' => (int) $o['id']]);
-}
-
 function ua_can(array $u, string $module, string $action): bool
 {
     return $u['is_super'] || !empty($u['rights'][$module][$action]);
@@ -274,35 +247,12 @@ function ua_role_rights(PDO $pdo, int $roleId): array
 }
 
 /** Église (créée à la demande, sous un district « Non classé ») retrouvée par nom normalisé. */
-function ua_church_canon(string $name): string
-{
-    // clé « tolérante » : « Église Adventiste de Matete », « eglise adventiste Matete » et « Matete (SDA) » donnent la même clé
-    $t = function_exists('iconv') ? (string) @iconv('UTF-8', 'ASCII//TRANSLIT', $name) : $name;
-    $t = strtolower($t !== '' ? $t : $name);
-    $w = preg_split('/[^a-z0-9]+/', $t, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-    $stop = ['eglise', 'eglises', 'adventiste', 'adventistes', 'adventist', 'sda', 'du', 'de', 'des', 'la', 'le', 'les', 'd', 'l', 'septieme', 'jour', '7eme', '7e', 'sdj'];
-    $w = array_values(array_diff($w, $stop));
-    sort($w);
-    return $w ? implode(' ', $w) : ua_norm($name);
-}
-/** Église déjà existante qui est la même que $name écrite autrement (null si aucune). */
-function ua_church_twin(PDO $pdo, string $name, int $exceptId = 0): ?array
-{
-    $k = ua_church_canon($name);
-    foreach (g_query($pdo, 'SELECT id, nom FROM churches', [])->fetchAll() as $c) {
-        if ((int) $c['id'] !== $exceptId && ua_church_canon((string) $c['nom']) === $k) { return ['id' => (int) $c['id'], 'nom' => (string) $c['nom']]; }
-    }
-    return null;
-}
-
 function ua_church(PDO $pdo, string $name): int
 {
     $name = trim($name) !== '' ? trim($name) : 'Église principale';
     $key = 'egl:' . ua_norm($name);
     $id = g_query($pdo, 'SELECT id FROM churches WHERE legacy_id = ?', [$key])->fetchColumn();
     if ($id) { return (int) $id; }
-    $tw = ua_church_twin($pdo, $name);   // même église écrite autrement : on réutilise l'existante, jamais de doublon
-    if ($tw) { return $tw['id']; }
     $d = g_query($pdo, 'SELECT id FROM districts WHERE legacy_id = ?', ['district:non-classe'])->fetchColumn();
     if (!$d) {
         $f = g_query($pdo, 'SELECT id FROM federations WHERE legacy_id = ?', ['fed:non-classee'])->fetchColumn();

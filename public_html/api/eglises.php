@@ -69,7 +69,6 @@ switch ($act) {
         g_tx($pdo, function () use ($pdo, $U, $nom, $in, &$id, &$deja) {
             $key = 'egl:' . ua_norm($nom);
             $deja = (bool) g_query($pdo, 'SELECT 1 FROM churches WHERE legacy_id = ?', [$key])->fetchColumn();
-            if (!$deja && ($tw = ua_church_twin($pdo, $nom))) { g_fail(409, 'Doublon d\'église : « ' . $tw['nom'] . ' » existe déjà (même église écrite autrement). Aucune église n\'a été créée.'); }
             $id = ua_church($pdo, $nom);
             $f = eg_fields($in);
             $sets = ['is_active = ?']; $args = [true];
@@ -86,7 +85,7 @@ switch ($act) {
         if (!$c || !ua_in_scope($U, $id)) { g_fail(404, 'Église introuvable.'); }
         if (!$U['is_super']) { ua_require($U, 'eglises', 'edit'); }
         $f = eg_fields($in);
-        if (isset($in['nom']) && $U['is_super']) { $f = ['nom' => g_str($in['nom'], 'nom', 2, 150)] + $f; if (($tw = ua_church_twin($pdo, $f['nom'], $id))) { g_fail(409, 'Doublon d\'église : « ' . $tw['nom'] . ' » porte déjà ce nom (ou presque). Renommage refusé.'); } }
+        if (isset($in['nom']) && $U['is_super']) { $f = ['nom' => g_str($in['nom'], 'nom', 2, 150)] + $f; }
         if (!$f) { g_fail(422, 'Aucune modification.'); }
         $sets = []; $args = [];
         foreach ($f as $k => $v) { $sets[] = $k . ' = ?'; $args[] = $v; }

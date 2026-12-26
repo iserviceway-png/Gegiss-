@@ -518,11 +518,21 @@ function cr_mail_conf(): array
 }
 
 /** Envoi SMTP (STARTTLS ou SSL, AUTH LOGIN). Lève une erreur 502 claire si le serveur de messagerie refuse : aucun état n'est modifié par l'appelant. */
+function cr_ssl_opts(string $host): array
+{
+    $o = ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => $host, 'SNI_enabled' => true, 'SNI_server_name' => $host];
+    $loc = function_exists('openssl_get_cert_locations') ? openssl_get_cert_locations() : [];
+    foreach ([trim((string) g_env('SMTP_CAFILE', '')), __DIR__ . '/cacert.pem', (string) ini_get('openssl.cafile'), (string) ($loc['default_cert_file'] ?? ''), '/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/cert.pem'] as $f) {
+        if ($f !== '' && is_file($f) && filesize($f) > 1000) { $o['cafile'] = $f; break; }
+    }
+    return $o;
+}
+
 function cr_smtp_send(string $to, string $subject, string $body, array $c, string $mid): void
 {
     if ($c['host'] === '') { g_fail(503, 'Messagerie SMTP non configurée (SMTP_HOST manquant).'); }
     $errno = 0; $errstr = '';
-    $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+    $ctx = stream_context_create(['ssl' => cr_ssl_opts($c['host'])]);
     $s = @stream_socket_client(($c['secure'] === 'ssl' ? 'ssl://' : 'tcp://') . $c['host'] . ':' . $c['port'], $errno, $errstr, 15, STREAM_CLIENT_CONNECT, $ctx);
     if (!$s) { g_fail(502, 'Connexion au serveur de messagerie impossible (' . $c['host'] . ':' . $c['port'] . ') : ' . preg_replace('/[^\x20-\x7E]+/', '?', (string) $errstr)); }
     stream_set_timeout($s, 20);
@@ -543,7 +553,8 @@ function cr_smtp_send(string $to, string $subject, string $body, array $c, strin
     $send('EHLO ' . $me, [250]);
     if ($c['secure'] === 'tls') {
         $send('STARTTLS', [220]);
-        if (!@stream_socket_enable_crypto($s, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) { @fclose($s); g_fail(502, 'Échec du chiffrement TLS avec le serveur de messagerie.'); }
+        $cm = STREAM_CRYPTO_METHOD_TLS_CLIENT; foreach (['STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT', 'STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT'] as $kk) { if (defined($kk)) { $cm |= constant($kk); } }
+        if (!@stream_socket_enable_crypto($s, true, $cm)) { $oe = ''; while (($e1 = openssl_error_string()) !== false) { $oe = $e1; } @fclose($s); g_fail(502, 'Échec du chiffrement TLS avec le serveur de messagerie (' . $c['host'] . ':' . $c['port'] . ')' . ($oe !== '' ? ' : ' . preg_replace('/[^\x20-\x7E]+/', '?', substr($oe, 0, 140)) : '') . '. Vérifiez l\'heure de l\'ordinateur, le port (587 + tls, ou 465 + ssl) et lancez CONFIGURER_MESSAGERIE.bat.'); }
         $send('EHLO ' . $me, [250]);
     }
     if ($c['user'] !== '') {

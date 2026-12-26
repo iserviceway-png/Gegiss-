@@ -1,0 +1,4 @@
+sauvegardes_serveur: 12/12 réussis 
+sync_refus: 6/6 réussis 
+relais_en_attente: 11/11 réussis 
+import_serveur: 18/18 réussis 

@@ -29,7 +29,6 @@ const MOMO_FINAL_OK  = ['PAID', 'ACKNOWLEDGED', 'COMPLETED'];
 
 function momo_mode(): string
 {
-    if (g_env('GEGISS_PAY_ENABLED', '0') !== '1') { return 'off'; }   // GEGISS Pay DÉSACTIVÉ par défaut : mettre GEGISS_PAY_ENABLED=1 pour le réactiver
     $m = strtolower(g_env('MOMO_MODE', 'off'));
     if ($m === 'sandbox' && g_env('APP_ENV', 'production') === 'production') { return 'off'; }   // simulateur interdit en production
     return in_array($m, ['sandbox', 'live'], true) ? $m : 'off';
@@ -510,6 +509,35 @@ function momo_handle_webhook(PDO $pdo, string $op, string $raw, array $headers, 
 
 /* ───────────────────────────── Trésorier : accusé de réception ───────────────────────────── */
 
+/** MAJ 19/12 : à l'accusé de réception du trésorier, l'écriture comptable passe automatiquement (journal des entrées) avec la répartition choisie par le membre. */
+function momo_autopost(PDO $pdo, array $U, array $p): bool
+{
+    try {
+        $cur = trim((string) $p['currency']);
+        $dime = momo_money($p['amount_dime'] ?? 0, 'dîme', true); $off = momo_money($p['amount_offrande'] ?? 0, 'offrande', true); $other = momo_money($p['amount_other'] ?? 0, 'autre', true);
+        if (momo_cents($dime) + momo_cents($off) + momo_cents($other) !== momo_cents((string) $p['amount'])) { $dime = '0.00'; $off = '0.00'; $other = (string) $p['amount']; }
+        $M = g_query($pdo, 'SELECT id, full_name FROM members WHERE id = ?', [(int) $p['member_id']])->fetch() ?: ['id' => (int) $p['member_id'], 'full_name' => 'Membre'];
+        $M['full_name'] = preg_replace('/^((?:fr|sr)\.?\s+)(?:(?:fr|sr)\.?\s+)+/iu', '$1', (string) $M['full_name']);
+        $src = 'MOBILE_MONEY:' . $p['operator'];
+        $lab = mb_substr(($p['label'] ?: 'Paiement Mobile Money') . ' — ' . $M['full_name'] . ' (réf. ' . $p['client_ref'] . ')', 0, 255);
+        $ids = [];
+        foreach ([['Dîme', $dime, 'dime'], ['Offrande', $off, 'offrande'], [(string) ($p['other_category'] ?: 'Autre'), $other, 'autre']] as [$cat, $amt, $k]) {
+            if (momo_cents($amt) <= 0) { continue; }
+            $lid = 'momo:' . $p['id'] . ':' . $k;
+            if (g_query($pdo, 'SELECT 1 FROM finance_entries WHERE church_id = ? AND legacy_id = ?', [(int) $p['church_id'], $lid])->fetchColumn()) { continue; }
+            g_query($pdo, "INSERT INTO finance_entries (church_id, entry_type, category, amount, currency, entry_date, donor_id, created_by, label, source, status, reference, validated_by, validated_at, extra, legacy_id)
+                           VALUES (?, 'ENTREE', ?, ?, ?, CURRENT_DATE, ?, ?, ?, ?, 'VALIDE', ?, ?, CURRENT_TIMESTAMP, ?, ?)",
+                [(int) $p['church_id'], $cat, $amt, $cur, (int) $M['id'], $U['id'], $lab, $src, $p['client_ref'], $U['id'], json_encode(['payment_id' => (int) $p['id'], 'operateur' => $p['operator'], 'auto' => true]), $lid]);
+            $ids[$k] = g_insert_id($pdo, 'finance_entries');
+        }
+        $decl = ['nom' => $M['full_name'], 'devise' => $cur, 'dime' => $dime, 'offrande' => $off, 'autre' => $other, 'categorie_autre' => $p['other_category'], 'libelle' => $p['label'], 'auto' => true, 'ecritures' => $ids, 'le' => gmdate('c')];
+        g_query($pdo, "UPDATE momo_payments SET status = 'COMPLETED', completed_at = CURRENT_TIMESTAMP, declaration = ?, amount_dime = ?, amount_offrande = ?, amount_other = ? WHERE id = ? AND status = 'ACKNOWLEDGED'", [json_encode($decl, JSON_UNESCAPED_UNICODE), $dime, $off, $other, (int) $p['id']]);
+        momo_notify_member($pdo, $p, 'momo_thanks', 'Merci pour votre fidélité', 'Merci ' . $M['full_name'] . ' ! Votre contribution de ' . momo_money_fmt((string) $p['amount'], $cur) . ' est enregistrée dans les comptes de l\'église. Que Dieu vous bénisse.');
+        momo_notify_church($pdo, $p, '✅ Écriture enregistrée', $M['full_name'] . ' : ' . momo_money_fmt((string) $p['amount'], $cur) . ' inscrit automatiquement au journal des entrées (réf. ' . $p['client_ref'] . ').', 'completed');
+        return true;
+    } catch (Throwable $e) { error_log('[GEGISS pay] écriture automatique : ' . $e->getMessage()); return false; }
+}
+
 function momo_acknowledge(PDO $pdo, array $U, int $id): array
 {
     $cid = ua_church_scope($U, null);
@@ -520,9 +548,9 @@ function momo_acknowledge(PDO $pdo, array $U, int $id): array
         if ($p['status'] !== 'PAID') { g_fail(409, 'Seuls les paiements confirmés par l\'opérateur peuvent faire l\'objet d\'un accusé de réception.'); }
         g_query($pdo, "UPDATE momo_payments SET status = 'ACKNOWLEDGED', ack_by = ?, ack_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'PAID'", [$U['id'], $id]);
         momo_notify_member($pdo, $p, 'momo_ack', 'Réception confirmée par le trésorier',
-            'Le trésorier a validé la réception de ' . momo_money_fmt((string) $p['amount'], trim((string) $p['currency'])) . '. Merci de compléter votre déclaration de dîme / offrande.');
+            'Le trésorier a validé la réception de ' . momo_money_fmt((string) $p['amount'], trim((string) $p['currency'])) . '. Votre contribution est enregistrée dans les comptes de l\'église.');
         ua_audit($pdo, $U, 'momo_acknowledged', 'momo_payments', (string) $id, ['montant' => $p['amount'], 'devise' => trim((string) $p['currency'])]);
-        $p['status'] = 'ACKNOWLEDGED';
+        $p['status'] = momo_autopost($pdo, $U, $p) ? 'COMPLETED' : 'ACKNOWLEDGED';
         return ['payment' => $p, 'already' => false];
     });
 }

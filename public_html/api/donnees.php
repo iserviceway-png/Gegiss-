@@ -350,8 +350,7 @@ if ($act === 'delete') {
     $id = (string) ($in['id'] ?? '');
     if (!empty(DN_CONF[$coll]['single'])) { g_fail(422, 'Cet objet unique ne peut pas être supprimé.'); }
     if (!empty(DN_CONF[$coll]['global'])) {   // V1.100 — retrait « doux » : la ligne reste, marquée retirée (les autres appareils l'appliquent)
-        if (!empty($U['is_super'])) { dn_need($U, $coll, 'delete'); }
-    ua_delete_gate($pdo, $U, 'donnees', $coll . ':' . $id);   // MAJ 08/12-SEC : suppression = superadmin, ou admin sur ORDRE du superadmin
+        dn_need($U, $coll, 'delete');
         $gc = g_query($pdo, 'SELECT id FROM app_global_records WHERE coll = ? AND rid = ? AND deleted_at IS NULL', [$coll, $id])->fetchColumn();
         if (!$gc) { g_fail(404, 'Enregistrement introuvable.'); }
         g_query($pdo, 'UPDATE app_global_records SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP, updated_by = ? WHERE id = ?', [(int) $U['id'], (int) $gc]);
@@ -360,8 +359,7 @@ if ($act === 'delete') {
     }
     $cur = g_query($pdo, 'SELECT * FROM app_records WHERE church_id = ? AND coll = ? AND rid = ?', [$church, $coll, $id])->fetch();
     if (!$cur) { g_fail(404, 'Enregistrement introuvable.'); }
-    if (!empty($U['is_super'])) { dn_need($U, $coll, 'delete'); }
-    ua_delete_gate($pdo, $U, 'donnees', $coll . ':' . $id);   // MAJ 08/12-SEC : suppression = superadmin, ou admin sur ORDRE du superadmin
+    dn_need($U, $coll, 'delete');
     if ($coll === 'depEv' && !dn_peut($U, $coll, 'delete', dn_row_data($cur['data']))) { g_security_log('right_denied', 'u=' . (int) $U['id'] . ' donnees.depEv.delete'); g_fail(403, 'Accès refusé : droit « depts / delete » non accordé pour ce département.'); }
     if (in_array($coll, DN_CLUBCOLL, true) && ($ck = dn_club_ids($pdo, $U, $church)) !== null) {
         $od = is_array($cur['data']) ? $cur['data'] : (json_decode((string) $cur['data'], true) ?: []);

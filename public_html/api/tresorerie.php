@@ -259,8 +259,7 @@ if ($act === 'delete') {
     if ($k === null) { g_fail(422, 'Ce type d\'enregistrement ne peut pas être supprimé (écriture comptable).'); }
     $cur = tr_find($pdo, $k, $church, $id);
     if (!$cur) { g_fail(404, 'Enregistrement introuvable.'); }
-    if (!empty($U['is_super'])) { tr_need($U, $k, 'delete', tr_json($cur['extra'] ?? null)); }
-    ua_delete_gate($pdo, $U, 'tresorerie', $id);   // MAJ 08/12-SEC : suppression = superadmin, ou admin sur ORDRE du superadmin
+    tr_need($U, $k, 'delete', tr_json($cur['extra'] ?? null));
     try { g_tx($pdo, function () use ($pdo, $U, $church, $cur, $k) {
     soldes_guard($pdo, $church, array_keys(soldes_flat($pdo, $church)), function () use ($pdo, $U, $church, $cur, $k) {
         g_query($pdo, 'INSERT INTO data_trash (entity, entity_id, church_id, payload, deleted_by) VALUES (?,?,?,?,?)', ['tresorerie', (string) $cur['legacy_id'], $church, json_encode(tr_out($k, $cur), JSON_UNESCAPED_UNICODE), (int) $U['id']]);

@@ -67,6 +67,119 @@ function em_profile(PDO $pdo, array $m): array
     return ['id' => (int) $m['id'], 'nom' => $m['full_name'], 'numero' => $m['member_no'], 'statut' => $m['status'], 'eglise' => $ch['nom'] ?? null, 'eglise_id' => (int) $m['church_id']];
 }
 
+/** MAJ 18/12 : champs de la carte membre (date d'entrée, baptême, sexe, naissance, catégorie). Lecture seule, SES données uniquement. */
+/** MAJ 19/12 : photo, fonction, code QR imprimé et date d'émission de la carte (fiche du membre, SES données uniquement). */
+function em_card_extra($x): array
+{
+    $e = $x['extra'] ?? null;
+    if (is_string($e)) { $e = json_decode($e, true); }
+    if (!is_array($e)) { return []; }
+    $ph = (string) ($e['photo'] ?? '');
+    if ($ph !== '' && (strlen($ph) > 600000 || !preg_match('#^(data:image/(png|jpe?g|webp|gif);base64,|https?://)#i', $ph))) { $ph = ''; }
+    $qrk = (string) ($e['qrk'] ?? ''); if (!preg_match('/^[A-Z0-9-]{6,24}$/', $qrk)) { $qrk = ''; }
+    $ci = substr((string) ($e['cardIssued'] ?? ''), 0, 10); if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $ci)) { $ci = ''; }
+    return ['photo' => $ph, 'fonction' => mb_substr(trim((string) ($e['fonction'] ?? '')), 0, 60), 'qrk' => $qrk, 'cardIssued' => $ci];
+}
+
+function em_extra(PDO $pdo, array $M): array
+{
+    try { $x = g_query($pdo, 'SELECT gender, category, birth_date, baptised_at, joined_at, extra FROM members WHERE id = ?', [(int) $M['id']])->fetch(); } catch (Throwable $e) { $x = false; }
+    if (!$x) { return []; }
+    $d = static function ($v) { $s = $v ? substr((string) $v, 0, 10) : ''; return preg_match('/^\d{4}-\d{2}-\d{2}$/', $s) === 1 ? $s : null; };
+    return ['sexe' => (string) ($x['gender'] ?? ''), 'categorie' => (string) ($x['category'] ?? ''), 'depuis' => $d($x['joined_at'] ?? null), 'bapteme' => $d($x['baptised_at'] ?? null), 'naissance' => $d($x['birth_date'] ?? null), 'tel' => (string) ($M['phone'] ?? '')] + em_card_extra($x) + em_dept($pdo, $M);
+}
+
+/** Clé de comparaison tolérante d'un nom : sans titre (Fr, Sr, Pasteur…), sans accents ni ponctuation, mots triés ("Fr Issa Kabuya" = "Kabuya Issa"). */
+function em_nk($v): string
+{
+    $s = mb_strtolower(trim((string) $v));
+    if (function_exists('transliterator_transliterate')) { $s = (string) transliterator_transliterate('NFD; [:Nonspacing Mark:] Remove; NFC', $s); }
+    else { $s = strtr($s, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'à' => 'a', 'â' => 'a', 'ä' => 'a', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', 'œ' => 'oe']); }
+    $s = (string) preg_replace('/[^a-z0-9]+/u', ' ', $s);
+    $w = array_values(array_filter(explode(' ', $s), static fn ($x) => $x !== '' && !in_array($x, ['fr', 'sr', 'frere', 'soeur', 'pasteur', 'past', 'pst', 'ancien', 'diacre', 'diaconesse', 'mr', 'mme', 'mlle', 'dr', 'm', 'mrs'], true)));
+    sort($w);
+    return implode(' ', $w);
+}
+
+/** Départements du membre (responsable ou membre) et activités de ces départements ou dont il est responsable. Lecture seule, données de SON église. */
+function em_dept(PDO $pdo, array $M): array
+{
+    $cid = (int) $M['church_id']; $today = gmdate('Y-m-d'); $deps = []; $acts = [];
+    $norm = static fn ($v): string => em_nk($v);
+    $me = $norm($M['full_name'] ?? ''); $lid = $norm($M['legacy_id'] ?? '');
+    if ($me === '') { return ['departements' => [], 'activites' => []]; }
+    try {
+        $rows = g_query($pdo, "SELECT coll, data FROM app_records WHERE church_id = ? AND coll IN ('depts','acts','ev50')", [$cid])->fetchAll();
+        foreach ($rows as $r) {
+            if ($r['coll'] !== 'depts') { continue; }
+            $d = is_string($r['data']) ? json_decode($r['data'], true) : $r['data'];
+            if (!is_array($d)) { continue; }
+            $nom = mb_substr((string) ($d['nom'] ?? ''), 0, 120); if ($nom === '') { continue; }
+            $resp = $norm($d['resp'] ?? '') === $me; $mem = false;
+            foreach (['membres', 'members', 'memberIds', 'ids'] as $k) {
+                if (empty($d[$k]) || !is_array($d[$k])) { continue; }
+                foreach ($d[$k] as $x) { $v = $norm(is_array($x) ? ($x['nom'] ?? $x['id'] ?? '') : $x); if ($v !== '' && ($v === $me || ($lid !== '' && $v === $lid))) { $mem = true; break 2; } }
+            }
+            if ($resp || $mem) { $deps[$norm($nom)] = ['nom' => $nom, 'role' => $resp ? 'Responsable' : 'Membre']; }
+        }
+        foreach ($rows as $r) {
+            if ($r['coll'] === 'depts') { continue; }
+            $d = is_string($r['data']) ? json_decode($r['data'], true) : $r['data'];
+            if (!is_array($d) || (($d['st'] ?? '') === 'Annulé')) { continue; }
+            $a = substr((string) ($d['date'] ?? ''), 0, 10); if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $a) !== 1) { continue; }
+            $b = substr((string) ($d['fin'] ?? $d['date_fin'] ?? $d['dateFin'] ?? $a), 0, 10); if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $b) !== 1 || $b < $a) { $b = $a; }
+            $resp = $norm($d['resp'] ?? $d['responsable'] ?? '') === $me; $dn = $norm($d['dept'] ?? '');
+            if (!$resp && !($dn !== '' && isset($deps[$dn]))) { continue; }
+            if ($b < gmdate('Y-m-d', time() - 90 * 86400)) { continue; }
+            $acts[] = ['titre' => mb_substr((string) ($d['titre'] ?? $d['nom'] ?? $d['objet'] ?? 'Activité'), 0, 140), 'date' => $a, 'fin' => $b, 'lieu' => mb_substr((string) ($d['lieu'] ?? ''), 0, 100), 'dept' => mb_substr((string) ($d['dept'] ?? ''), 0, 120), 'role' => $resp ? 'Responsable' : 'Membre du département'];
+        }
+    } catch (Throwable $e) { error_log('[GEGISS] em_dept: ' . $e->getMessage()); }
+    usort($acts, static fn ($x, $y) => strcmp($x['date'], $y['date']));
+    return ['departements' => array_values($deps), 'activites' => array_slice($acts, 0, 80)];
+}
+
+/** Titre fraternel : Fr (frère) / Sr (sœur) selon le sexe enregistré. */
+function em_titre($g): string
+{
+    $g = mb_strtolower(trim((string) $g));
+    if ($g === '') { return ''; }
+    $c = mb_substr($g, 0, 1);
+    return ($c === 'm' || $c === 'h') ? 'Fr' : ($c === 'f' ? 'Sr' : '');
+}
+
+/** Anniversaires de baptême du jour dans l'église du membre : le sien + ceux des autres membres (Fr/Sr + nom). Calculé à la lecture : aucun envoi planifié nécessaire. */
+function em_anniv(PDO $pdo, array $M): array
+{
+    $now = new DateTime('now', new DateTimeZone('Africa/Kinshasa'));
+    $md = $now->format('m-d'); $y = (int) $now->format('Y'); $leap = checkdate(2, 29, $y);
+    $rows = g_query($pdo, 'SELECT id, full_name, gender, status, baptised_at FROM members WHERE church_id = ? AND baptised_at IS NOT NULL', [(int) $M['church_id']])->fetchAll();
+    $moi = null; $autres = [];
+    foreach ($rows as $r) {
+        if (preg_match('/d[ée]c[ée]d|transf[ée]r/iu', (string) ($r['status'] ?? '')) === 1) { continue; }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', (string) $r['baptised_at'], $m) !== 1) { continue; }
+        $b = $m[2] . '-' . $m[3]; if ($b === '02-29' && !$leap) { $b = '02-28'; }
+        if ($b !== $md) { continue; }
+        $ans = $y - (int) $m[1]; if ($ans < 1) { continue; }
+        $nom = trim(em_titre($r['gender']) . ' ' . (string) $r['full_name']);
+        if ((int) $r['id'] === (int) $M['id']) { $moi = ['id' => (int) $r['id'], 'nom' => $nom, 'ans' => $ans]; } else { $autres[] = ['id' => (int) $r['id'], 'nom' => $nom, 'ans' => $ans]; }
+    }
+    $dt = $now->format('Y-m-d');
+    $lst = $moi ? array_merge([$moi], $autres) : $autres;
+    foreach ($lst as $x) {   // une notification par anniversaire et par jour (journal member_reminder_log) : visible dans « Mes notifications »
+        $ref = 'ANNIV|' . $dt . '|' . $x['id'];
+        try {
+            if (g_query($pdo, 'SELECT 1 FROM member_reminder_log WHERE member_id = ? AND ref = ?', [(int) $M['id'], $ref])->fetchColumn()) { continue; }
+            $own = (int) $x['id'] === (int) $M['id'];
+            $tit = $own ? '🎂 Joyeux anniversaire de baptême !' : '🎉 Anniversaire de baptême';
+            $msg = $own ? $x['nom'] . ', aujourd\'hui vous célébrez ' . $x['ans'] . ' an' . ($x['ans'] > 1 ? 's' : '') . ' de baptême. Bonheurs ! Que Dieu vous garde et fortifie votre marche avec Lui. 🙏'
+                        : 'Aujourd\'hui, ' . $x['nom'] . ' célèbre ' . $x['ans'] . ' an' . ($x['ans'] > 1 ? 's' : '') . ' de baptême. Souhaitez-lui « Bonheurs » !';
+            g_query($pdo, 'INSERT INTO member_notifications (member_id, church_id, source, type, title, message, is_read) VALUES (?,?,?,?,?,?,?)', [(int) $M['id'], (int) $M['church_id'], 'eglise', 'anniversaire', $tit, $msg, false]);
+            g_query($pdo, 'INSERT INTO member_reminder_log (member_id, ref) VALUES (?,?)', [(int) $M['id'], $ref]);
+        } catch (Throwable $e) { error_log('[GEGISS] em_anniv notif: ' . $e->getMessage()); }
+    }
+    return ['date' => $now->format('Y-m-d'), 'moi' => $moi, 'autres' => array_slice($autres, 0, 50)];
+}
+
 function em_requests(PDO $pdo, int $memberId): array
 {
     $out = [];
@@ -91,6 +204,17 @@ function em_staff_member(PDO $pdo, array $U, array $in): array
     if (!$m) { $r = g_query($pdo, $sel . 'member_no = ? LIMIT 2', [$cid, $key])->fetchAll(); if (count($r) === 1) { $m = $r[0]; } }
     $nom = trim((string) ($in['nom'] ?? ''));
     if (!$m && $nom !== '' && strlen($nom) <= 150) { $r = g_query($pdo, $sel . 'lower(btrim(full_name)) = lower(btrim(?)) LIMIT 2', [$cid, $nom])->fetchAll(); if (count($r) === 1) { $m = $r[0]; } }
+    /* Dernier recours : même personne malgré un titre (Fr/Sr), un ordre de noms ou un accent différents, ou même téléphone. */
+    if (!$m && ($nom !== '' || trim((string) ($in['tel'] ?? '')) !== '')) {
+        $key = em_nk($nom); $dg = preg_replace('/\D+/', '', (string) ($in['tel'] ?? '')); $dg = strlen($dg) >= 8 ? substr($dg, -9) : '';
+        $hit = [];
+        foreach (g_query($pdo, 'SELECT id, church_id, full_name, phone, member_no, legacy_id FROM members WHERE church_id = ? LIMIT 6000', [$cid])->fetchAll() as $r) {
+            $okn = $key !== '' && em_nk($r['full_name']) === $key;
+            $okt = $dg !== '' && substr((string) preg_replace('/\D+/', '', (string) $r['phone']), -9) === $dg;
+            if ($okn || ($okt && $key === '')) { $hit[] = $r; }
+        }
+        if (count($hit) === 1) { $m = $hit[0]; }
+    }
     if ($m && trim((string) $m['legacy_id']) === '') { g_query($pdo, 'UPDATE members SET legacy_id = ? WHERE id = ? AND (legacy_id IS NULL OR btrim(legacy_id) = \'\')', ['srv' . (int) $m['id'], (int) $m['id']]); $m['legacy_id'] = 'srv' . (int) $m['id']; }
     if (!$m) { g_fail(404, 'Membre introuvable dans cette église. Si la fiche vient d\'être créée, patientez quelques secondes que l\'enregistrement sur le serveur se termine puis réessayez.'); }
     return $m;
@@ -182,10 +306,17 @@ function em_finances(PDO $pdo, array $M): ?array
         $nom = trim((string) g_query($pdo, 'SELECT full_name FROM members WHERE id = ?', [$mid])->fetchColumn());
         $L = [];
         {
-            foreach (g_query($pdo, "SELECT category, amount, currency, entry_date FROM finance_entries WHERE church_id = ? AND entry_type = 'ENTREE' AND (donor_id = ? OR lower(btrim(label)) = lower(?)) AND entry_date >= (CURRENT_DATE - INTERVAL '26 months') ORDER BY entry_date DESC LIMIT 600", [$ch, $mid, $nom])->fetchAll() as $r) {
+            $key = em_nk($nom); $lid = trim((string) ($M['legacy_id'] ?? ''));
+            foreach (g_query($pdo, "SELECT category, amount, currency, entry_date, donor_id, label, extra FROM finance_entries WHERE church_id = ? AND entry_type = 'ENTREE' AND entry_date >= (CURRENT_DATE - INTERVAL '26 months') ORDER BY entry_date DESC LIMIT 5000", [$ch])->fetchAll() as $r) {
+                $mine = ((int) $r['donor_id'] === $mid && $mid > 0) || ($key !== '' && em_nk($r['label']) === $key);
+                if (!$mine) {
+                    $x = is_string($r['extra']) ? json_decode($r['extra'], true) : $r['extra'];
+                    if (is_array($x)) { foreach (['mid', 'membreId', 'memberId', 'mbId', 'donor_id', 'did'] as $k) { if (isset($x[$k]) && $x[$k] !== '' && ((string) $x[$k] === (string) $mid || ($lid !== '' && (string) $x[$k] === $lid))) { $mine = true; break; } } if (!$mine && $key !== '') { foreach (['pers', 'nom', 'membre', 'donateur'] as $k) { if (isset($x[$k]) && is_string($x[$k]) && em_nk($x[$k]) === $key) { $mine = true; break; } } } }
+                }
+                if (!$mine || (float) $r['amount'] <= 0) { continue; }
                 $c = mb_strtolower((string) $r['category']);
-                $n = (str_contains($c, 'dîme') || str_contains($c, 'dime')) ? 'Dîme' : (str_contains($c, 'offrande') ? 'Offrande' : 'Autre');
-                if ((float) $r['amount'] > 0) { $L[] = ['n' => $n, 'dev' => trim((string) $r['currency']), 'v' => (float) $r['amount'], 'd' => (string) $r['entry_date']]; }
+                $n = (str_contains($c, 'dîme') || str_contains($c, 'dime')) ? 'Dîme' : (str_contains($c, 'offrande') ? 'Offrande' : (trim((string) $r['category']) !== '' ? mb_substr(trim((string) $r['category']), 0, 40) : 'Autre'));
+                $L[] = ['n' => $n, 'dev' => trim((string) $r['currency']), 'v' => (float) $r['amount'], 'd' => (string) $r['entry_date']];
             }
         }
         foreach (g_query($pdo, "SELECT amount, currency, contribution_date FROM sabbath_contributions WHERE church_id = ? AND member_id = ? AND contribution_date >= (CURRENT_DATE - INTERVAL '26 months') ORDER BY contribution_date DESC LIMIT 600", [$ch, $mid])->fetchAll() as $r) {
@@ -216,7 +347,40 @@ function em_programme(PDO $pdo, array $M): array
     return ['programme' => ['contenu' => $contenu, 'maj' => $maj], 'evenements' => array_slice($ev, 0, 30)];
 }
 
-if (in_array($act, ['me', 'change_code', 'request', 'notifs', 'notif_read', 'programme', 'reminder_get', 'reminder_set', 'alert_poll', 'alert_send', 'alert_seen', 'alert_msg', 'alert_close'], true)) {
+/** MAJ 16/12 : tâches et attributions du membre, en LECTURE SEULE, lues dans les données de son église (départements dont il est responsable ou membre, activités dont il est responsable). Rien n'est modifiable côté membre. */
+function em_taches(PDO $pdo, array $M): array
+{
+    $cid = (int) $M['church_id']; $today = gmdate('Y-m-d'); $out = [];
+    $norm = static fn ($v): string => em_nk($v);
+    $me = $norm($M['full_name'] ?? ''); $lid = $norm($M['legacy_id'] ?? '');
+    if ($me === '') { return ['taches' => []]; }
+    try {
+        foreach (g_query($pdo, "SELECT coll, rid, data FROM app_records WHERE church_id = ? AND coll IN ('depts','acts','ev50')", [$cid])->fetchAll() as $r) {
+            $d = is_string($r['data']) ? json_decode($r['data'], true) : $r['data'];
+            if (!is_array($d)) { continue; }
+            if ($r['coll'] === 'depts') {
+                $nom = mb_substr((string) ($d['nom'] ?? ''), 0, 120); if ($nom === '') { continue; }
+                $resp = $norm($d['resp'] ?? '') === $me;
+                $mem = false;
+                foreach (['membres', 'members', 'memberIds', 'ids'] as $k) {
+                    if (empty($d[$k]) || !is_array($d[$k])) { continue; }
+                    foreach ($d[$k] as $x) { $v = $norm(is_array($x) ? ($x['nom'] ?? $x['id'] ?? '') : $x); if ($v !== '' && ($v === $me || ($lid !== '' && $v === $lid))) { $mem = true; break 2; } }
+                }
+                if ($resp || $mem) { $out[] = ['id' => 'd' . $r['rid'], 'titre' => ($resp ? 'Responsable du département ' : 'Membre du département ') . $nom, 'nature' => $resp ? 'Attribution ministérielle' : 'Appartenance', 'dept' => $nom, 'priorite' => 'Normale', 'echeance' => '', 'fait' => false]; }
+            } else {
+                $resp = $norm($d['resp'] ?? $d['responsable'] ?? '');
+                $date = substr((string) ($d['date'] ?? ''), 0, 10);
+                if ($resp === '' || $resp !== $me || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || (($d['st'] ?? '') === 'Annulé')) { continue; }
+                $diff = (int) floor((strtotime($date) - strtotime($today)) / 86400);
+                $out[] = ['id' => 'a' . $r['rid'], 'titre' => mb_substr((string) ($d['titre'] ?? $d['nom'] ?? $d['objet'] ?? 'Activité'), 0, 140), 'nature' => 'Activité à diriger', 'dept' => mb_substr((string) ($d['dept'] ?? ''), 0, 120), 'priorite' => $diff <= 3 ? 'Haute' : 'Normale', 'echeance' => $date, 'fait' => $date < $today];
+            }
+        }
+    } catch (Throwable $e) { error_log('[GEGISS] em_taches: ' . $e->getMessage()); }
+    usort($out, static fn ($a, $b) => strcmp($a['echeance'] ?: '9999', $b['echeance'] ?: '9999'));
+    return ['taches' => array_slice($out, 0, 100)];
+}
+
+if (in_array($act, ['me', 'change_code', 'request', 'notifs', 'notif_read', 'programme', 'reminder_get', 'reminder_set', 'taches', 'anniv', 'alert_poll', 'alert_send', 'alert_seen', 'alert_msg', 'alert_close'], true)) {
     $M = ma_member($pdo);
     require_once dirname(__DIR__, 2) . '/config/transferlock.php'; tl_guard($pdo, (int) $M['id']);   // MAJ 06/12 : membre transféré = espace fermé
     if ($act === 'notifs' && $method === 'GET') {   // V1.102 — notifications du membre (lecture seule de SES messages)
@@ -237,6 +401,8 @@ if (in_array($act, ['me', 'change_code', 'request', 'notifs', 'notif_read', 'pro
         g_json(200, ['ok' => true, 'actif' => $x ? filter_var($x['active'], FILTER_VALIDATE_BOOLEAN) : false, 'email' => $x ? $x['email'] : (string) ($M['email'] ?? '')]);
     }
     if ($act === 'programme' && $method === 'GET') { g_json(200, ['ok' => true] + em_programme($pdo, $M)); }
+    if ($act === 'anniv' && $method === 'GET') { g_json(200, ['ok' => true] + em_anniv($pdo, $M)); }
+    if ($act === 'taches' && $method === 'GET') { g_json(200, ['ok' => true] + em_taches($pdo, $M)); }
     if ($act === 'alert_poll' && $method === 'GET') {   // MAJ 07/12-N : alertes de l'église (membres en ligne) + mes alertes avec « vu par »
         em_alert_schema($pdo);
         $cid = (int) $M['church_id']; $mid = (int) $M['id']; $since = gmdate('Y-m-d H:i:s', time() - 72 * 3600);
@@ -246,7 +412,7 @@ if (in_array($act, ['me', 'change_code', 'request', 'notifs', 'notif_read', 'pro
         g_json(200, ['ok' => true, 'alertes' => em_alert_fmt($pdo, $o, 'm', $mid, false), 'mes' => em_alert_fmt($pdo, $m, 'm', $mid, true), 'membres' => $tot]);
     }
     if ($act === 'me' && $method === 'GET') {
-        g_json(200, ['ok' => true, 'membre' => em_profile($pdo, $M),
+        g_json(200, ['ok' => true, 'membre' => em_profile($pdo, $M) + em_extra($pdo, $M),
             'qr' => ['actif' => filter_var($M['qr_active'], FILTER_VALIDATE_BOOLEAN), 'code' => filter_var($M['qr_active'], FILTER_VALIDATE_BOOLEAN) ? ma_qr_code((int) $M['church_id'], (int) $M['id'], (int) $M['qr_version']) : null],
             'demandes' => em_requests($pdo, (int) $M['id']),
             'finances' => em_finances($pdo, $M), 'recus' => em_recus($pdo, $M)]);
@@ -322,7 +488,7 @@ if (in_array($act, ['me', 'change_code', 'request', 'notifs', 'notif_read', 'pro
 
 /* ───────────── Côté PERSONNEL ───────────── */
 $U = ua_user($pdo);
-$canPin = fn () => ua_can($U, 'membres', 'edit') || ua_can($U, 'qrCards', 'edit') || ua_can($U, 'qrActiv', 'edit');
+$canPin = fn () => ua_can($U, 'membres', 'edit') || ua_can($U, 'membres', 'add') || ua_can($U, 'secretariat', 'edit') || ua_can($U, 'qrCards', 'edit') || ua_can($U, 'qrActiv', 'edit');
 $deny = static function (string $what) use ($U): never { g_security_log('right_denied', 'u=' . $U['id'] . ' ' . $what); g_fail(403, 'Accès refusé : droit insuffisant.'); };
 
 if ($method === 'GET' && $act === 'status') {

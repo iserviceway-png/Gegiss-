@@ -1,0 +1,3 @@
+# Pièces jointes du courrier : jamais servies directement. Accès uniquement via /api/courrier.php?action=download (droits vérifiés).
+Require all denied
+Deny from all

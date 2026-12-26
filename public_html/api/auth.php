@@ -44,12 +44,10 @@ switch ($act) {
         $u = g_query($pdo, 'SELECT id, password_hash, is_active, failed_attempts, locked_until, is_super FROM users WHERE LOWER(login) = ?', [$login])->fetch();
         $isSup = $u && filter_var($u['is_super'] ?? false, FILTER_VALIDATE_BOOLEAN);   // le superadmin n'est jamais verrouillé par les échecs (limite par IP conservée)
         $generic = 'Identifiant ou mot de passe incorrect.';
-        if ($isSup && g_rate_count('superlogin_ip', 900, false) >= 5) { header('Retry-After: 900'); g_security_log('superlogin_ip_blocked'); $log(false, 'super_throttled'); g_fail(429, 'Trop de tentatives sur le compte racine depuis cette adresse. Réessayez dans 15 minutes.'); }
         if (!$u) { password_verify($pw, '$2y$10$abcdefghijklmnopqrstuuMfCbS4cQ0rFzKJm3mYk1b1jH1u1m7e2'); g_rate_count('userlogin_ip', 900, true); g_security_log('userlogin_fail'); $log(false, 'unknown'); g_fail(401, $generic); }
         if (!$isSup && $u['locked_until'] && ua_ts((string) $u['locked_until']) > time()) { g_security_log('userlogin_locked'); $log(false, 'locked'); g_fail(423, 'Compte temporairement verrouillé après plusieurs échecs. Réessayez dans quelques minutes.'); }
         if (!password_verify($pw, (string) $u['password_hash'])) {
             g_rate_count('userlogin_ip', 900, true);
-            if ($isSup) { g_rate_count('superlogin_ip', 900, true); g_security_log('superlogin_fail'); }
             $n = (int) $u['failed_attempts'] + 1;
             g_query($pdo, 'UPDATE users SET failed_attempts = ?, locked_until = ? WHERE id = ?', [($isSup || $n >= UA_MAX_FAILS) ? 0 : $n, (!$isSup && $n >= UA_MAX_FAILS) ? gmdate('Y-m-d H:i:s', time() + UA_LOCK_SECONDS) : null, (int) $u['id']]);
             g_security_log('userlogin_fail');
@@ -64,7 +62,6 @@ switch ($act) {
         if (password_needs_rehash((string) $u['password_hash'], defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT)) {
             g_query($pdo, 'UPDATE users SET password_hash = ? WHERE id = ?', [ua_hash($pw), (int) $u['id']]);
         }
-        if ($isSup && ($al = trim((string) g_env('SUPERADMIN_IPS', ''))) !== '' && !in_array(g_client_ip(), array_map('trim', explode(',', $al)), true)) { g_security_log('super_ip_denied'); $log(false, 'super_ip'); g_fail(403, 'Le compte racine n\'est autorisé que depuis les adresses approuvées.'); }
         g_query($pdo, 'UPDATE users SET failed_attempts = 0, locked_until = NULL, last_login_at = ?, last_login_ip = ? WHERE id = ?', [gmdate('Y-m-d H:i:s'), g_client_ip(), (int) $u['id']]);
         $log(true, 'ok');
         $t = ua_issue($pdo, (int) $u['id']);                 // nouvelle session à chaque connexion (jamais de réutilisation)

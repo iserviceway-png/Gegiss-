@@ -1,0 +1,63 @@
+// V1.66 (étape 1) — navigateur réel : espace membre autonome en mode serveur (code, carte QR, scan, demandes).
+const {execSync}=require('child_process');const {chromium}=require('playwright');
+process.env.GEGISS_ENV_FILE=require('path').resolve(__dirname,'../env.test');
+const sh=(c,i)=>execSync(c,{input:i,encoding:'utf8'}).trim();const psql=q=>sh('psql -d '+(process.env.TEST_DB||'gegiss_t')+' -At',q+';');
+const hash=pw=>sh(`php -r 'echo password_hash($argv[1],PASSWORD_BCRYPT);' '${pw}'`);
+const URL_='http://127.0.0.1:'+(process.env.PORT||8099)+'/',API='testtoken1234567890testtoken1234567890',PW='Admin#Test2026x';
+let n=0,fail=0;const ok=(c,m)=>{n++;if(!c)fail++;console.log((c?'  ✓ ':'  ✗ ')+m)};
+psql(`DELETE FROM member_requests WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='b66A'); DELETE FROM member_access WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='b66A');
+ DELETE FROM data_trash WHERE entity='membres'; DELETE FROM members WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='b66A');
+ DELETE FROM user_sessions WHERE user_id IN (SELECT id FROM users WHERE login LIKE 'b66_%'); DELETE FROM user_module_rights WHERE user_id IN (SELECT id FROM users WHERE login LIKE 'b66_%');
+ UPDATE users SET created_by=NULL WHERE login LIKE 'b66_%'; DELETE FROM users WHERE login LIKE 'b66_%'; DELETE FROM login_attempts;`);
+psql(`INSERT INTO federations (union_id,nom,code,legacy_id) SELECT id,'B66 fed','B66F','b66fed' FROM unions ORDER BY id LIMIT 1 ON CONFLICT DO NOTHING;
+ INSERT INTO districts (federation_id,nom,legacy_id) SELECT id,'B66 district','b66dist' FROM federations ORDER BY id LIMIT 1 ON CONFLICT DO NOTHING;
+ INSERT INTO churches (district_id,nom,legacy_id) SELECT id,'Eglise B66','b66A' FROM districts WHERE legacy_id='b66dist' ON CONFLICT DO NOTHING;`);
+const A=+psql(`SELECT id FROM churches WHERE legacy_id='b66A'`);
+psql(`INSERT INTO users (login,password_hash,full_name,role_id,church_id,must_change_pw) VALUES ('b66_admin','${hash(PW)}','Admin B66',(SELECT id FROM roles WHERE code='admin'),${A},false)`);
+execSync('rm -rf /tmp/gegiss_rl');
+(async()=>{
+const br=await chromium.launch();const init=([a])=>{try{if(!localStorage.getItem('egl_api')){localStorage.setItem('egl_api',JSON.stringify({base:location.origin+'/api/',token:a}));localStorage.setItem('egl_srvmode','1')}}catch(e){}};
+const errs=[];const mkpage=async()=>{const c=await br.newContext();const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());await c.addInitScript(init,[API]);return p};
+// ── personnel
+const st=await mkpage();await st.goto(URL_);await st.waitForTimeout(900);await st.evaluate(()=>loginUI());await st.fill('#lg','b66_admin');await st.fill('#pw',PW);await st.evaluate(()=>login());await st.waitForTimeout(2500);
+ok(await st.evaluate(()=>!!me),'personnel : connexion serveur');
+await st.evaluate(()=>{db.membres.push({id:'b66m1',egl:me.eglise||'Eglise B66',nom:'Marie Navigateur',tel:'0812340001',sexe:'F',statut:'Membre',categorie:'Femmes',date:'2026-01-01',pinh:'ancienhash',par:me.nom,ts:Date.now()});save()});await st.waitForTimeout(1500);
+ok(psql(`SELECT count(*) FROM members WHERE legacy_id='b66m1'`)==='1','membre créé sur le serveur');
+ok(psql(`SELECT count(*) FROM members WHERE legacy_id='b66m1' AND extra::text LIKE '%pinh%'`)==='0','l\'empreinte de code (pinh) n\'est JAMAIS enregistrée dans la fiche côté serveur');
+await st.evaluate(()=>{window.ensAsk=async()=>true});
+await st.evaluate(()=>pinReset('b66m1'));await st.waitForSelector('#pinT b',{timeout:6000});
+const code=await st.evaluate(()=>document.querySelector('#pinT b').textContent.trim());
+ok(/^\d{6}$/.test(code),'le serveur génère un code à 6 chiffres affiché au personnel ('+code.length+' chiffres)');
+ok(psql(`SELECT count(*) FROM member_access a JOIN members m ON m.id=a.member_id WHERE m.legacy_id='b66m1' AND a.pin_hash LIKE '$%'`)==='1','code stocké haché côté serveur');
+await st.click('#pnOk');
+// carte QR : inactive, puis activée par le personnel
+await st.evaluate(()=>gqCard('b66m1'));await st.waitForSelector('#gcard svg',{timeout:6000});
+ok(/inactif/i.test(await st.textContent('#gqv')),'carte QR : inactive par défaut');
+const qrcode=await st.evaluate(()=>window.__qrS['b66m1'].code);ok(/^GEG2\|/.test(qrcode),'le QR de la carte est signé par le serveur (GEG2)');
+let r=await st.evaluate(c=>window.__srvScan(c),qrcode);ok(r.err&&/inactif/i.test(r.err),'scan avant activation → refusé');
+await st.evaluate(()=>gqSetActive('b66m1',true));await st.waitForTimeout(1500);
+ok(psql(`SELECT a.qr_active FROM member_access a JOIN members m ON m.id=a.member_id WHERE m.legacy_id='b66m1'`)==='t','activation enregistrée sur le serveur');
+r=await st.evaluate(c=>window.__srvScan(c),qrcode);ok(r.m&&r.m.nom==='Marie Navigateur','scan valide après activation');
+r=await st.evaluate(c=>window.__srvScan(c.slice(0,-3)+'000'),qrcode);ok(r.err&&/non valide/.test(r.err),'signature falsifiée → refusé');
+// ── membre
+const mb=await mkpage();await mb.goto(URL_);await mb.waitForTimeout(900);await mb.evaluate(()=>loginUI());await mb.evaluate(()=>memberUI());await mb.waitForTimeout(1200);
+ok(await mb.evaluate(()=>getComputedStyle(document.getElementById('f_mnom')).display==='none'),'écran membre : le champ « nom » n\'est plus demandé (code + téléphone + église)');
+ok(await mb.evaluate(()=>[...document.querySelectorAll('#f_meg option')].some(o=>o.textContent==='Eglise B66')),'liste des églises fournie par le serveur');
+await mb.selectOption('#f_meg',{label:'Eglise B66'});await mb.fill('#f_mtel','0812340001');await mb.fill('#f_mpin','000001');await mb.evaluate(()=>memberCheck());await mb.waitForTimeout(1200);
+ok(/incorrect/i.test(await mb.textContent('#le')),'mauvais code → message d\'erreur');
+await mb.fill('#f_mpin',code);await mb.evaluate(()=>memberCheck());await mb.waitForTimeout(1500);
+const body=await mb.textContent('body');ok(/Bonjour Marie Navigateur/.test(body),'connexion membre : accueil personnel');
+ok(await mb.evaluate(()=>!!document.querySelector('svg')),'la carte QR (active) est affichée au membre');
+ok(/Finances sera sécurisé|sera disponible/.test(body),'finances : message honnête, aucun chiffre inventé');
+ok(await mb.evaluate(()=>typeof db==='undefined'||!(db.membres||[]).length),'le navigateur du membre ne contient AUCUNE fiche de membre');
+const stor=await mb.evaluate(()=>JSON.stringify(Object.assign({},localStorage))+JSON.stringify(Object.assign({},sessionStorage)));
+ok(!stor.includes(code)&&!/Marie Navigateur/.test(stor),'ni le code ni les données du membre ne sont stockés dans le navigateur');
+await mb.selectOption('#srv_k','attestation');await mb.fill('#srv_s','Attestation pour dossier');await mb.fill('#srv_m','Merci.');await mb.evaluate(()=>srvMbSend());await mb.waitForTimeout(1500);
+ok(/Attestation pour dossier/.test(await mb.textContent('body')),'demande envoyée et listée');
+ok(psql(`SELECT count(*) FROM member_requests WHERE subject='Attestation pour dossier'`)==='1','demande enregistrée côté serveur');
+await mb.fill('#srv_a',code);await mb.fill('#srv_b','482913');await mb.evaluate(()=>srvMbPin());await mb.waitForTimeout(1500);
+ok(/Reconnectez-vous/.test(await mb.textContent('body')),'changement de code → reconnexion demandée');
+await mb.selectOption('#f_meg',{label:'Eglise B66'});await mb.fill('#f_mtel','0812340001');await mb.fill('#f_mpin','482913');await mb.evaluate(()=>memberCheck());await mb.waitForTimeout(1500);
+ok(/Bonjour Marie Navigateur/.test(await mb.textContent('body')),'connexion avec le nouveau code');
+ok(errs.length===0,'aucune erreur JavaScript'+(errs.length?' : '+errs.slice(0,3).join(' | '):''));
+await br.close();console.log(`\n${n-fail}/${n}`);process.exit(fail?1:0)})();

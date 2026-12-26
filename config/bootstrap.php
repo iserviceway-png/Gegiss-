@@ -107,7 +107,6 @@ function g_boot(array $methods): string
     header('Cross-Origin-Opener-Policy: same-origin');
     header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
     header('X-Permitted-Cross-Domain-Policies: none');
-    if (g_is_https()) { header('Strict-Transport-Security: max-age=31536000; includeSubDomains'); }
 
     set_exception_handler(static function (Throwable $e): void {
         $rid = bin2hex(random_bytes(6));

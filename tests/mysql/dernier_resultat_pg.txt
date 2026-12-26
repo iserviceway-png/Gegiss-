@@ -1,0 +1,41 @@
+
+0. Préparation (données de test uniquement)
+  ✓ 4 comptes de test connectés (hachage, sessions, booléen is_super)
+
+1. Relais (R1) : session obligatoire, cloisonnement
+  ✓ sans session : 401
+  ✓ dépôt A→B : propriétaire = église du compte (BIGINT/FK)
+  ✓ B (destinataire) reçoit le message
+  ✓ C (tierce) ne reçoit rien, même avec egls/church_id falsifiés
+
+2. R3 : écrasement / prise d'identifiant
+  ✓ B ne peut pas écraser le message de A (INSERT … ON DUPLICATE KEY / ON CONFLICT sans erreur 500)
+  ✓ tierce : aucun dépôt (non participante)
+
+3. R5 : lignes en attente
+  ✓ la ligne en attente est invisible pour une église
+  ✓ liste « en attente » refusée à un compte d'église
+  ✓ le Super la voit
+  ✓ église non partie prenante : confirmation exigée
+  ✓ rattachement à l'église concernée
+  ✓ aucune suppression
+
+4. Sauvegardes chiffrées (R2)
+  ✓ création d'une sauvegarde client chiffrée
+  ✓ enregistrée, SHA-256 présent, vérifiée (JSON/DATETIME/TINYINT)
+  ✓ l'église B ne voit pas la sauvegarde de A
+  ✓ B ne peut pas la vérifier
+  ✓ vérification à blanc + billet
+  ✓ fichier chiffré : contenu non lisible
+  ✓ octet altéré → détecté
+  ✓ fichier rétabli → vérification réussie
+
+5. Booléens et entiers (TINYINT(1) ↔ boolean)
+  ✓ colonne qr_active présente
+  ✓ liste des comptes (booléens is_active/must_change_pw lus)
+  ✓ connexion refusée (comparaison de hachage)
+
+6. Structure
+  ✓ toutes les tables sont InnoDB (pg)
+
+25/25 réussis

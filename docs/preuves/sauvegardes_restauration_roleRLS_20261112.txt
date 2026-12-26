@@ -1,0 +1,123 @@
+ERROR:  relation "courrier_sessions" does not exist
+LINE 1: DELETE FROM courrier_sessions WHERE account_id IN (SELECT id...
+                    ^
+
+Préparation des données de test (église A et B)
+  ✓ fiches membres créées (A : 3, B : 1)
+  ✓ code personnel (haché) de Alice présent
+  ✓ message de relais de A
+
+1. Accès : session, droits, église
+  ✓ sans session → 401
+  ✓ compte sans droit « sauvegarde » : liste refusée
+  ✓ compte sans droit : création refusée
+  ✓ type inconnu → 422
+
+2. Création chiffrée (AES-256-GCM), stockage hors du dossier web
+  ✓ sauvegarde « serveur » créée et vérifiée immédiatement
+  ✓ fichier chiffré présent dans le dossier de sauvegardes
+  ✓ format GBK1 (nonce + étiquette GCM + texte chiffré)
+  ✓ aucune donnée lisible dans le fichier (noms, messages)
+  ✓ empreinte SHA-256 du fichier = empreinte enregistrée
+  ✓ permissions : fichier 0600, dossier 0700
+  ✓ dossier de sauvegardes hors du dossier web
+  ✓ la clé de chiffrement n'apparaît ni dans les réponses ni dans les journaux d'audit
+  ✓ … ni dans le journal du serveur PHP
+
+3. Cloisonnement entre églises
+  ✓ A voit sa sauvegarde
+  ✓ B ne la voit pas
+  ✓ B demande l'église A (church_id) : refusé (403), rien de A
+  ✓ B ne peut pas vérifier la sauvegarde de A (404)
+  ✓ B ne peut pas préparer une restauration de A (403)
+  ✓ B ne peut pas mettre la sauvegarde de A en corbeille
+  ✓ A vérifie sa sauvegarde
+  ✓ le Super Administrateur peut agir sur l'église A (church_id explicite)
+  ✓ A demande une sauvegarde « pour B » : refusé (403), rien créé pour B
+
+4. Intégrité et authenticité : toute altération est détectée
+  ✓ 1 octet modifié dans le texte chiffré → refusé
+  ✓ étiquette d'authentification modifiée → refusé
+  ✓ fichier tronqué → refusé
+  ✓ octet ajouté → refusé
+  ✓ fichier original rétabli → vérification réussie
+  ✓ fichier rattaché à une AUTRE église en base → authentification refusée
+  ✓ AUTEUR modifié en base → authentification refusée
+  ✓ TYPE modifié en base → authentification refusée
+  ✓ empreinte enregistrée différente → refusé (altération détectée avant déchiffrement)
+  ✓ tout rétabli : vérification réussie
+  ✓ sonde hors serveur avec la BONNE clé : déchiffrement possible
+  ✓ sonde avec une MAUVAISE clé : déchiffrement impossible
+
+5. Vérification à blanc (aucune écriture) et billet
+  ✓ après la sauvegarde : Bernard supprimé, Alice renommée, message effacé, Daniel ajouté
+  ✓ sans droit « modifier » : vérification à blanc refusée
+  ✓ vérification à blanc : rapport + billet
+  ✓ rapport exact : 1 à recréer, 1 à remettre en état, 1 présent hors sauvegarde (conservé), 1 message
+  ✓ le rapport annonce ce qui n'est JAMAIS écrasé (comptes, droits…)
+  ✓ PREUVE : la vérification à blanc n'a modifié AUCUNE donnée
+
+6. Application : billet, droits, église
+  ✓ sans billet → refusé, rien modifié
+  ✓ billet falsifié → refusé
+  ✓ billet d'un autre utilisateur → refusé (lié à l'utilisateur)
+  ✓ une autre église ne peut pas appliquer
+  ✓ sans droit → refusé
+  ✓ aucune de ces tentatives n'a modifié les données
+ERROR:  column "action" does not exist
+LINE 3: ...oalesce((SELECT string_agg(user_id::text||module||action||gr...
+                                                             ^
+  ✓ application réussie ({"membres_crees":1,"membres_remis_en_etat":2,"acces_qr_remis":1,"demandes_recreees":1,"messages_relais_recrees":1})
+  ✓ Bernard recréé
+  ✓ Alice remise en état
+  ✓ Daniel (absent de la sauvegarde) CONSERVÉ : aucune suppression
+  ✓ message de relais recréé
+  ✓ le code personnel haché d'Alice n'a pas été touché
+ERROR:  column "action" does not exist
+LINE 3: ...oalesce((SELECT string_agg(user_id::text||module||action||gr...
+                                                             ^
+  ✓ PREUVE : comptes, mots de passe, rôles et droits strictement inchangés
+  ✓ église B non touchée
+  ✓ sauvegarde de sécurité automatique créée AVANT la restauration, vérifiée
+  ✓ restauration journalisée
+
+7. Retour arrière par la sauvegarde de sécurité
+  ✓ vérification à blanc de la sauvegarde de sécurité
+  ✓ retour arrière : l'état précédent (Alice « MODIFIEE ») est rétabli
+ERROR:  column "action" does not exist
+LINE 3: ...oalesce((SELECT string_agg(user_id::text||module||action||gr...
+                                                             ^
+  ✓ Daniel toujours là ; comptes et droits inchangés
+
+8. Restauration interrompue : aucune donnée à moitié modifiée
+  ✓ panne simulée après 2 opérations → erreur renvoyée
+  ✓ PREUVE : après la panne, les données sont STRICTEMENT identiques à l'état d'avant (annulation complète, pas d'état intermédiaire)
+  ✓ la sauvegarde de sécurité existe malgré l'échec
+  ✓ nouvel essai sans panne : restauration complète réussie
+
+9. Instantané du navigateur : jamais de comptes/droits/fiches membres ; sauvegarde de sécurité obligatoire
+  ✓ création « client » : comptes et fiches membres retirés à l'enregistrement
+  ✓ instantané sans « db » → 422
+  ✓ vérification à blanc de l'instantané
+  ✓ sans sauvegarde de sécurité → 428 (refusé)
+  ✓ sauvegarde de sécurité créée AVANT la vérification à blanc → refusée
+  ✓ sauvegarde de sécurité d'une autre église → refusée
+  ✓ avec une sauvegarde de sécurité récente de l'utilisateur → accepté
+  ✓ PREUVE : l'instantané restitué ne contient NI comptes, NI fiches membres, NI clé QR
+  ✓ aucun mot de passe, empreinte de code ni jeton dans l'instantané
+  ✓ les autres données (finances, corbeille hors membres) sont conservées intactes
+  ✓ réglages sensibles (jeton, API) retirés de « aux »
+
+10. Corbeille : jamais de suppression du fichier
+  ✓ sans droit « supprimer » → refusé
+  ✓ mise en corbeille (statut seulement)
+  ✓ le fichier chiffré est toujours sur le disque
+  ✓ une sauvegarde en corbeille ne peut pas être restaurée
+  ✓ sortie de la corbeille
+
+11. Clé absente : refus net (pas de repli silencieux)
+  ✓ sans BACKUP_ENC_KEY : création refusée (503), aucune sauvegarde non chiffrée
+  ✓ rôle applicatif : aucun droit DELETE sur server_backups
+  ✓ aucune sauvegarde en échec de vérification
+
+85/85

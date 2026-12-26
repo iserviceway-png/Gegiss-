@@ -1,15 +1,9 @@
 .env
 .env.*
-!.env.*.example
-config/turn.ini
-config/hash.php
-*.zip
-storage/courrier/*
-!storage/courrier/.gitkeep
-
-storage/logs/*
-!storage/logs/.gitkeep
-!storage/logs/.htaccess
-
-# Scripts SQL : gardés sur votre PC (INSTALLER_BASE_SUPABASE.bat), non envoyés sur GitHub
-database/
+!.env.example
+*.log
+node_modules/
+vendor/
+.DS_Store
+*.bak
+config/messagerie.ini

@@ -1,0 +1,41 @@
+Base source « gegiss_t » : 179 tables, 1856 lignes au total
+
+1. Sauvegarde chiffrée de la base
+  ✓ backup-db.sh réussi
+  ✓ fichier chiffré présent (96K)
+  ✓ aucun texte SQL lisible dans le fichier (chiffré AES-256)
+  ✓ empreinte SHA-256 valide
+  ✓ permissions du fichier 0600
+
+2. Restauration dans une base séparée VIDE
+NOTICE:  database "gegiss_restore_test" does not exist, skipping
+  ✓ restore-db.sh réussi
+  ✓ PREUVE : les 179 tables (lignes + empreinte du contenu) sont IDENTIQUES à la source
+  ✓ la base source n'a pas été modifiée
+
+3. Refus de restaurations dangereuses (rien ne doit changer)
+  ✓ base cible non vide sans --replace → refusé
+NOTICE:  database "gegiss_restore_t2" does not exist, skipping
+  ✓ fichier altéré (empreinte) → refusé
+  ✓ … la base cible est restée vide
+  ✓ sans fichier .sha256 → refusé (contrôle obligatoire)
+  ✓ mauvaise phrase secrète → refusé
+  ✓ après ces refus, la base cible est INCHANGÉE
+
+4. Restauration INTERROMPUE (sauvegarde piégée : erreur à la toute fin)
+  ✓ la restauration piégée échoue (code ≠ 0)
+  ✓ message : annulation complète
+  ✓ PREUVE : après l'échec, les 179 tables sont STRICTEMENT identiques à l'état d'avant (aucune donnée à moitié restaurée)
+  ✓ une sauvegarde de sécurité « gegiss-securite-… » a été créée avant la tentative
+
+5. Remplacement réussi puis RETOUR ARRIÈRE
+  ✓ restauration complète avec --replace réussie
+  ✓ la cible est de nouveau identique à la source
+  ✓ retour arrière : restauration de la sauvegarde de sécurité réussie
+  ✓ PREUVE : après le retour arrière, la cible est identique à l'état d'avant le remplacement
+  ✓ les sauvegardes de sécurité sont conservées (non supprimées)
+
+6. La base source n'a jamais été touchée
+  ✓ source identique avant/après toutes les opérations
+
+24/24

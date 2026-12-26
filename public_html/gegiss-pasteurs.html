@@ -276,7 +276,6 @@ const KINDS = {
   fin:['Fin de mandat','sortant'],
   retraite:['Départ à la retraite','sortant']
 };
-/*__ggLvl*/const LEVELS = {union:['Union','blue'], federation:['Fédération','green'], mission:['Mission','orange'], association:['Association','gray'], eglise:['Église locale','blue']};
 const MVST = {prevu:['Prévu','orange'], effectif:['Effectif','green'], annule:['Annulé','gray']};
 const RANKS = ['Pasteur', 'Pasteur stagiaire', 'Pasteur principal', 'Pasteur de district', 'Aumônier', 'Directeur de département', 'Autre'];
 const DECIDERS = ['Comité de l’Union', 'Comité de la Fédération', 'Conseil du district', 'Comité de l’Église', 'Bureau exécutif'];
@@ -284,7 +283,7 @@ const DECIDERS = ['Comité de l’Union', 'Comité de la Fédération', 'Conseil
 /* ---------- données ---------- */
 let state = loadLocal();
 var ggHash = {}, ggLU = state._lu || {}, ggT = null, ggPulling = false, ggLast = 0;
-let ui = { view: 'dash', q: '', st: '', ch: '', lv: '', mvf: 'tous', pid: null };
+let ui = { view: 'dash', q: '', st: '', ch: '', mvf: 'tous', pid: null };
 const today = () => new Date().toISOString().slice(0, 10);
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function blank(){ return { pastors: [], movements: [], _lu: {} }; }
@@ -352,20 +351,6 @@ function churches(){
   state.movements.forEach(m => { if(m.to) set.add(m.to); if(m.from) set.add(m.from); });
   return Array.from(set).sort((a, b) => a.localeCompare(b, 'fr'));
 }
-function entities(){
-  const m = {};
-  try{ const d = DB();
-    (d && d.eglises || []).forEach(e => { const n = e && (e.nom || e.name || e.egl || e.eglise); if(n) m[String(n).trim()] = 'eglise'; const f = e && (e.federation || e.fed); if(f && String(f).trim() && String(f).trim().toUpperCase() !== 'UCO') m['Fédération ' + String(f).trim()] = 'federation'; });
-    (d && d.fedResp || []).forEach(r => { const f = r && r.fed; if(f && String(f).trim() && String(f).trim().toUpperCase() !== 'UCO') m['Fédération ' + String(f).trim()] = 'federation'; });
-  }catch(e){}
-  m['Union (UCO)'] = 'union';
-  state.pastors.forEach(p => { if(p.entity) m[p.entity] = p.level || m[p.entity] || 'eglise'; else if(p.church) m[p.church] = m[p.church] || 'eglise'; });
-  return m;
-}
-const entityNames = lv => Object.keys(entities()).filter(k => !lv || entities()[k] === lv).sort((a, b) => a.localeCompare(b, 'fr'));
-function lvOf(p){ return p.level || (p.church ? 'eglise' : ''); }
-function entOf(p){ return p.entity || p.church || ''; }
-function lvBadge(p){ const l = lvOf(p); return l ? `<span class="badge ${LEVELS[l] ? LEVELS[l][1] : 'gray'}">${esc(LEVELS[l] ? LEVELS[l][0] : l)}</span>` : '<span class="muted">—</span>'; }
 function pending(pid){ return state.movements.filter(m => m.pastorId === pid && m.status === 'prevu'); }
 function csv(rows){ return rows.map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(';')).join('\r\n'); }
 function dl(name, text){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text], {type:'text/csv;charset=utf-8'})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
@@ -402,8 +387,6 @@ function vDash(){
     <div class="kpi"><span>Entrants (12 mois)</span><strong>${ent}</strong><small>affectations effectives</small></div>
     <div class="kpi"><span>Sortants (12 mois)</span><strong>${sor}</strong><small>départs effectifs</small></div>
   </div>
-  <div class="card" style="margin-top:18px"><div class="card-head"><h4>Répartition par niveau d'affectation</h4><span>${state.pastors.filter(p => !['archive', 'decede'].includes(p.status)).length}</span></div>
-    <div class="chips">${Object.keys(LEVELS).map(k => `<button class="chip" data-action="lvf" data-k="${k}">${LEVELS[k][0]} · ${state.pastors.filter(p => lvOf(p) === k && !['archive', 'decede'].includes(p.status)).length}</button>`).join('')}<button class="chip" data-action="lvf" data-k="">Sans niveau · ${state.pastors.filter(p => !lvOf(p) && !['archive', 'decede'].includes(p.status)).length}</button></div></div>
   <div class="grid-2" style="margin-top:18px">
     <div class="card"><div class="card-head"><h4>À valider (date d'effet atteinte)</h4><span>${late.length}</span></div>${late.length ? late.map(li).join('') : '<div class="empty">Aucun mouvement en retard.</div>'}</div>
     <div class="card"><div class="card-head"><h4>Prévus dans les 30 jours</h4><span>${soon.length}</span></div>${soon.length ? soon.map(li).join('') : '<div class="empty">Aucun mouvement dans les 30 jours.</div>'}</div>
@@ -414,17 +397,16 @@ function vDash(){
   </div>`;
 }
 function vPasteurs(){
-  const q = ui.q.toLowerCase(), L = state.pastors.filter(p => (!ui.st ? p.status !== 'archive' : p.status === ui.st) && (!ui.ch || p.church === ui.ch || entOf(p) === ui.ch) && (!ui.lv || lvOf(p) === ui.lv) && (!q || (p.name + ' ' + (p.phone || '') + ' ' + (p.church || '') + ' ' + entOf(p) + ' ' + (p.post || '')).toLowerCase().includes(q)))
+  const q = ui.q.toLowerCase(), L = state.pastors.filter(p => (!ui.st ? p.status !== 'archive' : p.status === ui.st) && (!ui.ch || p.church === ui.ch) && (!q || (p.name + ' ' + (p.phone || '') + ' ' + (p.church || '')).toLowerCase().includes(q)))
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   return `
   <div class="page-head"><div><h3>Répertoire des pasteurs</h3><p>Tous les pasteurs enregistrés — base servant à choisir le nom lors des mouvements.</p></div><button class="btn btn-gold" data-action="new-pasteur">+ Nouveau pasteur</button></div>
   <div class="toolbar"><input class="search" id="q" placeholder="Rechercher un nom, un téléphone, une église…" value="${esc(ui.q)}">
     <select class="select" id="fst"><option value="">Tous (hors archivés)</option>${Object.keys(STATUS).map(k => `<option value="${k}" ${ui.st === k ? 'selected' : ''}>${STATUS[k][0]}</option>`).join('')}</select>
-    <select class="select" id="flv"><option value="">Tous les niveaux</option>${Object.keys(LEVELS).map(k => `<option value="${k}" ${ui.lv === k ? 'selected' : ''}>${LEVELS[k][0]}</option>`).join('')}</select>
-    <select class="select" id="fch"><option value="">Toutes les entités</option>${Object.keys(entities()).sort((a, b) => a.localeCompare(b, 'fr')).map(c => `<option ${ui.ch === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-  <div class="card"><div class="table-wrap"><table><thead><tr><th>Nom</th><th>Grade</th><th>Niveau</th><th>Affectation (entité) / poste</th><th>Téléphone</th><th>Statut</th><th></th></tr></thead><tbody>
-  ${L.length ? L.map(p => `<tr><td><strong>${esc(p.name)}</strong><br><span class="muted small">${p.birth ? age(p.birth) + ' ans' : ''}</span></td><td>${esc(p.rank || 'Pasteur')}</td><td>${lvBadge(p)}</td><td>${esc(entOf(p) || '—')}${p.post ? '<br><span class="muted small">' + esc(p.post) + '</span>' : ''}</td><td>${esc(p.phone || '—')}</td><td>${badge(STATUS, p.status)}</td>
-  <td class="right"><button class="btn btn-sm btn-outline" data-action="fiche" data-pid="${esc(p.id)}">Fiche</button> <button class="btn btn-sm btn-gold" data-action="new-mouvement" data-pid="${esc(p.id)}">Affecter</button></td></tr>`).join('') : `<tr><td colspan="7" class="empty">Aucun pasteur. Cliquez sur « + Nouveau pasteur » ou « Importer les comptes Pasteur ».</td></tr>`}
+    <select class="select" id="fch"><option value="">Toutes les églises</option>${churches().map(c => `<option ${ui.ch === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+  <div class="card"><div class="table-wrap"><table><thead><tr><th>Nom</th><th>Grade</th><th>Poste actuel</th><th>Téléphone</th><th>Statut</th><th></th></tr></thead><tbody>
+  ${L.length ? L.map(p => `<tr><td><strong>${esc(p.name)}</strong><br><span class="muted small">${p.birth ? age(p.birth) + ' ans' : ''}</span></td><td>${esc(p.rank || 'Pasteur')}</td><td>${esc(p.church || '—')}</td><td>${esc(p.phone || '—')}</td><td>${badge(STATUS, p.status)}</td>
+  <td class="right"><button class="btn btn-sm btn-outline" data-action="fiche" data-pid="${esc(p.id)}">Fiche</button> <button class="btn btn-sm btn-gold" data-action="new-mouvement" data-pid="${esc(p.id)}">Affecter</button></td></tr>`).join('') : `<tr><td colspan="6" class="empty">Aucun pasteur. Cliquez sur « + Nouveau pasteur » ou « Importer les comptes Pasteur ».</td></tr>`}
   </tbody></table></div></div>`;
 }
 function vMouvements(){
@@ -469,10 +451,7 @@ function pastorForm(id){
     <div class="field"><label>Date d'ordination</label><input type="date" name="ordination" value="${esc(p.ordination || '')}"></div>
     <div class="field"><label>Grade / fonction</label><input name="rank" list="dl-rank" value="${esc(p.rank || 'Pasteur')}">${dl2('dl-rank', RANKS)}</div>
     <div class="field"><label>Statut</label><select name="status">${Object.keys(STATUS).map(k => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${STATUS[k][0]}</option>`).join('')}</select></div>
-    <div class="field"><label>Niveau d'affectation</label><select name="level"><option value=""></option>${Object.keys(LEVELS).map(k => `<option value="${k}" ${lvOf(p) === k ? 'selected' : ''}>${LEVELS[k][0]}</option>`).join('')}</select></div>
-    <div class="field"><label>Entité d'affectation <span class="muted small">(fédération, mission, association…)</span></label><input name="entity" list="dl-ent" value="${esc(entOf(p))}" placeholder="Ex. Fédération ACO, Mission du Kasaï…">${dl2('dl-ent', entityNames())}</div>
-    <div class="field"><label>Fonction / poste occupé</label><input name="post" maxlength="160" value="${esc(p.post || '')}" placeholder="Ex. Pasteur de district, Secrétaire exécutif…"></div>
-    <div class="field"><label>Poste actuel (église locale)</label><input name="church" list="dl-ch" value="${esc(p.church || '')}" placeholder="Nom de l'église">${dl2('dl-ch', churches())}</div>
+    <div class="field"><label>Poste actuel (église)</label><input name="church" list="dl-ch" value="${esc(p.church || '')}" placeholder="Nom de l'église">${dl2('dl-ch', churches())}</div>
     <div class="field" style="grid-column:1/-1"><label>Notes</label><textarea name="notes" rows="3" maxlength="4000">${esc(p.notes || '')}</textarea></div>
   </form>`, `<button class="btn btn-ghost" data-action="close-modal">Annuler</button><button class="btn btn-gold" data-action="save-pasteur" data-pid="${esc(id || '')}">Enregistrer</button>`);
 }
@@ -482,18 +461,14 @@ function savePastor(id){
   const dup = state.pastors.find(p => p.id !== id && p.name.toLowerCase() === name.toLowerCase());
   if(dup && !confirmDup(name)) return;
   const o = id ? P(id) : {id: uid('p'), created: today()};
-  Object.assign(o, {name, sex:g('sex'), birth:g('birth'), phone:g('phone'), email:g('email'), ordination:g('ordination'), rank:g('rank') || 'Pasteur', status:g('status'), church:g('church'), notes:g('notes'), level:g('level'), entity:g('entity'), post:g('post')});
-  /* cohérence : une seule information d'affectation */
-  if(o.level === 'eglise'){ if(o.church && !o.entity) o.entity = o.church; else if(o.entity && !o.church) o.church = o.entity; else if(o.church && o.entity && o.church !== o.entity) o.entity = o.church; }
-  else if(!o.level && o.church){ o.level = 'eglise'; o.entity = o.church; }
-  else if(o.level && o.level !== 'eglise'){ o.church = ''; }
+  Object.assign(o, {name, sex:g('sex'), birth:g('birth'), phone:g('phone'), email:g('email'), ordination:g('ordination'), rank:g('rank') || 'Pasteur', status:g('status'), church:g('church'), notes:g('notes')});
   if(!id) state.pastors.push(o); save(); closeModal(); render(); toast(id ? 'Pasteur modifié.' : 'Pasteur enregistré.');
 }
 let _dupOk = null; function confirmDup(n){ if(_dupOk === n.toLowerCase()) { _dupOk = null; return true; } _dupOk = n.toLowerCase(); toast('« ' + n + ' » existe déjà. Cliquez encore sur Enregistrer pour créer un doublon.', 'warn'); return false; }
 function ficheModal(id){
   const p = P(id); if(!p) return; const L = state.movements.filter(m => m.pastorId === id).sort((a, b) => String(b.effective || b.created || '').localeCompare(String(a.effective || a.created || '')));
   openModal(esc(p.name), `<div class="detail-list">
-    <div class="detail-item"><span>Statut</span><strong>${badge(STATUS, p.status)}</strong></div><div class="detail-item"><span>Niveau d'affectation</span><strong>${lvBadge(p)}</strong></div><div class="detail-item"><span>Entité / poste actuel</span><strong>${esc(entOf(p) || '—')}${p.post ? ' — ' + esc(p.post) : ''}</strong></div>
+    <div class="detail-item"><span>Statut</span><strong>${badge(STATUS, p.status)}</strong></div><div class="detail-item"><span>Poste actuel</span><strong>${esc(p.church || '—')}</strong></div>
     <div class="detail-item"><span>Grade</span><strong>${esc(p.rank || 'Pasteur')}</strong></div><div class="detail-item"><span>Ordination</span><strong>${fmtD(p.ordination)}</strong></div>
     <div class="detail-item"><span>Naissance</span><strong>${fmtD(p.birth)}${p.birth ? ' (' + age(p.birth) + ' ans)' : ''}</strong></div><div class="detail-item"><span>Contact</span><strong>${esc(p.phone || '—')} ${esc(p.email || '')}</strong></div></div>
     ${p.notes ? `<div class="note" style="margin-top:10px">${esc(p.notes)}</div>` : ''}
@@ -511,8 +486,8 @@ function mvForm(pid){
       <input id="mv-filter" placeholder="Rechercher un pasteur…" autocomplete="off">
       <select name="pastor" id="mv-pastor" size="5" required style="margin-top:6px">${act.map(p => `<option value="${esc(p.id)}" data-church="${esc(p.church || '')}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)} — ${esc(p.church || 'sans poste')} (${esc((STATUS[p.status] || [''])[0])})</option>`).join('')}</select></div>
     <div class="field" style="grid-column:1/-1"><label>Type de mouvement *</label><select name="kind" id="mv-kind">${Object.keys(KINDS).map(k => `<option value="${k}">${KINDS[k][0]}</option>`).join('')}</select></div>
-    <div class="field" id="f-from"><label>Poste quitté (sortant)</label><input name="from" id="mv-from" list="dl-ch2" placeholder="Entité d'origine (église, fédération, mission…)">${dl2('dl-ch2', Object.keys(entities()).sort())}</div>
-    <div class="field" id="f-to"><label>Nouveau poste (entrant)</label><input name="to" id="mv-to" list="dl-ch3" placeholder="Entité de destination (église, fédération, mission…)">${dl2('dl-ch3', Object.keys(entities()).sort())}</div>
+    <div class="field" id="f-from"><label>Poste quitté (sortant)</label><input name="from" id="mv-from" list="dl-ch2" placeholder="Église d'origine">${dl2('dl-ch2', churches())}</div>
+    <div class="field" id="f-to"><label>Nouveau poste (entrant)</label><input name="to" id="mv-to" list="dl-ch3" placeholder="Église de destination">${dl2('dl-ch3', churches())}</div>
     <div class="field"><label>Décidé par</label><input name="decidedBy" list="dl-dec" placeholder="Comité / conseil">${dl2('dl-dec', decs)}</div>
     <div class="field"><label>Référence de la décision</label><input name="ref" maxlength="120" placeholder="N° / procès-verbal"></div>
     <div class="field"><label>Date de la décision</label><input type="date" name="decisionOn" value="${today()}"></div>
@@ -555,15 +530,13 @@ function execMv(id, cancel){
   set.forEach(x => {
     x.status = cancel ? 'annule' : 'effectif'; if(!cancel && !x.effective) x.effective = today();
     if(cancel) return; const p = P(x.pastorId); if(!p) return;
-    if(x.dir === 'entrant'){ applyTo(p, x.to); p.status = 'actif'; }
-    else { if(!entOf(p) || entOf(p) === x.from || p.church === x.from){ p.church = ''; p.entity = ''; p.level = ''; } p.status = x.kind === 'retraite' ? 'retraite' : x.kind === 'mission' ? 'mission' : 'disponible'; }
+    if(x.dir === 'entrant'){ p.church = x.to; p.status = 'actif'; }
+    else { if(!p.church || p.church === x.from) p.church = ''; p.status = x.kind === 'retraite' ? 'retraite' : x.kind === 'mission' ? 'mission' : 'disponible'; }
   });
   // sortie + entrée liées : la sortie est appliquée avant l'entrée
-  if(!cancel && set.length === 2){ const e = set.find(x => x.dir === 'entrant'), p = P(e.pastorId); if(p){ applyTo(p, e.to); p.status = 'actif'; } }
-  save(); render();
-  if(!cancel){ try{ set.filter(x => x.dir === 'entrant').forEach(x => { const p = P(x.pastorId); if(p && PS && typeof PS.__ggAffSuggest === 'function') PS.__ggAffSuggest(p, x.to, x.id); }); }catch(e){} } toast(cancel ? 'Mouvement annulé.' : 'Mouvement exécuté : la fiche du pasteur est à jour.');
+  if(!cancel && set.length === 2){ const e = set.find(x => x.dir === 'entrant'), p = P(e.pastorId); if(p){ p.church = e.to; p.status = 'actif'; } }
+  save(); render(); toast(cancel ? 'Mouvement annulé.' : 'Mouvement exécuté : la fiche du pasteur est à jour.');
 }
-function applyTo(p, to){ const lv = entities()[to] || 'eglise'; p.level = lv; p.entity = to; p.church = lv === 'eglise' ? to : ''; }
 let _annul = null;
 function printMv(id){
   const m = state.movements.find(x => x.id === id), p = m && P(m.pastorId); if(!m) return;
@@ -580,7 +553,7 @@ function importUsers(){
   const d = DB(); const U = (d && d.users || []).filter(u => String(u.role || '').toLowerCase().startsWith('pasteur') && !u.blocked);
   if(!U.length) return toast('Aucun compte « Pasteur » trouvé dans Gegiss.', 'warn');
   let n = 0; U.forEach(u => { const nm = String(u.nom || u.name || u.login || '').trim(); if(nm.length < 2 || state.pastors.some(p => p.name.toLowerCase() === nm.toLowerCase())) return;
-    state.pastors.push({id:uid('p'), name:nm, sex:'', birth:'', phone:String(u.tel || u.phone || ''), email:String(u.email || ''), ordination:'', rank:'Pasteur', status:u.eglise ? 'actif' : 'disponible', church:String(u.eglise || u.egl || ''), level:(u.eglise || u.egl) ? 'eglise' : '', entity:String(u.eglise || u.egl || ''), userId:String(u.id || ''), notes:'Importé depuis les comptes Gegiss.', created:today()}); n++; });
+    state.pastors.push({id:uid('p'), name:nm, sex:'', birth:'', phone:String(u.tel || u.phone || ''), email:String(u.email || ''), ordination:'', rank:'Pasteur', status:u.eglise ? 'actif' : 'disponible', church:String(u.eglise || u.egl || ''), notes:'Importé depuis les comptes Gegiss.', created:today()}); n++; });
   if(n){ save(); render(); } toast(n ? n + ' pasteur(s) importé(s).' : 'Tous les comptes Pasteur sont déjà dans le répertoire.', n ? '' : 'warn');
 }
 
@@ -602,7 +575,6 @@ document.addEventListener('click', e => {
   else if(a === 'mvf'){ ui.mvf = b.dataset.k; render(); }
   else if(a === 'open-mouvements'){ ui.view = 'mouvements'; render(); }
   else if(a === 'import-users') importUsers();
-  else if(a === 'lvf'){ ui.lv = b.dataset.k || ''; ui.view = 'pasteurs'; render(); }
   else if(a === 'export-pasteurs') dl('pasteurs.csv', csv([['Nom', 'Sexe', 'Naissance', 'Téléphone', 'E-mail', 'Ordination', 'Grade', 'Statut', 'Poste actuel', 'Notes']].concat(state.pastors.map(p => [p.name, p.sex, p.birth, p.phone, p.email, p.ordination, p.rank, (STATUS[p.status] || [p.status])[0], p.church, p.notes]))));
   else if(a === 'export-mouvements') dl('mouvements_affectation.csv', csv([['Date d\'effet', 'Pasteur', 'Sens', 'Type', 'De', 'Vers', 'Décidé par', 'Référence', 'Date décision', 'Statut', 'Note']].concat(state.movements.map(m => [m.effective, m.pastorName, m.dir, (KINDS[m.kind] || [m.kind])[0], m.from, m.to, m.decidedBy, m.ref, m.decisionOn, (MVST[m.status] || [m.status])[0], m.note]))));
 });
@@ -611,7 +583,7 @@ document.addEventListener('input', e => {
   else if(e.target.id === 'mv-filter'){ const t = e.target.value.toLowerCase(); $$('#mv-pastor option').forEach(o => { o.hidden = !!t && !o.textContent.toLowerCase().includes(t); }); const v = $$('#mv-pastor option').find(o => !o.hidden); if(v && (!$('#mv-pastor').selectedOptions[0] || $('#mv-pastor').selectedOptions[0].hidden)) { v.selected = true; mvSync(true); } }
 });
 document.addEventListener('change', e => {
-  if(e.target.id === 'fst'){ ui.st = e.target.value; render(); } else if(e.target.id === 'fch'){ ui.ch = e.target.value; render(); } else if(e.target.id === 'flv'){ ui.lv = e.target.value; render(); }
+  if(e.target.id === 'fst'){ ui.st = e.target.value; render(); } else if(e.target.id === 'fch'){ ui.ch = e.target.value; render(); }
   else if(e.target.id === 'mv-pastor'){ $('#mv-from').value = ''; mvSync(true); } else if(e.target.id === 'mv-kind') mvSync(false);
 });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });

@@ -172,8 +172,7 @@ if ($act === 'delete') {
     $id = (string) ($in['id'] ?? '');
     $cur = fi_find($pdo, $church, $id);
     if (!$cur) { g_fail(404, 'Écriture introuvable.'); }
-    if (!empty($U['is_super'])) { fi_need($U, $cur['entry_type'] === 'SORTIE' ? 'S' : 'E', 'delete'); }
-    ua_delete_gate($pdo, $U, 'finances', $id);   // MAJ 08/12-SEC : suppression = superadmin, ou admin sur ORDRE du superadmin
+    fi_need($U, $cur['entry_type'] === 'SORTIE' ? 'S' : 'E', 'delete');
     try { g_tx($pdo, function () use ($pdo, $U, $church, $cur) {
     soldes_guard($pdo, $church, array_keys(soldes_flat($pdo, $church)), function () use ($pdo, $U, $church, $cur) {
         g_query($pdo, 'INSERT INTO data_trash (entity, entity_id, church_id, payload, deleted_by) VALUES (?,?,?,?,?)', ['finance', (string) $cur['legacy_id'], $church, json_encode(fi_out($cur), JSON_UNESCAPED_UNICODE), (int) $U['id']]);

@@ -1,0 +1,80 @@
+
+1. Authentification : la clé partagée ne donne plus AUCUN accès
+  ✓ lecture avec la seule clé du relais → 401
+  ✓ dépôt avec la seule clé → 401, rien écrit
+  ✓ dépôt de sauvegarde avec la seule clé → 401
+  ✓ jeton de session falsifié → 401
+  ✓ compte sans église : refusé (403)
+  ✓ jeton fédéral falsifié → 401
+  ✓ sans jeton d'application : refusé (401)
+
+2. Échange légitime entre deux églises
+  ✓ A envoie un message à B
+  ✓ propriétaire = église du COMPTE (enregistré côté serveur)
+  ✓ destinataire = B (nom unique résolu par le serveur)
+  ✓ B reçoit le message
+  ✓ A relit son propre message
+  ✓ C (tierce) ne reçoit PAS le message, même en demandant « eglise rl a » et « eglise rl b »
+
+3. Lecture inter-églises impossible en modifiant la requête
+  ✓ C demande l'église A (egls) → rien
+  ✓ C demande toutes les églises et fédérations → rien qui ne soit à C
+  ✓ paramètres supplémentaires (church_id, owner_church_id) ignorés
+
+4. Falsification, remplacement et suppression par une autre église
+  ✓ B tente de remplacer le message de A (version « plus récente ») → refusé
+  ✓ le message de A est INTACT en base
+  ✓ B tente de supprimer le message de A → refusé, ligne non supprimée
+  ✓ C (non partie prenante) tente la même chose → refusé
+  ✓ C écrit un message « de A à B » → refusé (C n'est pas partie prenante)
+  ✓ A écrit un message « de B à C » (usurpation) → refusé
+  ✓ A peut corriger son propre message
+  ✓ A peut supprimer son propre message
+  ✓ B reçoit la suppression (synchronisation)
+
+5. Sauvegardes : plus de transit par le relais
+  ✓ dépôt de type « bk » refusé
+  ✓ même un ancien bloc « bk » appartenant à A n'est plus servi
+  ✓ … ni au Super Administrateur via le relais
+
+6. Lignes historiques sans propriétaire fiable : conservées, en attente, protégées
+  ✓ ligne historique : aucun propriétaire déduit du nom (reste NULL)
+  ✓ A (dont le nom correspond) ne la voit PAS : pas de déduction par le nom
+  ✓ B ne la voit pas
+  ✓ A ne peut pas l'écraser (en attente)
+  ✓ A ne peut pas la supprimer
+  ✓ liste « en attente » : refusée à un compte d'église
+  ✓ rattachement par un compte d'église → 403
+  ✓ le Super Administrateur voit la liste des lignes en attente
+  ✓ le Super Administrateur peut aussi les lire (identification)
+  ✓ rattachement EXPLICITE par le Super Administrateur (journalisé)
+  ✓ rattachement présent dans le journal d'audit
+  ✓ après rattachement, A la voit
+  ✓ B ne la voit toujours pas
+  ✓ aucune donnée historique supprimée
+
+7. Destinataire ambigu : jamais deviné
+  ✓ deux églises portent le même nom : destinataire NON deviné (NULL)
+  ✓ aucune des deux églises homonymes ne reçoit le message
+  ✓ l'expéditeur le garde
+
+8. Fédérations
+  ✓ responsable fédéral F1 publie une annonce
+  ✓ l'église A (fédération F1) reçoit l'annonce de SA fédération
+  ✓ l'église C (fédération F2) ne la reçoit pas
+  ✓ une église ne peut pas publier au nom de la fédération
+  ✓ un responsable de F2 ne peut pas modifier l'annonce de F1
+  ✓ une église ne peut pas modifier l'annonce de sa fédération
+  ✓ F1 écrit à F2 (discussion entre fédérations)
+  ✓ F2 reçoit
+  ✓ une église ne lit pas les discussions entre fédérations
+  ✓ une église ne peut pas écrire une discussion entre fédérations
+  ✓ un responsable fédéral ne lit pas les messages privés entre églises
+
+9. Super Administrateur
+  ✓ le Super Administrateur voit tout (hors sauvegardes)
+
+10. Conservation
+  ✓ aucune ligne n'a été supprimée physiquement
+
+58/58
