@@ -1,0 +1,21 @@
+# GEGISS — à copier dans /etc/fail2ban/jail.d/ puis :  fail2ban-client reload
+# Adaptez logpath (journaux d'erreurs PHP / Apache / Nginx de votre serveur).
+[gegiss-auth]
+enabled  = true
+filter   = gegiss-auth
+logpath  = /var/log/apache2/error.log
+           /home/UTILISATEUR/logs/php-error.log
+maxretry = 5
+findtime = 10m
+bantime  = 1h
+bantime.increment = true
+bantime.factor = 2
+bantime.maxtime = 1w
+
+[gegiss-scan]
+enabled  = true
+filter   = gegiss-scan
+logpath  = /var/log/apache2/access.log
+maxretry = 3
+findtime = 10m
+bantime  = 24h

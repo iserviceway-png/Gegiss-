@@ -1,0 +1,71 @@
+== server/courrier_circuit
+109/109 contrôles réussis
+== server/roles_delegations
+71/71 contrôles réussis
+== server/attaques_api
+41/41 contrôles réussis
+== server/fonctions_supervision
+66/66 contrôles réussis
+== server/membres_users
+76/76 contrôles réussis
+== server/etape0_securite
+54/54
+== server/hierarchie_super_admin
+32/32
+== server/espace_membre
+72/72
+== server/relais_session
+82/82
+== server/sauvegardes_restauration
+84/84
+== server/bapteme_serveur
+39/39 contrôles réussis
+== tools/test_restauration_base (scripts réels, base séparée)
+26/26
+== tools/test_migration13 (base jetable, réversibilité)
+12/12
+== tools/audit_mysql_statique (aucun MySQL exécuté)
+0 anomalie(s) ; 26 point(s) d'information
+== tools/nginx_allowlist
+0 anomalie(s)
+== browser/gestionnaires_js
+erreurs de page au chargement: []
+id dupliqués (page de connexion): []
+== browser/scanner_membre
+OK   1 carte active et authentique : espace du membre ouvert
+7 OK / 0 KO erreurs page: aucune
+== browser/connexion_unique
+OK   4 identifiant inconnu partout : refusé, pas de circuit
+14 OK / 0 KO erreurs page: aucune
+== browser/supervision_ui
+OK   Session révoquée : message explicite, plus de données
+9 OK / 0 KO erreurs page: aucune
+== browser/membres_serveur
+
+19/19
+== browser/migration_membres
+
+9/9
+== browser/espace_membre_serveur
+
+24/24
+== browser/sauvegardes_serveur
+
+12/12 réussis
+== browser/sync_refus
+
+6/6 réussis
+== browser/relais_en_attente
+
+11/11 réussis
+== browser/import_serveur
+
+18/18 réussis
+== browser/bapteme_flux
+
+58/58 contrôles réussis
+== browser/bapteme_serveur
+
+18/18 réussis
+
+TOUS LES TESTS RÉUSSIS

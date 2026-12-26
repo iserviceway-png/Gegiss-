@@ -1,0 +1,19 @@
+DOSSIER DES PHOTOS DU PORTAIL (page d'accueil et pages publiques)
+
+Ce dossier contient UNIQUEMENT les photos du portail, avec le logo de l'Église adventiste (logo-adventiste.png, en haut à gauche de l'en-tête).
+Il doit rester à côté de index.html. Quand vous déplacez ou installez l'application ailleurs, copiez aussi ce dossier : les photos apparaîtront partout.
+
+OÙ S'AFFICHE CHAQUE PHOTO
+- 01 à 07 (numérotées) : carrousel du haut de la page d'accueil (une photo toutes les 6 s, fondu), puis 08 à 10 : galerie « Parole, relations et rencontres »
+  (06 aussi : Prière ; 07 aussi : « Trouver une église » ; 08 aussi : Bible ; 09 et 10 : section des administrateurs et du culte d'ensemble).
+- mifem-01 à mifem-09 : département MIFEM (galerie de 9 photos).
+- ja-01 à ja-03 : Jeunesse adventiste (3 photos).
+- eglise-louange-assemblee : assemblée en louange (Église).
+- camp-meeting-tentes : Camp Meeting.
+- administrateurs-union : les 3 administrateurs de l'Union.
+- culte-du-sabbat : culte du Sabbat et page « Nos cultes ».
+- parole-proverbes-3-5-6 : « Verset à méditer » (Proverbes 3:5-6).
+- louange-chorale : louange (chorale).
+
+Pour changer une photo : remplacez le fichier en gardant le même nom (JPEG, 1500 px de large au maximum, moins de 400 Ko).
+La table qui relie chaque emplacement à son fichier est dans index.html (repère PI_MAP) ; les textes du carrousel sont repérés SLIDES_PI.

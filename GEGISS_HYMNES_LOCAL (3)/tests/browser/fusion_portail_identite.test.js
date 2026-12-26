@@ -1,0 +1,66 @@
+// V1.78 — portail public fusionné dans index.html + identité Union/Fédération + listes Fédérations/Unions alimentées par la base
+const {chromium}=require('playwright');const URL_='http://127.0.0.1:'+(process.env.PORT||8099)+'/index.html';
+let n=0,fail=0;const ok=(c,m)=>{n++;if(!c)fail++;console.log((c?'  ✓ ':'  ✗ ')+m)};
+(async()=>{const br=await chromium.launch();
+/* ── A. démarrage réel : logo de démarrage puis portail ── */
+const c1=await br.newContext({viewport:{width:1300,height:900}});await c1.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
+const p1=await c1.newPage();const e1=[];p1.on('pageerror',e=>e1.push(e.message));
+await p1.goto(URL_);await p1.waitForTimeout(250);
+ok(await p1.evaluate(()=>!!document.getElementById('intro')),'le logo de démarrage GEGISS apparaît en premier');
+await p1.waitForFunction(()=>!document.getElementById('intro')&&document.getElementById('gp'),null,{timeout:30000}).catch(()=>{});
+ok(await p1.evaluate(()=>!!document.getElementById('gp')&&typeof window.gpPortal==='object'),'après le logo, le portail public s’affiche (même fichier index.html)');
+const nav=await p1.evaluate(()=>document.getElementById('root').innerText);
+ok(/Actualités/.test(nav)&&/Blog/.test(nav)&&/Événements/.test(nav)&&/Prière/.test(nav)&&/Trouver une église/.test(nav)&&/Se connecter/.test(nav),'menus du portail : Actualités, Blog, Événements, Prière, Trouver une église, Se connecter');
+await p1.evaluate(()=>{location.hash='#/blog'});await p1.waitForTimeout(500);
+ok(await p1.evaluate(()=>/Blog/.test(document.getElementById('root').innerText)),'navigation interne du portail (#/blog) sans quitter l’application');
+await p1.evaluate(()=>{location.hash='#/'});await p1.waitForTimeout(300);
+await p1.click('text=Se connecter >> nth=0');await p1.waitForTimeout(500);
+ok(await p1.evaluate(()=>/Choisissez votre profil/.test(document.body.innerText)),'« Se connecter » ouvre le choix du profil (visiteur / membre / responsable / personnel)');
+await p1.click('[data-c=staff]');await p1.waitForTimeout(800);
+ok(!!(await p1.$('#lg')),'accès personnel → écran de connexion existant de GEGISS (authentification inchangée)');
+await p1.fill('#lg','admin');await p1.fill('#pw','admin123');await p1.evaluate(()=>login());await p1.waitForTimeout(1200);
+ok(await p1.evaluate(()=>!!me&&me.role==='admin'),'connexion administrateur par le mécanisme existant');
+ok(await p1.evaluate(()=>!document.getElementById('gp')||!document.getElementById('gp').offsetParent),'le portail public n’est plus affiché dans l’espace connecté');
+ok(e1.length===0,'aucune erreur JavaScript au démarrage'+(e1.length?' : '+e1[0]:''));
+await c1.close();
+/* ── B. identité Union / Fédération ── */
+const c2=await br.newContext({viewport:{width:1300,height:900}});const pg=await c2.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept());
+const ev=(f,a)=>pg.evaluate(f,a);const W=ms=>pg.waitForTimeout(ms);
+await pg.goto(URL_);await W(800);await ev(()=>loginUI());await pg.fill('#lg','admin');await pg.fill('#pw','admin123');await ev(()=>login());await W(900);
+await ev(()=>{window._fedSession={user:'fr:t',fed:'UCO',churches:[]}});
+let H=await ev(()=>window.rptHead());
+ok(/UNION DU CONGO OUEST \(U\.C\.O\.\)/.test(H)&&!/Mission/.test(H)&&!/F[ée]d[ée]ration/i.test(H),'Union : en-tête = UNION DU CONGO OUEST (U.C.O.), sans « Mission » ni « Fédération »');
+let D=await ev(()=>window.rptPrepare('<div class=lettr><b>Mission Évangélique des Adventistes du 7ème Jour</b><br><b>Association du Congo Ouest</b></div><h3>📊 Rapport fédéral — ACO</h3><p>Signé : Responsable fédéral</p><p>Rapport Général Responsable fédéral</p>'));
+ok(/UNION DU CONGO OUEST \(U\.C\.O\.\)/.test(D)&&!/Mission Évangélique/.test(D)&&!/Association du Congo Ouest/.test(D),'Union : rapport imprimé — anciennes mentions « Mission / Association » remplacées');
+ok(!/Rapport f[ée]d[ée]ral/i.test(D)&&!/Responsable f[ée]d[ée]ral/i.test(D)&&/Rapport Général du Responsable de l’Union/.test(D)&&/Responsable de l’Union/.test(D),'Union : « Rapport Général du Responsable de l’Union » ; plus aucun « Responsable fédéral »');
+await ev(()=>{const d=document.createElement('div');d.id='tdom';d.innerHTML='<span id=t1>Connecté comme : Responsable fédéral — UCO</span><input id=t2 value="Responsable fédéral">';document.getElementById('root').appendChild(d)});await W(300);
+ok(await ev(()=>/Responsable de l’Union/.test(document.getElementById('t1').textContent)&&!/fédéral/.test(document.getElementById('t1').textContent)),'Union : badge de l’écran corrigé automatiquement');
+ok(await ev(()=>document.getElementById('t2').value==='Responsable fédéral'),'les champs de saisie et données ne sont jamais réécrits');
+/* bascule vers la Fédération */
+await ev(()=>{window._fedSession={user:'fr:t',fed:'ACO',churches:[]};document.getElementById('tdom').innerHTML='<span id=t3>Connecté comme : Responsable fédéral — ACO</span>'});await W(300);
+H=await ev(()=>window.rptHead());D=await ev(()=>window.rptPrepare('<h3>Rapport fédéral — ACO</h3><p>Responsable fédéral</p>'));
+ok(/Mission Évangélique/.test(H)&&!/UNION DU CONGO OUEST/.test(H),'Fédération : en-tête fédéral conservé (aucune confusion avec l’Union)');
+ok(/Rapport fédéral/.test(D)&&/Responsable fédéral/.test(D)&&!/Responsable de l’Union/.test(D),'Fédération : titre « Responsable fédéral » et « Rapport fédéral » inchangés');
+ok(await ev(()=>/Responsable fédéral/.test(document.getElementById('t3').textContent)),'Fédération : écran inchangé');
+ok(await ev(()=>window.GID.space()==='federation'),'identification automatique : espace Fédération');
+await ev(()=>{window._fedSession={user:'fr:t',fed:'UCO',churches:[]}});ok(await ev(()=>window.GID.space()==='union'),'identification automatique : retour à l’espace Union');
+await ev(()=>{delete window._fedSession;document.getElementById('tdom').remove()});
+/* ── C. listes Fédérations / Unions depuis la base ── */
+await ev(()=>{db.entites=[];db.entSup=[];db.eglises=[];save()});await W(5600);
+const seed=await ev(()=>db.entites.map(e=>e.nom+':'+e.type).join(','));
+ok(/ACO:fed/.test(seed)&&/MIKIN:fed/.test(seed),'fédérations officielles ACO et MIKIN inscrites dans la base (source unique) → '+seed);
+await ev(()=>{db.entites.push({id:'en_t1',type:'fed',nom:'Fédération Test Zeta'},{id:'en_t2',type:'union',nom:'Union Test Alpha',rattache:'Fédération Test Zeta'},{id:'en_t3',type:'union',nom:'Union Test Beta',rattache:'ACO'});save();try{window.refreshFedUnionLists&&refreshFedUnionLists()}catch(e){};try{(window.frmEg2||window.egUI)()}catch(e){}});
+const L=await ev(()=>({f:fedNames(),u:unionNames(),uz:unionsOf('Fédération Test Zeta'),ua:unionsOf('ACO'),all:unionsOf(''),ef:(EF.find(x=>x[0]==='federation')[2]||[]),eu:(EF.find(x=>x[0]==='union')[2]||[])}));
+ok(L.f.includes('Fédération Test Zeta')&&L.u.includes('Union Test Alpha')&&L.u.includes('Union Test Beta'),'nouvelle Fédération et nouvelles Unions apparaissent automatiquement');
+ok(L.uz.length===1&&L.uz[0]==='Union Test Alpha','sélection d’une Fédération → uniquement ses Unions ('+L.uz.join(',')+')');
+ok(L.ua.includes('Union Test Beta')&&!L.ua.includes('Union Test Alpha'),'rattachement respecté : Union Test Beta ∈ ACO, pas Alpha');
+ok(L.all.includes('Union Test Alpha')&&L.all.includes('Union Test Beta')&&L.all.includes('UCO'),'liste générale des Unions = toutes les Unions enregistrées');
+ok(L.ef.includes('Fédération Test Zeta')&&L.eu.includes('Union Test Beta'),'formulaire de configuration d’église : listes mises à jour');
+const dup=a=>new Set(a.map(x=>x.normalize('NFD').replace(/[^a-z0-9]/gi,'').toLowerCase())).size===a.length;
+ok(dup(L.f)&&dup(L.u)&&dup(L.ef)&&dup(L.eu),'aucun doublon dans les listes');
+let al='';await ev(()=>{window.alert=m=>{window.__al=m}});await ev(()=>{const i=document.createElement('input');i.id='v29en';i.value='Union du Congo Ouest';document.body.appendChild(i)});await ev(()=>window.entAdd());
+ok(/existe déjà/.test(await ev(()=>window.__al||'')),'« Union du Congo Ouest » = UCO : doublon refusé');
+await ev(()=>{db.entSup=['Union Test Beta'];save();try{window.refreshFedUnionLists&&refreshFedUnionLists()}catch(e){};try{(window.frmEg2||window.egUI)()}catch(e){}});
+ok(!(await ev(()=>unionNames())).includes('Union Test Beta'),'Union supprimée → disparaît des listes');
+ok(errs.length===0,'aucune erreur JavaScript'+(errs.length?' : '+errs[0]:''));
+console.log(`\n${n-fail}/${n} OK`);await br.close();process.exit(fail?1:0)})();

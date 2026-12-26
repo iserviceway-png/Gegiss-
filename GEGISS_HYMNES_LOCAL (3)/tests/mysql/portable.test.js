@@ -1,0 +1,73 @@
+// V1.68 (étape 3, lot 5) — batterie PORTABLE (MySQL/MariaDB ET PostgreSQL) : relais (R1/R3/R5), sauvegardes chiffrées (R2), restauration, booléens, identifiants.
+// DB_KIND=mysql|pg. Rejouée sur PostgreSQL pour valider la batterie elle-même ; sur MySQL elle n'a PAS pu être exécutée (aucun serveur disponible lors du développement).
+const {execSync,spawnSync}=require('child_process');const path=require('path'),fs=require('fs');
+const KIND=process.env.DB_KIND||'mysql',PORT=process.env.PORT||8097,DB=process.env.TEST_DB;
+if(!DB||!/test|_pt\b/i.test(DB)){console.error('Refus : TEST_DB doit désigner une base de TEST (nom contenant « test »).');process.exit(2)}
+process.env.GEGISS_ENV_FILE=process.env.GEGISS_ENV_FILE||'/tmp/gegiss_portable.env';
+const B='http://127.0.0.1:'+PORT+'/api/',API='testtoken1234567890testtoken1234567890',PW='Admin#Test2026x';
+const q=sql=>{if(KIND==='pg')return execSync('psql -d '+DB+' -At',{input:sql+';',encoding:'utf8'}).trim();
+  return execSync(`mysql --defaults-extra-file=${process.env.MY_CNF} -N -B ${DB}`,{input:sql+';',encoding:'utf8'}).trim()};
+const S=x=>KIND==='pg'?`${x}::text`:`CAST(${x} AS CHAR)`;          // texte portable
+const T=v=>KIND==='pg'?(v?'true':'false'):(v?'1':'0');              // booléen portable
+const hash=pw=>execSync(`php -r 'echo password_hash($argv[1],PASSWORD_BCRYPT);' '${pw}'`,{encoding:'utf8'}).trim();
+let n=0,fail=0;const ok=(c,m)=>{n++;if(!c)fail++;console.log((c?'  ✓ ':'  ✗ ')+m)};const T_=t=>console.log('\n'+t);
+const hd=(t,ft)=>({'Authorization':'Bearer '+API,'Content-Type':'application/json',...(t?{'X-User-Token':t}:{}),...(ft?{'X-Fed-Token':ft}:{})});
+const call=async(f,a,body,t,m)=>{const r=await fetch(B+f+(a?'?a='+a:''),{method:m||(body?'POST':'GET'),headers:hd(t),body:body?JSON.stringify(body):undefined});let j={};try{j=await r.json()}catch(e){}return{s:r.status,j}};
+const login=async(l)=>(await call('auth.php','login',{login:l,password:PW})).j.token;
+const it=(k,id,u,a,b,body)=>({k,id,u,a,b,body:body||JSON.stringify({id,t:'x'+u})});
+const row=id=>q(`SELECT CONCAT(COALESCE(${S('owner_church_id')},'NULL'),'|',COALESCE(body,'')) FROM relay_items WHERE id='${id}'`);
+const ids=r=>(r.j.items||[]).map(x=>x.id);
+(async()=>{
+T_('0. Préparation (données de test uniquement)');
+q(`DELETE FROM relay_items WHERE id LIKE 'pt\\_%'`);
+const H=hash(PW);
+const g=(sql)=>q(sql);
+g(`INSERT INTO unions (nom,code,legacy_id) SELECT 'PT union','PTU','ptU' WHERE NOT EXISTS (SELECT 1 FROM unions WHERE legacy_id='ptU')`.replace('SELECT','SELECT'));
+g(`INSERT INTO federations (union_id,nom,code,legacy_id) SELECT id,'PT fed','PTF','ptF' FROM unions WHERE legacy_id='ptU' AND NOT EXISTS (SELECT 1 FROM federations WHERE legacy_id='ptF')`);
+g(`INSERT INTO districts (federation_id,nom,legacy_id) SELECT id,'PT district','ptD' FROM federations WHERE legacy_id='ptF' AND NOT EXISTS (SELECT 1 FROM districts WHERE legacy_id='ptD')`);
+for(const [nm,lg] of [['Eglise PT A','ptA'],['Eglise PT B','ptB'],['Eglise PT C','ptC']])g(`INSERT INTO churches (district_id,nom,legacy_id) SELECT id,'${nm}','${lg}' FROM districts WHERE legacy_id='ptD' AND NOT EXISTS (SELECT 1 FROM churches WHERE legacy_id='${lg}')`);
+const cid=l=>+q(`SELECT id FROM churches WHERE legacy_id='${l}'`),A=cid('ptA'),Bc=cid('ptB'),Cc=cid('ptC');
+const mk=(login,church,sup)=>{if(q(`SELECT count(*) FROM users WHERE login='${login}'`)==='0')q(`INSERT INTO users (login,password_hash,full_name,role_id,church_id,is_super) VALUES ('${login}','${H}','Nom ${login}',(SELECT id FROM roles WHERE code='admin'),${church===null?'NULL':church},${T(!!sup)})`)};
+mk('pt_adminA',A);mk('pt_adminB',Bc);mk('pt_adminC',Cc);mk('pt_super',null,true);
+const tA=await login('pt_adminA'),tB=await login('pt_adminB'),tC=await login('pt_adminC'),tS=await login('pt_super');
+ok(tA&&tB&&tC&&tS,'4 comptes de test connectés (hachage, sessions, booléen is_super)');
+const RA='eglise pt a',RB='eglise pt b';
+T_('1. Relais (R1) : session obligatoire, cloisonnement');
+let r=await call('relay.php','pull',{key:'x',egls:[RA],since:0});ok(r.s===401,'sans session : 401');
+r=await call('relay.php','push',{items:[it('chat','pt_1',1,RA,RB)]},tA);ok(r.j.n===1&&row('pt_1').startsWith(A+'|'),'dépôt A→B : propriétaire = église du compte (BIGINT/FK)');
+r=await call('relay.php','pull',{since:0},tB);ok(ids(r).includes('pt_1'),'B (destinataire) reçoit le message');
+r=await call('relay.php','pull',{since:0,egls:[RA,RB],church_id:A},tC);ok(!ids(r).includes('pt_1'),'C (tierce) ne reçoit rien, même avec egls/church_id falsifiés');
+T_('2. R3 : écrasement / prise d\'identifiant');
+r=await call('relay.php','push',{items:[it('chat','pt_1',9,RA,RB,JSON.stringify({id:'pt_1',t:'PIRATE'}))]},tB);ok(r.j.rejected===1&&row('pt_1').includes('x1'),'B ne peut pas écraser le message de A (INSERT … ON DUPLICATE KEY / ON CONFLICT sans erreur 500)');
+r=await call('relay.php','push',{items:[it('chat','pt_1',9,RA,RB),it('chat','pt_new',9,RA,RB)]},tC);ok(r.s===200&&r.j.n===0,'tierce : aucun dépôt (non participante)');
+T_('3. R5 : lignes en attente');
+q(`INSERT INTO relay_items (k,id,u,srv,a,b,del,body) VALUES ('chat','pt_h1',1,1,'${RA}','',0,'hist')`);
+r=await call('relay.php','pull',{since:0},tA);ok(!ids(r).includes('pt_h1'),'la ligne en attente est invisible pour une église');
+r=await call('relay.php','held',null,tA);ok(r.s===403,'liste « en attente » refusée à un compte d\'église');
+r=await call('relay.php','held',null,tS);ok(r.s===200&&r.j.items.some(x=>x.id==='pt_h1'),'le Super la voit');
+r=await call('relay.php','adopt',{items:[{k:'chat',id:'pt_h1'}],church_id:Bc},tS);ok(r.s===200&&r.j.confirmation_requise.length===1,'église non partie prenante : confirmation exigée');
+r=await call('relay.php','adopt',{items:[{k:'chat',id:'pt_h1'}],church_id:A},tS);ok(r.j.rattaches===1&&row('pt_h1').startsWith(A+'|'),'rattachement à l\'église concernée');
+ok(+q(`SELECT count(*) FROM relay_items WHERE id='pt_h1'`)===1,'aucune suppression');
+T_('4. Sauvegardes chiffrées (R2)');
+const snap={gz:false,b:Buffer.from(JSON.stringify({format:'gegiss-sauvegarde',db:{set:{m:'PT'},users:[],membres:[]}})).toString('base64')};
+r=await call('sauvegardes.php','create',{kind:'client',snapshot:snap},tA);ok(r.s===201&&(r.j.uid||r.j.id),'création d\'une sauvegarde client chiffrée');
+const uid=r.j.uid||r.j.id;
+ok(q(`SELECT status FROM server_backups WHERE uid='${uid}'`)==='ok'&&/^[0-9a-f]{64}$/.test(q(`SELECT sha256 FROM server_backups WHERE uid='${uid}'`)),'enregistrée, SHA-256 présent, vérifiée (JSON/DATETIME/TINYINT)');
+r=await call('sauvegardes.php','list',null,tB);ok(r.s===200&&!(JSON.stringify(r.j).includes(uid)),'l\'église B ne voit pas la sauvegarde de A');
+r=await call('sauvegardes.php','verify',{id:uid},tB);ok(r.s>=400,'B ne peut pas la vérifier');
+r=await call('sauvegardes.php','restore_check',{id:uid},tA);ok(r.s===200&&r.j.billet,'vérification à blanc + billet');
+const ck=r.j.billet;
+const dir=execSync(`grep -h '^SERVER_BACKUP_DIR' ${process.env.GEGISS_ENV_FILE} | cut -d= -f2`,{encoding:'utf8'}).trim();
+const f=execSync(`find ${dir} -type f -name '*${uid}*' | head -1`,{encoding:'utf8'}).trim();
+ok(f&&!fs.readFileSync(f).includes('PT'),'fichier chiffré : contenu non lisible');
+const bak=fs.readFileSync(f);const t=Buffer.from(bak);t[40]^=1;fs.writeFileSync(f,t);
+r=await call('sauvegardes.php','verify',{id:uid},tA);ok(r.s>=400||r.j.ok===false,'octet altéré → détecté');
+fs.writeFileSync(f,bak);
+r=await call('sauvegardes.php','verify',{id:uid},tA);ok(r.s===200,'fichier rétabli → vérification réussie');
+T_('5. Booléens et entiers (TINYINT(1) ↔ boolean)');
+const m=q(`SELECT count(*) FROM information_schema.columns WHERE table_name='member_access' AND column_name='qr_active'`);ok(m==='1','colonne qr_active présente');
+r=await call('users.php','list',null,tA);ok(r.s===200,'liste des comptes (booléens is_active/must_change_pw lus)');
+r=await call('auth.php','login',{login:'pt_adminA',password:'mauvais'});ok(r.s===401||r.s===403,'connexion refusée (comparaison de hachage)');
+T_('6. Structure');
+const eng=KIND==='mysql'?q(`SELECT count(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE' AND engine<>'InnoDB'`):'0';ok(eng==='0','toutes les tables sont InnoDB ('+KIND+')');
+console.log(`\n${n-fail}/${n} réussis`);process.exit(fail?1:0)})();

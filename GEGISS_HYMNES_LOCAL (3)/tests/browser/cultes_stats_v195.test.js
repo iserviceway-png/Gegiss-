@@ -1,0 +1,48 @@
+// V1.95 — Registre des cultes (Statistiques secrétariat) enregistrés sur le serveur (magasin de données), relus sur un autre appareil.
+const {execSync}=require('child_process');const {chromium}=require('playwright');
+process.env.GEGISS_ENV_FILE=require('path').resolve(__dirname,'../env.test');
+const sh=(c,i)=>execSync(c,{input:i,encoding:'utf8'}).trim();const psql=q=>sh('psql -d '+(process.env.TEST_DB||'gegiss_t')+' -At',q+';');
+const hash=pw=>sh(`php -r 'echo password_hash($argv[1],PASSWORD_BCRYPT);' '${pw}'`);
+const BASE='http://127.0.0.1:'+(process.env.PORT||8099)+'/',API='testtoken1234567890testtoken1234567890',PW='Admin#Test2026x';
+let n=0,fail=0;const ok=(c,m)=>{n++;if(!c)fail++;console.log((c?'  ✓ ':'  ✗ ')+m)};
+const clean=()=>psql(`DELETE FROM app_records WHERE church_id IN (SELECT id FROM churches WHERE legacy_id LIKE 'egl:s95%'); DELETE FROM data_trash WHERE church_id IN (SELECT id FROM churches WHERE legacy_id LIKE 'egl:s95%');
+ DELETE FROM user_sessions WHERE user_id IN (SELECT id FROM users WHERE login LIKE 's95_%'); DELETE FROM user_module_rights WHERE user_id IN (SELECT id FROM users WHERE login LIKE 's95_%'); UPDATE users SET created_by=NULL WHERE login LIKE 's95_%'; DELETE FROM users WHERE login LIKE 's95_%'; DELETE FROM login_attempts`);
+clean();
+psql(`INSERT INTO federations (union_id,nom,code,legacy_id) SELECT id,'S95 fed','S95F','s95fed' FROM unions ORDER BY id LIMIT 1 ON CONFLICT DO NOTHING;
+ INSERT INTO districts (federation_id,nom,legacy_id) SELECT id,'S95 district','s95dist' FROM federations WHERE legacy_id='s95fed' ON CONFLICT DO NOTHING;
+ INSERT INTO churches (district_id,nom,legacy_id) SELECT id,'Eglise S95 Alpha','egl:s95a' FROM districts WHERE legacy_id='s95dist' ON CONFLICT DO NOTHING;
+ INSERT INTO churches (district_id,nom,legacy_id) SELECT id,'Eglise S95 Beta','egl:s95b' FROM districts WHERE legacy_id='s95dist' ON CONFLICT DO NOTHING`);
+const A=+psql(`SELECT id FROM churches WHERE legacy_id='egl:s95a'`),B=+psql(`SELECT id FROM churches WHERE legacy_id='egl:s95b'`);
+const role=`(SELECT id FROM roles WHERE code='admin')`;
+psql(`INSERT INTO users (login,password_hash,full_name,role_id,church_id,is_super,must_change_pw) VALUES ('s95_alpha','${hash(PW)}','Alpha s95',${role},${A},false,false),('s95_beta','${hash(PW)}','Beta s95',${role},${B},false,false),('s95_norights','${hash(PW)}','SansDroit s95',${role},${A},false,false),('s95_lect','${hash(PW)}','Lecteur s95',${role},${A},false,false)`);
+for(const l of ['s95_alpha','s95_beta'])psql(`INSERT INTO user_module_rights (user_id,module,can_view,can_add,can_edit,can_delete) SELECT id,'gcultes',true,true,true,true FROM users WHERE login='${l}'`);
+psql(`INSERT INTO user_module_rights (user_id,module,can_view,can_add,can_edit,can_delete) SELECT id,'gcultes',false,false,false,false FROM users WHERE login='s95_norights'`);
+psql(`INSERT INTO user_module_rights (user_id,module,can_view,can_add,can_edit,can_delete) SELECT id,'gcultes',true,false,false,false FROM users WHERE login='s95_lect'`);
+execSync('rm -rf /tmp/gegiss_rl');
+const until=async(f,ms=20000)=>{const t=Date.now();while(Date.now()-t<ms){try{if(f())return true}catch(e){}await new Promise(r=>setTimeout(r,300))}return false};
+const api=async(login,act,body,method='POST')=>{const l=await (await fetch(BASE+'api/auth.php?a=login',{method:'POST',headers:{'Authorization':'Bearer '+API,'Content-Type':'application/json'},body:JSON.stringify({login,password:PW})})).json();
+  const r=await fetch(BASE+'api/donnees.php?a='+act,method==='GET'?{headers:{'Authorization':'Bearer '+API,'X-User-Token':l.token}}:{method,headers:{'Authorization':'Bearer '+API,'X-User-Token':l.token,'Content-Type':'application/json'},body:JSON.stringify(body)});return{s:r.status,j:await r.json().catch(()=>({}))}};
+const cnt=(c,coll)=>+psql(`SELECT count(*) FROM app_records WHERE church_id=${c} AND coll='${coll}'`);
+(async()=>{
+let r=await api('s95_alpha','save',{coll:'cultes',record:{id:'k1',date:'2026-11-01',type:'Culte dominical',egl:'Eglise S95 Alpha',presents:80}});ok(r.s===201,'serveur : culte enregistré (201)');
+r=await api('s95_norights','save',{coll:'cultes',record:{id:'k2',date:'2026-11-08'}});ok(r.s===403&&cnt(A,'cultes')===1,'serveur : compte sans droit refusé (403)');
+r=await api('s95_lect','save',{coll:'cultes',record:{id:'k3',date:'2026-11-08'}});ok(r.s===403,'serveur : lecteur sans droit d\'ajout refusé (403)');
+r=await api('s95_beta','list_all',null,'GET');ok(r.s===200&&!(r.j.enregistrements||[]).some(e=>e.coll==='cultes'),'serveur : l\'église Beta ne voit pas les cultes d\'Alpha');
+const br=await chromium.launch();
+const mk=async(login)=>{const c=await br.newContext();const p=await c.newPage();p.on('dialog',d=>d.accept());
+ await c.addInitScript(([a])=>{try{if(!localStorage.getItem('egl_api')){localStorage.setItem('egl_api',JSON.stringify({base:location.origin+'/api/',token:a}));localStorage.setItem('egl_srvmode','1')}}catch(e){}},[API]);
+ await p.goto(BASE);await p.waitForTimeout(900);await p.evaluate(()=>loginUI());await p.fill('#lg',login);await p.fill('#pw',PW);await p.evaluate(()=>login());await p.waitForTimeout(3000);return p};
+const p1=await mk('s95_alpha');
+await p1.evaluate(()=>{db.cultes=Array.isArray(db.cultes)?db.cultes:[];db.cultes.push({id:'cu95',egl:'Eglise S95 Alpha',date:'2026-11-08',type:'Culte dominical',presents:120,offrande:15,ts:Date.now()});save()});
+ok(await until(()=>cnt(A,'cultes')===2),'navigateur : culte enregistré sur le serveur');
+await p1.evaluate(()=>{db.cultes.find(c=>c.id==='cu95').presents=130;save()});
+ok(await until(()=>psql(`SELECT data->>'presents' FROM app_records WHERE church_id=${A} AND coll='cultes' AND rid='cu95'`)==='130')&&cnt(A,'cultes')===2,'modification enregistrée, sans doublon');
+const p2=await mk('s95_alpha');
+let got=false;for(let i=0;i<40&&!got;i++){got=await p2.evaluate(()=>(db.cultes||[]).some(x=>x.id==='cu95'&&+x.presents===130));if(!got)await p2.waitForTimeout(1000)}
+ok(got,'autre appareil vierge : culte retrouvé');
+await p1.evaluate(()=>{db.cultes=db.cultes.filter(x=>x.id!=='cu95');save()});
+ok(await until(()=>cnt(A,'cultes')===1),'suppression : retirée du serveur');
+ok(+psql(`SELECT count(*) FROM data_trash WHERE church_id=${A} AND entity='donnees:cultes'`)>=1,'copie conservée en corbeille serveur');
+const p3=await mk('s95_beta');await p3.waitForTimeout(6000);
+ok(await p3.evaluate(()=>!(db.cultes||[]).some(x=>x.id==='k1'||x.id==='cu95')),'église Beta : aucun culte d\'Alpha reçu');
+clean();console.log('\n'+(n-fail)+'/'+n+' contrôles réussis');await br.close();process.exit(fail?1:0)})().catch(e=>{console.error('ERREUR',e.message);process.exit(2)});

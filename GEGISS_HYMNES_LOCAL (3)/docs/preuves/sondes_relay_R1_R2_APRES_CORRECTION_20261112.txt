@@ -1,0 +1,30 @@
+psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?
+S1 dépôt sauvegarde église A (clé seule)
+{"ok":false,"err":"Session de compte requise : connectez-vous (la clé partagée n'est plus acceptée)."}
+S2 lecture par un autre porteur de clé
+{"ok":false,"err":"Session de compte requise : connectez-vous (la clé partagée n'est plus acceptée)."}
+S3 écrasement (u forgé)
+{"ok":false,"err":"Session de compte requise : connectez-vous (la clé partagée n'est plus acceptée)."}
+psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?
+S4 suppression
+{"ok":false,"err":"Session de compte requise : connectez-vous (la clé partagée n'est plus acceptée)."}
+psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?
+S5 message légitime (chat) église A→B, puis détournement par un porteur de clé
+{"ok":false,"err":"Session de compte requise : connectez-vous (la clé partagée n'est plus acceptée)."}
+{"ok":false,"err":"Session de compte requise : connectez-vous (la clé partagée n'est plus acceptée)."}
+psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?
+S6 lecture d'une église tierce 'eglise c' (aucun lien) : liste
+{"ok":false,"err":"Session de compte requise : connectez-vous (la clé partagée n'est plus acceptée)."}
+S7 sans clé
+{"ok":false,"err":"Session de compte requise : connectez-vous (la clé partagée n'est plus acceptée)."}
+S8 mauvaise clé
+{"ok":false,"err":"Session de compte requise : connectez-vous (la clé partagée n'est plus acceptée)."}
+psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?
+psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?
+nettoyage:  ligne(s) de sonde restante(s)

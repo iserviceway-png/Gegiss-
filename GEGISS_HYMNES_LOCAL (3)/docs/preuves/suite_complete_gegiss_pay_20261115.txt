@@ -1,0 +1,266 @@
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:31: NOTICE:  trigger "trg_unions_updated" for relation "unions" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:50: NOTICE:  trigger "trg_federations_updated" for relation "federations" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:67: NOTICE:  trigger "trg_districts_updated" for relation "districts" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:102: NOTICE:  trigger "trg_churches_updated" for relation "churches" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:118: NOTICE:  trigger "trg_currencies_updated" for relation "currencies" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:134: NOTICE:  trigger "trg_church_currencies_updated" for relation "church_currencies" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:216: NOTICE:  trigger "trg_users_updated" for relation "users" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:237: NOTICE:  trigger "trg_user_module_rights_updated" for relation "user_module_rights" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:258: NOTICE:  trigger "trg_user_sessions_updated" for relation "user_sessions" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:276: NOTICE:  trigger "trg_login_attempts_updated" for relation "login_attempts" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:294: NOTICE:  trigger "trg_password_resets_updated" for relation "password_resets" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:318: NOTICE:  trigger "trg_api_tokens_updated" for relation "api_tokens" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:333: NOTICE:  trigger "trg_blocked_ips_updated" for relation "blocked_ips" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:385: NOTICE:  trigger "trg_security_alerts_updated" for relation "security_alerts" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:423: NOTICE:  trigger "trg_user_archives_updated" for relation "user_archives" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:442: NOTICE:  trigger "trg_uco_devices_updated" for relation "uco_devices" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:459: NOTICE:  trigger "trg_app_settings_updated" for relation "app_settings" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:499: NOTICE:  trigger "trg_departments_updated" for relation "departments" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:534: NOTICE:  trigger "trg_members_updated" for relation "members" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:554: NOTICE:  trigger "trg_department_members_updated" for relation "department_members" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:579: NOTICE:  trigger "trg_member_numbers_updated" for relation "member_numbers" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:597: NOTICE:  trigger "trg_member_cards_updated" for relation "member_cards" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:615: NOTICE:  trigger "trg_card_prints_updated" for relation "card_prints" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:636: NOTICE:  trigger "trg_member_archives_updated" for relation "member_archives" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:660: NOTICE:  trigger "trg_status_requests_updated" for relation "status_requests" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:690: NOTICE:  trigger "trg_member_transfers_updated" for relation "member_transfers" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:719: NOTICE:  trigger "trg_baptisms_updated" for relation "baptisms" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:743: NOTICE:  trigger "trg_visitors_updated" for relation "visitors" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:759: NOTICE:  trigger "trg_visitor_visits_updated" for relation "visitor_visits" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:784: NOTICE:  trigger "trg_elders_updated" for relation "elders" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:806: NOTICE:  trigger "trg_elder_messages_updated" for relation "elder_messages" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:832: NOTICE:  trigger "trg_committee_members_updated" for relation "committee_members" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:855: NOTICE:  trigger "trg_talents_updated" for relation "talents" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:879: NOTICE:  trigger "trg_member_notifications_updated" for relation "member_notifications" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:903: NOTICE:  trigger "trg_personal_ministries_updated" for relation "personal_ministries" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:927: NOTICE:  trigger "trg_pastoral_visits_updated" for relation "pastoral_visits" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:947: NOTICE:  trigger "trg_church_issues_updated" for relation "church_issues" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:970: NOTICE:  trigger "trg_church_events_updated" for relation "church_events" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:997: NOTICE:  trigger "trg_pastor_assignments_updated" for relation "pastor_assignments" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1021: NOTICE:  trigger "trg_activities_updated" for relation "activities" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1045: NOTICE:  trigger "trg_department_events_updated" for relation "department_events" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1076: NOTICE:  trigger "trg_department_finance_entries_updated" for relation "department_finance_entries" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1090: NOTICE:  trigger "trg_ja_club_types_updated" for relation "ja_club_types" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1111: NOTICE:  trigger "trg_ja_clubs_updated" for relation "ja_clubs" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1129: NOTICE:  trigger "trg_ja_club_members_updated" for relation "ja_club_members" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1145: NOTICE:  trigger "trg_ja_logs_updated" for relation "ja_logs" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1169: NOTICE:  trigger "trg_worship_services_updated" for relation "worship_services" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1191: NOTICE:  trigger "trg_weekly_programs_updated" for relation "weekly_programs" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1212: NOTICE:  trigger "trg_pastor_programs_updated" for relation "pastor_programs" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1232: NOTICE:  trigger "trg_worship_events_updated" for relation "worship_events" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1256: NOTICE:  trigger "trg_worship_program_items_updated" for relation "worship_program_items" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1281: NOTICE:  trigger "trg_worship_assignments_updated" for relation "worship_assignments" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1302: NOTICE:  trigger "trg_sabbath_lessons_updated" for relation "sabbath_lessons" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1324: NOTICE:  trigger "trg_worship_music_updated" for relation "worship_music" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1342: NOTICE:  trigger "trg_worship_groups_updated" for relation "worship_groups" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1362: NOTICE:  trigger "trg_worship_rehearsals_updated" for relation "worship_rehearsals" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1383: NOTICE:  trigger "trg_church_announcements_updated" for relation "church_announcements" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1406: NOTICE:  trigger "trg_worship_collections_updated" for relation "worship_collections" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1428: NOTICE:  trigger "trg_worship_followups_updated" for relation "worship_followups" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1451: NOTICE:  trigger "trg_worship_logistics_updated" for relation "worship_logistics" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1476: NOTICE:  trigger "trg_worship_attendance_updated" for relation "worship_attendance" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1494: NOTICE:  trigger "trg_worship_templates_updated" for relation "worship_templates" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1516: NOTICE:  trigger "trg_attendance_records_updated" for relation "attendance_records" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1535: NOTICE:  trigger "trg_service_plans_updated" for relation "service_plans" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1555: NOTICE:  trigger "trg_church_notifications_updated" for relation "church_notifications" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1573: NOTICE:  trigger "trg_music_plans_updated" for relation "music_plans" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1592: NOTICE:  trigger "trg_music_calendar_updated" for relation "music_calendar" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1620: NOTICE:  trigger "trg_teachings_updated" for relation "teachings" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1638: NOTICE:  trigger "trg_teaching_votes_updated" for relation "teaching_votes" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1658: NOTICE:  trigger "trg_teaching_documents_updated" for relation "teaching_documents" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1678: NOTICE:  trigger "trg_public_files_updated" for relation "public_files" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1697: NOTICE:  trigger "trg_hymn_files_updated" for relation "hymn_files" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1740: NOTICE:  trigger "trg_finance_entries_updated" for relation "finance_entries" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1758: NOTICE:  trigger "trg_finance_accounts_updated" for relation "finance_accounts" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1785: NOTICE:  trigger "trg_finance_transfers_updated" for relation "finance_transfers" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1807: NOTICE:  trigger "trg_budgets_updated" for relation "budgets" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1831: NOTICE:  trigger "trg_church_needs_updated" for relation "church_needs" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1851: NOTICE:  trigger "trg_fiscal_closings_updated" for relation "fiscal_closings" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1870: NOTICE:  trigger "trg_finance_locks_updated" for relation "finance_locks" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1896: NOTICE:  trigger "trg_treasury_archives_updated" for relation "treasury_archives" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1913: NOTICE:  trigger "trg_clergy_services_updated" for relation "clergy_services" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1929: NOTICE:  trigger "trg_clergy_grades_updated" for relation "clergy_grades" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1955: NOTICE:  trigger "trg_clergy_members_updated" for relation "clergy_members" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:1975: NOTICE:  trigger "trg_clergy_pay_cycles_updated" for relation "clergy_pay_cycles" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2006: NOTICE:  trigger "trg_clergy_advances_updated" for relation "clergy_advances" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2022: NOTICE:  trigger "trg_clergy_advance_repayments_updated" for relation "clergy_advance_repayments" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2041: NOTICE:  trigger "trg_clergy_documents_updated" for relation "clergy_documents" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2073: NOTICE:  trigger "trg_reports_updated" for relation "reports" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2134: NOTICE:  trigger "trg_assets_updated" for relation "assets" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2153: NOTICE:  trigger "trg_asset_operations_updated" for relation "asset_operations" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2171: NOTICE:  trigger "trg_asset_files_updated" for relation "asset_files" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2204: NOTICE:  trigger "trg_asset_archives_updated" for relation "asset_archives" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2231: NOTICE:  trigger "trg_documents_updated" for relation "documents" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2250: NOTICE:  trigger "trg_document_attachments_updated" for relation "document_attachments" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2286: NOTICE:  trigger "trg_correspondences_updated" for relation "correspondences" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2305: NOTICE:  trigger "trg_correspondence_attachments_updated" for relation "correspondence_attachments" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2332: NOTICE:  trigger "trg_contact_messages_updated" for relation "contact_messages" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2351: NOTICE:  trigger "trg_courrier_directions_updated" for relation "courrier_directions" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2376: NOTICE:  trigger "trg_courrier_directeurs_updated" for relation "courrier_directeurs" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2401: NOTICE:  trigger "trg_courrier_secretaires_updated" for relation "courrier_secretaires" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2451: NOTICE:  trigger "trg_courriers_updated" for relation "courriers" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2476: NOTICE:  trigger "trg_courrier_circuits_updated" for relation "courrier_circuits" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2503: NOTICE:  trigger "trg_courrier_instructions_updated" for relation "courrier_instructions" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2531: NOTICE:  trigger "trg_courrier_reponses_updated" for relation "courrier_reponses" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2561: NOTICE:  trigger "trg_courrier_corrections_updated" for relation "courrier_corrections" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2586: NOTICE:  trigger "trg_courrier_transferts_updated" for relation "courrier_transferts" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2613: NOTICE:  trigger "trg_courrier_pieces_jointes_updated" for relation "courrier_pieces_jointes" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2639: NOTICE:  trigger "trg_courrier_validations_updated" for relation "courrier_validations" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2664: NOTICE:  trigger "trg_courrier_envois_updated" for relation "courrier_envois" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2694: NOTICE:  trigger "trg_courrier_representations_updated" for relation "courrier_representations" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2718: NOTICE:  trigger "trg_courrier_archives_updated" for relation "courrier_archives" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2762: NOTICE:  trigger "trg_courrier_notifications_updated" for relation "courrier_notifications" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2833: NOTICE:  trigger "trg_chat_messages_updated" for relation "chat_messages" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2850: NOTICE:  trigger "trg_private_chats_updated" for relation "private_chats" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2866: NOTICE:  trigger "trg_private_groups_updated" for relation "private_groups" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2884: NOTICE:  trigger "trg_private_group_messages_updated" for relation "private_group_messages" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2902: NOTICE:  trigger "trg_church_groups_updated" for relation "church_groups" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2923: NOTICE:  trigger "trg_church_group_messages_updated" for relation "church_group_messages" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2946: NOTICE:  trigger "trg_call_logs_updated" for relation "call_logs" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2965: NOTICE:  trigger "trg_pastor_messages_updated" for relation "pastor_messages" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:2985: NOTICE:  trigger "trg_member_peers_updated" for relation "member_peers" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3020: NOTICE:  trigger "trg_federation_accounts_updated" for relation "federation_accounts" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3045: NOTICE:  trigger "trg_federation_chat_updated" for relation "federation_chat" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3060: NOTICE:  trigger "trg_federation_groups_updated" for relation "federation_groups" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3079: NOTICE:  trigger "trg_federation_group_messages_updated" for relation "federation_group_messages" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3099: NOTICE:  trigger "trg_federation_announcements_updated" for relation "federation_announcements" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3118: NOTICE:  trigger "trg_federation_plans_updated" for relation "federation_plans" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3144: NOTICE:  trigger "trg_federation_audits_updated" for relation "federation_audits" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3162: NOTICE:  trigger "trg_church_offline_requests_updated" for relation "church_offline_requests" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3186: NOTICE:  trigger "trg_sabbath_classes_updated" for relation "sabbath_classes" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3209: NOTICE:  trigger "trg_sabbath_contributions_updated" for relation "sabbath_contributions" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3228: NOTICE:  trigger "trg_sabbath_visitors_updated" for relation "sabbath_visitors" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3249: NOTICE:  trigger "trg_sabbath_class_reports_updated" for relation "sabbath_class_reports" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3275: NOTICE:  trigger "trg_sabbath_transfers_updated" for relation "sabbath_transfers" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3293: NOTICE:  trigger "trg_choirs_updated" for relation "choirs" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3317: NOTICE:  trigger "trg_choir_members_updated" for relation "choir_members" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3338: NOTICE:  trigger "trg_choir_attendance_updated" for relation "choir_attendance" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3361: NOTICE:  trigger "trg_choir_contributions_updated" for relation "choir_contributions" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3381: NOTICE:  trigger "trg_choir_assets_updated" for relation "choir_assets" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3400: NOTICE:  trigger "trg_choir_minutes_updated" for relation "choir_minutes" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3420: NOTICE:  trigger "trg_choir_letters_updated" for relation "choir_letters" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3442: NOTICE:  trigger "trg_choir_discipline_updated" for relation "choir_discipline" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3460: NOTICE:  trigger "trg_choir_plans_updated" for relation "choir_plans" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3493: NOTICE:  trigger "trg_camp_registrations_updated" for relation "camp_registrations" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3515: NOTICE:  trigger "trg_development_activities_updated" for relation "development_activities" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3536: NOTICE:  trigger "trg_development_transfers_updated" for relation "development_transfers" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3554: NOTICE:  trigger "trg_gcv_records_updated" for relation "gcv_records" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3572: NOTICE:  trigger "trg_gcv_reports_updated" for relation "gcv_reports" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3590: NOTICE:  trigger "trg_education_records_updated" for relation "education_records" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3613: NOTICE:  trigger "trg_progress_tracking_updated" for relation "progress_tracking" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3635: NOTICE:  trigger "trg_community_visits_updated" for relation "community_visits" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3655: NOTICE:  trigger "trg_handover_records_updated" for relation "handover_records" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3674: NOTICE:  trigger "trg_committee_diffusions_updated" for relation "committee_diffusions" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/01_schema.postgres.sql:3687: NOTICE:  trigger "trg_about_content_updated" for relation "about_content" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/04_audit_triggers.postgres.sql:22: NOTICE:  trigger "trg_users_audit" for relation "users" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/04_audit_triggers.postgres.sql:24: NOTICE:  trigger "trg_user_module_rights_audit" for relation "user_module_rights" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/04_audit_triggers.postgres.sql:26: NOTICE:  trigger "trg_members_audit" for relation "members" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/04_audit_triggers.postgres.sql:28: NOTICE:  trigger "trg_finance_entries_audit" for relation "finance_entries" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/04_audit_triggers.postgres.sql:30: NOTICE:  trigger "trg_finance_transfers_audit" for relation "finance_transfers" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/04_audit_triggers.postgres.sql:39: NOTICE:  trigger "trg_audit_logs_immutable" for relation "audit_logs" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:111: NOTICE:  trigger "trg_courrier_missions_updated" for relation "courrier_missions" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:186: NOTICE:  trigger "trg_courrier_historique_nodel" for relation "courrier_historique" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:188: NOTICE:  trigger "trg_courrier_historique_noupd" for relation "courrier_historique" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:190: NOTICE:  trigger "trg_courrier_reponses_nodel" for relation "courrier_reponses" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:192: NOTICE:  trigger "trg_courrier_reponses_ver" for relation "courrier_reponses" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:194: NOTICE:  trigger "trg_courrier_missions_nodel" for relation "courrier_missions" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:196: NOTICE:  trigger "trg_courriers_nodel" for relation "courriers" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:198: NOTICE:  trigger "trg_courrier_pj_nodel" for relation "courrier_pieces_jointes" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:200: NOTICE:  trigger "trg_courrier_archives_nodel" for relation "courrier_archives" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:202: NOTICE:  trigger "trg_courrier_corrections_nodel" for relation "courrier_corrections" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:204: NOTICE:  trigger "trg_courrier_validations_nodel" for relation "courrier_validations" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:206: NOTICE:  trigger "trg_courrier_envois_nodel" for relation "courrier_envois" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/06_courrier_circuit.postgres.sql:298: NOTICE:  policy "rls_courrier_federal" for relation "courriers" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/09_courrier_fonctions_supervision.postgres.sql:71: NOTICE:  trigger "trg_csup_nodel" for relation "courrier_supervision_log" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/09_courrier_fonctions_supervision.postgres.sql:73: NOTICE:  trigger "trg_csup_noupd" for relation "courrier_supervision_log" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/11_espace_membre.postgres.sql:21: NOTICE:  trigger "trg_member_access_updated" for relation "member_access" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/13_bapteme_dossier.postgres.sql:13: NOTICE:  trigger "trg_baptisms_audit" for relation "baptisms" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/14_paiements_mobile_money.postgres.sql:41: NOTICE:  trigger "trg_momo_payments_updated" for relation "momo_payments" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/14_paiements_mobile_money.postgres.sql:85: NOTICE:  trigger "trg_momo_payments_audit" for relation "momo_payments" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/15_gegiss_pay.postgres.sql:34: NOTICE:  trigger "trg_momo_wallets_updated" for relation "momo_wallets" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/15_gegiss_pay.postgres.sql:95: NOTICE:  trigger "trg_momo_wallets_audit" for relation "momo_wallets" does not exist, skipping
+psql:/home/claude/work/base/mon-projet-gegiss/database/postgres/15_gegiss_pay.postgres.sql:95: NOTICE:  trigger "trg_momo_settlements_audit" for relation "momo_settlements" does not exist, skipping
+== server/courrier_circuit
+109/109 contrôles réussis
+== server/roles_delegations
+71/71 contrôles réussis
+== server/attaques_api
+41/41 contrôles réussis
+== server/fonctions_supervision
+66/66 contrôles réussis
+== server/membres_users
+76/76 contrôles réussis
+== server/etape0_securite
+54/54
+== server/hierarchie_super_admin
+32/32
+== server/espace_membre
+72/72
+== server/relais_session
+82/82
+== server/sauvegardes_restauration
+84/84
+== server/bapteme_serveur
+39/39 contrôles réussis
+== server/paiements_momo
+114/114 contrôles réussis
+== server/paiements_live_mock
+18/18 contrôles réussis
+== tools/test_restauration_base (scripts réels, base séparée)
+26/26
+== tools/test_migration13 (base jetable, réversibilité)
+12/12
+== tools/audit_mysql_statique (aucun MySQL exécuté)
+0 anomalie(s) ; 38 point(s) d'information
+== tools/nginx_allowlist
+0 anomalie(s)
+== browser/gestionnaires_js
+erreurs de page au chargement: []
+id dupliqués (page de connexion): []
+== browser/scanner_membre
+OK   1 carte active et authentique : espace du membre ouvert
+7 OK / 0 KO erreurs page: aucune
+== browser/connexion_unique
+OK   4 identifiant inconnu partout : refusé, pas de circuit
+14 OK / 0 KO erreurs page: aucune
+== browser/supervision_ui
+OK   Session révoquée : message explicite, plus de données
+9 OK / 0 KO erreurs page: aucune
+== browser/membres_serveur
+
+19/19
+== browser/migration_membres
+
+9/9
+== browser/espace_membre_serveur
+
+24/24
+== browser/sauvegardes_serveur
+
+12/12 réussis
+== browser/sync_refus
+
+6/6 réussis
+== browser/relais_en_attente
+
+11/11 réussis
+== browser/import_serveur
+
+18/18 réussis
+== browser/bapteme_flux
+
+58/58 contrôles réussis
+== browser/bapteme_serveur
+
+18/18 réussis
+== browser/ui_ajustements
+
+55/55 validations réussies
+== browser/bapteme_droits_serveur
+
+6/6 contrôles réussis
+== browser/paiements_ui
+
+25/25 contrôles réussis
+
+TOUS LES TESTS RÉUSSIS

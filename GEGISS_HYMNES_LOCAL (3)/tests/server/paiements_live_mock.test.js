@@ -1,0 +1,70 @@
+// V1.71 — GEGISS PAY, mode LIVE contre un FAUX opérateur local (serveur HTTP de test) : valide le code de l'adaptateur générique
+// (appel d'initiation, contre-vérification serveur à serveur, signature HMAC / jeton d'URL, refus du simulateur). NE VALIDE PAS les vrais M-Pesa / Orange / Airtel.
+const {execSync,spawn}=require('child_process');const crypto=require('crypto');const http=require('http');const fs=require('fs');const path=require('path');
+const ROOT=path.resolve(__dirname,'../..');
+const sh=(c,i)=>execSync(c,{input:i,encoding:'utf8'}).trim();
+const DB=process.env.TEST_DB||'gegiss_t';const psql=q=>sh('psql -d '+DB+' -At',q+';');
+const hash=pw=>sh(`php -r 'echo password_hash($argv[1],PASSWORD_BCRYPT);' '${pw}'`);
+let n=0,fail=0;const out=[];const ok=(c,m,x)=>{n++;if(!c){fail++;out.push('  ✗ '+m+(x?' → '+JSON.stringify(x).slice(0,240):''))}else out.push('  ✓ '+m)};const T_=t=>out.push('\n'+t);
+const base=fs.readFileSync(process.env.TEST_DB==='gegiss_rls_test'?'/tmp/rls.env':path.join(ROOT,'tests/env.test'),'utf8').split('\n').filter(l=>!/^(MOMO_|APP_ENV)/.test(l)).join('\n');
+const WH='whsecret-mpesa-0123456789abcdef';const MP=9111,PP=8094;
+fs.writeFileSync('/tmp/gegiss_live.env',base+`\nAPP_ENV=development\nMOMO_MODE=live\nMOMO_PUBLIC_BASE=http://127.0.0.1:${PP}\nMOMO_ALLOW_HTTP=1\nMOMO_MPESA_ENABLED=1\nMOMO_MPESA_INIT_URL=http://127.0.0.1:${MP}/pay\nMOMO_MPESA_STATUS_URL=http://127.0.0.1:${MP}/status/{ref}\nMOMO_MPESA_API_KEY=apikey-xyz\nMOMO_MPESA_WEBHOOK_SECRET=${WH}\nMOMO_MPESA_OK_VALUES=SUCCESS\nMOMO_MPESA_FAIL_VALUES=FAILED\nMOMO_MPESA_WH_STATUS_FIELD=status\nMOMO_SANDBOX_SECRET=sbxsecret0123456789abcdef0123456789abcdef\nMOMO_ORANGE_ENABLED=0\n`);
+// faux opérateur
+let seq=0;const state={calls:[],status:{status:'PENDING'},down:false};
+const mock=http.createServer((rq,rs)=>{let b='';rq.on('data',d=>b+=d);rq.on('end',()=>{if(rq.url==='/pay'){state.calls.push({auth:rq.headers.authorization,body:JSON.parse(b)});rs.setHeader('content-type','application/json');rs.end(JSON.stringify({reference:'OPREF-'+(++seq),status:'PENDING'}))}
+ else if(rq.url.startsWith('/status/')){if(state.down){rs.statusCode=500;return rs.end('{}')}rs.setHeader('content-type','application/json');rs.end(JSON.stringify(state.status))}else{rs.statusCode=404;rs.end()}})});
+const API='testtoken1234567890testtoken1234567890',PW='Admin#Test2026x',PIN='482913';
+const B=`http://127.0.0.1:${PP}/api/`;const H=x=>({'Authorization':'Bearer '+API,'Content-Type':'application/json',...x});
+const api=async(ep,q,body,hd)=>{const r=await fetch(B+ep+'?'+q,{method:body?'POST':'GET',headers:H(hd),body:body?JSON.stringify(body):undefined});let j={};try{j=await r.json()}catch(e){}return{s:r.status,j}};
+const bal=(c,cur)=>+psql(`SELECT COALESCE((SELECT balance FROM finance_accounts WHERE church_id=${c} AND currency='${cur}'),0)`);
+let k=0;const idem=()=>'live-'+process.pid+'-'+Date.now()+'-'+(++k);
+(async()=>{
+psql(`DELETE FROM momo_events WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='t72A'); DELETE FROM momo_payments WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='t72A'); DELETE FROM momo_wallets WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='t72A'); DELETE FROM momo_categories WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='t72A'); DELETE FROM finance_accounts WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='t72A'); DELETE FROM member_notifications WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='t72A'); DELETE FROM church_notifications WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='t72A'); DELETE FROM member_access WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='t72A'); DELETE FROM members WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='t72A')`);
+psql(`INSERT INTO federations (union_id,nom,code,legacy_id) SELECT id,'T72 fed','T72F','t72fed' FROM unions ORDER BY id LIMIT 1 ON CONFLICT DO NOTHING;
+ INSERT INTO districts (federation_id,nom,legacy_id) SELECT id,'T72 district','t72dist' FROM federations ORDER BY id LIMIT 1 ON CONFLICT DO NOTHING;
+ INSERT INTO churches (district_id,nom,legacy_id) SELECT id,'Eglise T72 A','t72A' FROM districts WHERE legacy_id='t72dist' ON CONFLICT DO NOTHING;`);
+const A=+psql(`SELECT id FROM churches WHERE legacy_id='t72A'`);const PINH=hash(PIN);
+const members={};for(let i=1;i<=8;i++){psql(`INSERT INTO members (church_id,full_name,status,phone,legacy_id) VALUES (${A},'Live ${i}','Membre','099000020${i}','t72m${i}')`);const id=+psql(`SELECT id FROM members WHERE legacy_id='t72m${i}' AND church_id=${A}`);psql(`INSERT INTO member_access (member_id,church_id,pin_hash,qr_active) VALUES (${id},${A},'${PINH}',false)`);members[i]='099000020'+i}
+await new Promise(r=>mock.listen(MP,'127.0.0.1',r));
+const srv=spawn('php',['-S','127.0.0.1:'+PP,'-t',path.join(ROOT,'public_html')],{env:{...process.env,GEGISS_ENV_FILE:'/tmp/gegiss_live.env',PHP_CLI_SERVER_WORKERS:'4'},stdio:'ignore'});
+await new Promise(r=>setTimeout(r,1200));
+const login=async i=>{const r=await fetch(B+'espace_membre.php?a=login',{method:'POST',headers:H(),body:JSON.stringify({church_id:A,tel:members[i],code:PIN})});return {'X-Member-Token':(await r.json()).token}};
+const hook=async(op,payload,{secret=WH,sig=true,q=''}={})=>{const raw=JSON.stringify(payload);const h={'Content-Type':'application/json'};if(sig)h['X-Signature']=crypto.createHmac('sha256',secret).update(raw).digest('hex');const r=await fetch(B+'momo_webhook.php?op='+op+q,{method:'POST',headers:h,body:raw});let j={};try{j=await r.json()}catch(e){}return{s:r.status,j}};
+const ev=(p,status='SUCCESS',x={})=>({event_id:'live-'+process.pid+'-'+(++k),reference:p.reference,provider_ref:'OPREF',status,amount:p.amount,currency:p.currency,...x});
+T_('A — Mode LIVE : le simulateur est inactif');
+const m1=await login(1);
+let r=await api('paiements.php','a=config',null,m1);ok(r.j.mode==='live'&&r.j.sandbox===false&&Object.keys(r.j.operators).join()==='MPESA','opérateurs proposés : seulement ceux activés (M-Pesa)',r.j);
+r=await api('paiements.php','a=initiate',{operator:'ORANGE',phone:'0851234567',currency:'CDF',dime:1000,idempotency_key:idem()},m1);ok(r.s===422,'opérateur non activé refusé');
+T_('B — Appel d\'initiation vers l\'opérateur');
+r=await api('paiements.php','a=initiate',{operator:'MPESA',phone:'0812345678',currency:'CDF',dime:5000,offrande:1000,idempotency_key:idem()},m1);const P=r.j.payment;
+ok(r.s===200&&P.status==='PENDING','demande acceptée par l\'opérateur : PENDING',r);
+const c=state.calls[0];ok(c&&c.auth==='Bearer apikey-xyz'&&c.body.phone==='243812345678'&&c.body.amount==='6000.00'&&c.body.reference===P.reference&&/momo_webhook\.php\?op=MPESA&k=[0-9a-f]{32}/.test(c.body.callback_url),'l\'opérateur reçoit : clé API, numéro international, montant, référence, URL de rappel avec jeton',c);
+ok(psql(`SELECT provider_ref FROM momo_payments WHERE id=${P.id}`)==='OPREF-1','référence opérateur conservée');
+r=await api('paiements.php','a=sandbox_complete',{id:P.id},m1);ok(r.s===403,'le bouton simulateur est REFUSÉ en mode live');
+T_('C — Webhook : authenticité puis contre-vérification serveur à serveur');
+const b0=bal(A,'CDF');
+r=await hook('MPESA',ev(P),{secret:'faux'});ok(r.s===401&&bal(A,'CDF')===b0,'signature fausse → 401');
+r=await hook('MPESA',ev(P),{sig:false});ok(r.s===401,'ni signature ni jeton → 401');
+const sbx=JSON.stringify(ev(P,'PAID'));const ts=Math.floor(Date.now()/1000);
+let rr=await fetch(B+'momo_webhook.php?op=MPESA',{method:'POST',headers:{'Content-Type':'application/json','X-Momo-Timestamp':String(ts),'X-Momo-Signature':'sha256='+crypto.createHmac('sha256','sbxsecret0123456789abcdef0123456789abcdef').update(ts+'.'+sbx).digest('hex')},body:sbx});ok(rr.status===401&&bal(A,'CDF')===b0,'signature du SIMULATEUR rejetée en mode live');
+state.status={status:'PENDING'};r=await hook('MPESA',ev(P));ok(r.s===200&&r.j.outcome==='NOT_CONFIRMED'&&bal(A,'CDF')===b0,'webhook « succès » mais l\'opérateur répond « en attente » → aucun crédit (faux webhook signé neutralisé)');
+state.status={status:'SUCCESS',amount:'1.00',currency:'CDF'};r=await hook('MPESA',ev(P));ok(r.j.outcome==='MISMATCH'&&bal(A,'CDF')===b0&&psql(`SELECT status FROM momo_payments WHERE id=${P.id}`)==='REVIEW','l\'opérateur confirme un autre montant → aucun crédit, « à vérifier »');
+state.down=true;r=await hook('MPESA',ev(P));ok(r.s===503&&bal(A,'CDF')===b0,'opérateur injoignable pour la contre-vérification → 503 (il réessaiera), aucun crédit');state.down=false;
+state.status={status:'SUCCESS',amount:'6000.00',currency:'CDF'};
+r=await hook('MPESA',ev(P));ok(r.s===200&&r.j.outcome==='PAID'&&bal(A,'CDF')===b0+6000,'webhook authentique + confirmation serveur à serveur → PAID, crédit +6000');
+r=await hook('MPESA',ev(P));ok(bal(A,'CDF')===b0+6000,'rejeu : aucun second crédit');
+T_('D — Jeton d\'URL (opérateur sans signature)');
+const m2=await login(2);r=await api('paiements.php','a=initiate',{operator:'MPESA',phone:'0822222222',currency:'USD',dime:7,idempotency_key:idem()},m2);const Q=r.j.payment;
+state.status={status:'SUCCESS',amount:'7.00',currency:'USD'};
+const tok=state.calls[state.calls.length-1].body.callback_url.match(/k=([0-9a-f]{32})/)[1];
+r=await hook('MPESA',ev(Q),{sig:false,q:'&k='+'0'.repeat(32)});ok(r.s===401,'jeton d\'URL erroné → 401');
+const bU=bal(A,'USD');r=await hook('MPESA',ev(Q),{sig:false,q:'&k='+tok});ok(r.s===200&&r.j.outcome==='PAID'&&bal(A,'USD')===bU+7,'jeton d\'URL correct + contre-vérification → PAID');
+T_('E — Opérateur indisponible / refus');
+const m3=await login(3);
+r=await api('paiements.php','a=initiate',{operator:'MPESA',phone:'0833333333',currency:'CDF',dime:500,idempotency_key:idem()},m3);ok(r.s===200&&r.j.payment.status==='PENDING','autre demande normale',r);
+T_('F — Simulateur interdit en production');
+const guard=sh(`GEGISS_ENV_FILE=/tmp/gegiss_prod_guard.env php -r 'require "${ROOT}/config/bootstrap.php"; require "${ROOT}/config/momo.php"; echo momo_mode();'`.replace('GEGISS_ENV_FILE=/tmp/gegiss_prod_guard.env',(fs.writeFileSync('/tmp/gegiss_prod_guard.env',base+'\nAPP_ENV=production\nMOMO_MODE=sandbox\n'),'GEGISS_ENV_FILE=/tmp/gegiss_prod_guard.env')));
+ok(guard==='off','APP_ENV=production + MOMO_MODE=sandbox → module désactivé (« '+guard+' »)');
+srv.kill();mock.close();
+console.log(out.join('\n'));console.log(`\n${n-fail}/${n} contrôles réussis`+(fail?` — ${fail} ÉCHEC(S)`:''));process.exit(fail?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.error('ERREUR',e);process.exit(2)});

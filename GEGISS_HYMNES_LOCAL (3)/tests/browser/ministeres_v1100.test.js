@@ -1,0 +1,110 @@
+// V1.100 — Ministères & Départements : départements, activités, Ministère Personnel, sorties de départements (par église) + listes du système (communes à toutes les églises).
+const {execSync}=require('child_process');const {chromium}=require('playwright');
+process.env.GEGISS_ENV_FILE=require('path').resolve(__dirname,'../env.test');
+const sh=(c,i)=>execSync(c,{input:i,encoding:'utf8'}).trim();const psql=q=>sh('psql -d '+(process.env.TEST_DB||'gegiss_t')+' -At',q+';');
+const hash=pw=>sh(`php -r 'echo password_hash($argv[1],PASSWORD_BCRYPT);' '${pw}'`);
+const BASE='http://127.0.0.1:'+(process.env.PORT||8099)+'/',API='testtoken1234567890testtoken1234567890',PW='Admin#Test2026x';
+let n=0,fail=0;const ok=(c,m)=>{n++;if(!c)fail++;console.log((c?'  ✓ ':'  ✗ ')+m)};
+const clean=()=>psql(`DELETE FROM app_global_records WHERE coll IN ('entites','entSup','deptSup','deptCustom') AND (rid LIKE '%t1100%' OR data::text LIKE '%T1100%' OR data::text LIKE '%UI T1100%'); DELETE FROM app_records WHERE church_id IN (SELECT id FROM churches WHERE legacy_id LIKE 'egl:a1100%'); DELETE FROM data_trash WHERE church_id IN (SELECT id FROM churches WHERE legacy_id LIKE 'egl:a1100%');
+ DELETE FROM user_sessions WHERE user_id IN (SELECT id FROM users WHERE login LIKE 'a1100_%'); DELETE FROM user_module_rights WHERE user_id IN (SELECT id FROM users WHERE login LIKE 'a1100_%'); UPDATE users SET created_by=NULL WHERE login LIKE 'a1100_%'; DELETE FROM users WHERE login LIKE 'a1100_%'`);
+clean();
+psql(`INSERT INTO federations (union_id,nom,code,legacy_id) SELECT id,'A1100 fed','A1100F','a1100fed' FROM unions ORDER BY id LIMIT 1 ON CONFLICT DO NOTHING;
+ INSERT INTO districts (federation_id,nom,legacy_id) SELECT id,'A1100 district','a1100dist' FROM federations WHERE legacy_id='a1100fed' ON CONFLICT DO NOTHING;
+ INSERT INTO churches (district_id,nom,legacy_id) SELECT id,'Eglise A1100 Alpha','egl:a1100a' FROM districts WHERE legacy_id='a1100dist' ON CONFLICT DO NOTHING;
+ INSERT INTO churches (district_id,nom,legacy_id) SELECT id,'Eglise A1100 Beta','egl:a1100b' FROM districts WHERE legacy_id='a1100dist' ON CONFLICT DO NOTHING`);
+const A=+psql(`SELECT id FROM churches WHERE legacy_id='egl:a1100a'`),B=+psql(`SELECT id FROM churches WHERE legacy_id='egl:a1100b'`);
+const mku=(login,role,ch,sup,mods)=>{psql(`INSERT INTO users (login,password_hash,full_name,role_id,church_id,is_super,must_change_pw) VALUES ('${login}','${hash(PW)}','${login}',(SELECT id FROM roles WHERE code='${role}'),${ch},${sup},false)`);
+ for(const m of mods)psql(`INSERT INTO user_module_rights (user_id,module,can_view,can_add,can_edit,can_delete) SELECT id,'${m}',true,true,true,true FROM users WHERE login='${login}'`)};
+const MODS=['depts','acts','minperso'];
+mku('a1100_adm','admin',A,false,MODS);mku('a1100_pas','secretaire',A,false,[...MODS,'passation']);mku('a1100_t1','departement',A,false,[]);mku('a1100_t2','directeur_club',A,false,['clubsja']);mku('a1100_t3','tresorier',A,false,[]);mku('a1100_tb','departement',B,false,[]);psql("UPDATE users SET department='Eclaireurs' WHERE login='a1100_t2'");mku('a1100_sup','admin',A,true,MODS);mku('a1100_beta','admin',B,false,MODS);mku('a1100_sec','secretaire',A,false,MODS);mku('a1100_norights','secretaire',A,false,[]);
+execSync('rm -rf /tmp/gegiss_rl');
+const until=async(f,ms=20000)=>{const t=Date.now();while(Date.now()-t<ms){try{if(await f())return true}catch(e){}await new Promise(r=>setTimeout(r,300))}return false};
+const api=async(login,act,body,method='POST',file='donnees')=>{const l=await (await fetch(BASE+'api/auth.php?a=login',{method:'POST',headers:{'Authorization':'Bearer '+API,'Content-Type':'application/json'},body:JSON.stringify({login,password:PW})})).json();
+  const r=await fetch(BASE+'api/'+file+'.php?a='+act,method==='GET'?{headers:{'Authorization':'Bearer '+API,'X-User-Token':l.token}}:{method,headers:{'Authorization':'Bearer '+API,'X-User-Token':l.token,'Content-Type':'application/json'},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}return {s:r.status,j}};
+const cnt=(c,coll)=>+psql(`SELECT count(*) FROM app_records WHERE church_id=${c} AND coll='${coll}'`);
+const gcnt=(coll,like)=>+psql(`SELECT count(*) FROM app_global_records WHERE coll='${coll}' AND deleted_at IS NULL AND data::text LIKE '%${like}%'`);
+const ids=(r,c)=>(r.j.enregistrements||[]).filter(e=>e.coll===c).map(e=>e.id).sort().join(',');
+(async()=>{
+// ---------- serveur : par église ----------
+let r=await api('a1100_adm','save',{coll:'depts',church_id:A,record:{id:'d1',nom:'Dept T1100',egl:'A'}});ok(r.s===201,'serveur : département enregistré (201)');
+r=await api('a1100_norights','save',{coll:'depts',church_id:A,record:{id:'d2',nom:'X'}});ok(r.s===403&&cnt(A,'depts')===1,'serveur : compte sans droit « depts » refusé (403)');
+r=await api('a1100_adm','save',{coll:'acts',church_id:A,record:{id:'a1',nom:'Act T1100'}});ok(r.s===201,'serveur : activité enregistrée');
+r=await api('a1100_adm','save',{coll:'minperso',church_id:A,record:{id:'m1',titre:'Prog T1100'}});ok(r.s===201,'serveur : programme Ministère Personnel enregistré');
+r=await api('a1100_adm','save',{coll:'depEv',church_id:A,record:{id:'e1',dep:'ja',titre:'Sortie T1100'}});ok(r.s===201,'serveur : sortie de département enregistrée');
+r=await api('a1100_beta','list_all&colls=x',null,'GET');ok(r.s===200&&!['depts','acts','minperso','depEv'].some(c=>ids(r,c)),'serveur : l\'église Beta ne voit rien d\'Alpha');
+// ---------- serveur : listes du système ----------
+r=await api('a1100_adm','save',{coll:'entites',record:{id:'en_t1100',type:'fed',nom:'Fed T1100',parent:'UCO'}});ok(r.s===403&&gcnt('entites','Fed T1100')===0,'serveur : l\'administrateur simple ne peut PAS ajouter une fédération (réservé superadmin)');
+r=await api('a1100_sup','save',{coll:'entites',record:{id:'en_t1100',type:'fed',nom:'Fed T1100',parent:'UCO'}});ok(r.s===201,'serveur : le superadmin ajoute une fédération rattachée à une union (201)');
+r=await api('a1100_sup','save',{coll:'entites',record:{id:'en_t1100m',type:'mission',nom:'Mission T1100',parent:'UCO'}});ok(r.s===201,'serveur : le superadmin ajoute une mission');
+r=await api('a1100_sup','save',{coll:'entites',record:{id:'en_t1100d',type:'division',nom:'Division T1100',parent:'Conférence Générale'}});ok(r.s===201,'serveur : le superadmin ajoute une division');
+r=await api('a1100_adm','delete',{coll:'entites',id:'en_t1100m'});ok(r.s===403&&gcnt('entites','Mission T1100')===1,'serveur : l\'administrateur simple ne peut pas retirer une mission');
+r=await api('a1100_sec','save',{coll:'entites',record:{id:'en_t1100x',type:'fed',nom:'Pirate T1100'}});ok(r.s===403&&gcnt('entites','Pirate')===0,'serveur : un secrétaire ne peut pas modifier les fédérations (403)');
+r=await api('a1100_adm','save',{coll:'deptCustom',record:{id:'c_t1100',key:'c_t1100',nom:'Dept sys T1100'}});ok(r.s===403,'serveur : l\'administrateur simple ne crée pas de département du système (réservé superadmin)');
+r=await api('a1100_sup','save',{coll:'deptCustom',record:{id:'c_t1100',key:'c_t1100',nom:'Dept sys T1100'}});ok(r.s===201,'serveur : le superadmin crée un département du système');
+r=await api('a1100_beta','list_all&colls=x',null,'GET');ok(ids(r,'entites').includes('en_t1100')&&ids(r,'deptCustom').includes('c_t1100'),'serveur : une autre église reçoit les listes du système');
+r=await api('a1100_norights','list_all&colls=x',null,'GET');ok(ids(r,'entites').includes('en_t1100'),'serveur : tout compte connecté lit les listes du système');
+const t0=new Date(Date.now()-1000).toISOString();
+r=await api('a1100_sup','delete',{coll:'entites',id:'en_t1100'});ok(r.s===200&&gcnt('entites','Fed T1100')===0,'serveur : retrait de la fédération (ligne conservée, marquée retirée)');
+r=await api('a1100_beta','list_all&colls=x&since='+encodeURIComponent(t0),null,'GET');ok((r.j.supprimes||[]).some(x=>x.coll==='entites'&&x.id==='en_t1100')&&!ids(r,'entites').includes('en_t1100'),'serveur : le retrait est signalé aux autres appareils');
+r=await api('a1100_sup','save',{coll:'entites',record:{id:'en_t1100',type:'fed',nom:'Fed T1100',parent:'UCO'}});ok(r.s===200&&gcnt('entites','Fed T1100')===1,'serveur : rajouter la même fédération la fait revenir (sans doublon)');
+// ---------- serveur : passation de service (comptes) ----------
+const pas=(who,body)=>api(who,'passation',body,'POST','users');
+const dbU=l=>psql(`SELECT r.code||'|'||coalesce(u.department,'-') FROM users u JOIN roles r ON r.id=u.role_id WHERE u.login='${l}'`);
+const rg=(l,m)=>psql(`SELECT can_view::int::text||can_add::int::text||can_edit::int::text||can_delete::int::text FROM user_module_rights WHERE module='${m}' AND user_id=(SELECT id FROM users WHERE login='${l}')`);
+r=await pas('a1100_pas',{dep:'ja',entite:'Eclaireurs',entrants:[{login:'a1100_t1',role:'directeur_club',fn:'dir'}],sortants:['a1100_t2']});
+ok(r.s===200&&dbU('a1100_t1')==='directeur_club|Eclaireurs'&&rg('a1100_t1','clubsja')==='1111'&&rg('a1100_t1','mondept')==='1000','passation J.A. : le compte serveur reçoit le rôle, le service et les droits du poste');
+ok(dbU('a1100_t2')==='directeur_club|-','passation : le sortant perd le service (le rôle reste, comme à l\'écran)');
+r=await pas('a1100_pas',{dep:'ja',entite:'Eclaireurs',entrants:[{login:'a1100_t1',role:'secretaire_club',fn:'sec'}]});ok(r.s===200&&rg('a1100_t1','clubsja')==='1110','passation J.A. : secrétaire de club = voir, ajouter, modifier (pas supprimer)');
+r=await pas('a1100_pas',{dep:'ja',entite:'X',entrants:[{login:'a1100_t1',role:'admin',fn:'dir'}]});ok(r.s===422&&dbU('a1100_t1').startsWith('secretaire_club'),'passation : un rôle hors poste (admin) est refusé');
+r=await pas('a1100_pas',{dep:'ja',entite:'X',entrants:[{login:'a1100_t1',role:'president_chorale',fn:'pres'}]});ok(r.s===422,'passation : un rôle d\'un autre département est refusé');
+r=await pas('a1100_sec',{dep:'ja',entite:'X',entrants:[{login:'a1100_t1',role:'directeur_club',fn:'dir'}]});ok(r.s===403,'passation : compte sans droit « passation / ajouter » refusé');
+r=await pas('a1100_pas',{dep:'ja',entite:'X',entrants:[{login:'a1100_tb',role:'directeur_club',fn:'dir'}]});ok(r.s===404&&dbU('a1100_tb').startsWith('departement'),'passation : un compte d\'une autre église est introuvable (404)');
+r=await pas('a1100_pas',{dep:'ja',entite:'X',entrants:[{login:'a1100_pas',role:'directeur_club',fn:'dir'}]});ok(r.s===403,'passation : on ne peut pas se l\'appliquer à soi-même');
+r=await pas('a1100_pas',{dep:'ja',entite:'X',entrants:[{login:'a1100_t3',role:'directeur_club',fn:'dir'}]});ok(r.s===403&&dbU('a1100_t3').startsWith('tresorier'),'passation : un compte à responsabilité élevée (trésorier) ne peut pas être modifié par la passation');
+r=await pas('a1100_pas',{dep:'musique',entite:'Chorale T',entrants:[{login:'a1100_t1',role:'tresorier_chorale',fn:'tres'}]});ok(r.s===200&&rg('a1100_t1','chorale')==='1111'&&rg('a1100_t1','mondeptfin')==='1111','passation Musique : trésorier de chorale = droits chorale + finances du département');
+// ---------- navigateur ----------
+const br=await chromium.launch();
+const mk=async(login)=>{const c=await br.newContext();const p=await c.newPage();p.on('dialog',d=>d.accept());const errs=[];p.on('pageerror',e=>errs.push(e.message));p.errs=errs;
+ await c.addInitScript(([a])=>{try{if(!localStorage.getItem('egl_api')){localStorage.setItem('egl_api',JSON.stringify({base:location.origin+'/api/',token:a}));localStorage.setItem('egl_srvmode','1')}}catch(e){}},[API]);
+ await p.goto(BASE);await p.waitForTimeout(900);await p.evaluate(()=>loginUI());await p.fill('#lg',login);await p.fill('#pw',PW);await p.evaluate(()=>login());await p.waitForTimeout(3000);return p};
+const p1=await mk('a1100_sup');await p1.evaluate(()=>{me.sup=true});
+await p1.evaluate(()=>{const E='Eglise A1100 Alpha';db.depts=db.depts||[];db.acts=db.acts||[];db.minperso=db.minperso||[];db.depEv=db.depEv||[];db.entites=db.entites||[];db.entSup=db.entSup||[];
+ db.depts.push({id:'bd1',nom:'Jeunesse T1100 b',egl:E,resp:'Paul'});db.depts.push({id:'bd2',nom:'Famille T1100 b',egl:E});
+ db.acts.push({id:'ba1',egl:E,nom:'Marche T1100 b',dept:'Jeunesse T1100 b',etat:'Prévue'});
+ db.minperso.push({id:'bm1',egl:E,type:'Culte',titre:'Prog T1100 b',date:'2026-11-24'});
+ db.depEv.push({id:'be1',egl:E,dep:'ja',titre:'Sortie T1100 b',date:'2026-12-01',etat:'Prévue'});
+ db.entites.push({id:'en_t1100b',type:'fed',nom:'Fed T1100 b'});db.entSup.push('Ancienne T1100');save()});
+ok(await until(()=>['depts','acts','minperso','depEv'].every(c=>cnt(A,c)>=2||(c!=='depts'&&cnt(A,c)>=2))&&+psql(`SELECT count(*) FROM app_records WHERE church_id=${A} AND coll='depts' AND rid IN ('bd1','bd2')`)===2&&gcnt('entites','Fed T1100 b')===1&&gcnt('entSup','Ancienne T1100')===1),'navigateur : départements, activités, programmes, sorties et listes du système enregistrés sur le serveur');
+await p1.evaluate(()=>{db.depts.find(x=>x.id==='bd1').resp='Paul Modifié';save()});
+ok(await until(()=>psql(`SELECT data->>'resp' FROM app_records WHERE church_id=${A} AND coll='depts' AND rid='bd1'`)==='Paul Modifié')&&+psql(`SELECT count(*) FROM app_records WHERE church_id=${A} AND coll='depts' AND rid='bd1'`)===1,'modification enregistrée, sans doublon');
+const p2=await mk('a1100_sup');await p2.evaluate(()=>{me.sup=true});
+let got=false;for(let i=0;i<40&&!got;i++){got=await p2.evaluate(()=>(db.depts||[]).filter(x=>/T1100 b/.test(x.nom)).length===2&&(db.depts||[]).filter(x=>x.nom==='Finance'&&/alpha/i.test(x.egl||'')).length<=1&&(db.depts.find(x=>x.id==='bd1')||{}).resp==='Paul Modifié'&&(db.acts||[]).some(x=>x.id==='ba1')&&(db.minperso||[]).some(x=>x.id==='bm1')&&(db.depEv||[]).some(x=>x.id==='be1')&&(db.entites||[]).some(x=>x.id==='en_t1100b')&&(db.entSup||[]).includes('Ancienne T1100'));if(!got)await p2.waitForTimeout(1000)}
+ok(got,'autre appareil vierge : tout est retrouvé (départements, activités, programmes, sorties, fédérations, listes retirées)');
+await p1.evaluate(()=>{db.depts=db.depts.filter(x=>x.id!=='bd2');db.entSup=db.entSup.filter(x=>x!=='Ancienne T1100');db.entites=db.entites.filter(x=>x.id!=='en_t1100b');save()});
+const rd=r=>+psql(`SELECT count(*) FROM app_records WHERE church_id=${A} AND coll='depts' AND rid='${r}'`);const dl=await until(()=>rd('bd2')===0&&rd('bd1')===1&&gcnt('entSup','Ancienne T1100')===0&&gcnt('entites','Fed T1100 b')===0,60000);if(!dl)console.log('   détail : '+psql(`SELECT rid||'='||(data->>'nom') FROM app_records WHERE church_id=${A} AND coll='depts'`).replace(/\n/g,' | ')+' depts='+cnt(A,'depts')+' entSup='+gcnt('entSup','Ancienne T1100')+' entites='+gcnt('entites','Fed T1100 b'));ok(dl,'suppressions : propagées au serveur (copie en corbeille pour le département, retrait doux pour les listes du système)');
+ok(await until(()=>p2.evaluate(()=>!(db.depts||[]).some(x=>x.id==='bd2')&&!(db.entSup||[]).includes('Ancienne T1100')&&!(db.entites||[]).some(x=>x.id==='en_t1100b')),75000),'suppressions : appliquées sur l\'autre appareil');
+ok(await p2.evaluate(()=>(db.depts||[]).some(x=>x.id==='bd1')&&(db.acts||[]).some(x=>x.id==='ba1')),'les autres fiches de l\'autre appareil sont intactes');
+// hiérarchie dans Paramètres (superadmin)
+const addEnt=async(pg,t,par,nom)=>pg.evaluate(([t,par,nom])=>{go('params');const T=document.getElementById('v29et');if(!T)return 'noform';T.value=t;entTypeChg();const P=document.getElementById('v29ep');if(par!==null)P.value=par;document.getElementById('v29en').value=nom;const n0=(db.entites||[]).length;entAdd();const f=document.getElementById('v29en');if(f)f.value='';return (db.entites||[]).length-n0},[t,par,nom]);
+ok(await addEnt(p1,'division','__CG','Div UI T1100')===1&&await p1.evaluate(()=>db.entites.find(x=>x.nom==='Div UI T1100').parent)==='Conférence Générale','Paramètres (superadmin) : une Division se rattache à la Conférence Générale');
+ok(await p1.evaluate(()=>{go('params');document.getElementById('v29et').value='union';entTypeChg();return [...document.getElementById('v29ep').options].some(o=>o.value==='Div UI T1100')}),'Paramètres : une Union propose les Divisions comme rattachement');
+ok(await addEnt(p1,'union',null,'Union UI T1100')===0,'Paramètres : une Union sans Division est refusée');
+ok(await addEnt(p1,'union','Div UI T1100','Union UI T1100')===1,'Paramètres : une Union se rattache à une Division');
+ok(await p1.evaluate(()=>{go('params');document.getElementById('v29et').value='mission';entTypeChg();return [...document.getElementById('v29ep').options].some(o=>o.value==='Union UI T1100')}),'Paramètres : une Mission propose les Unions comme rattachement');
+ok(await addEnt(p1,'association',null,'Assoc UI T1100')===0,'Paramètres : une Association sans Union est refusée');
+ok(await addEnt(p1,'mission','Union UI T1100','Mission UI T1100')===1&&await addEnt(p1,'association','Union UI T1100','Assoc UI T1100')===1&&await addEnt(p1,'fed','Union UI T1100','Fed UI T1100')===1,'Paramètres : Mission, Association et Fédération se rattachent à une Union');
+ok(await p1.evaluate(()=>{const id=db.entites.find(x=>x.nom==='Union UI T1100').id;entDelId(id);return db.entites.some(x=>x.nom==='Union UI T1100')}),'Paramètres : une Union qui a des entités rattachées ne peut pas être retirée');
+await p1.keyboard.press('Shift');await p1.evaluate(()=>go('params'));await p1.waitForTimeout(1200);if(false)console.log('VP',await p1.evaluate(()=>{try{const h=V.params();return 'len'+h.length+' hasDivUI:'+/Div UI T1100/.test(h)}catch(e){return 'ERR '+e.message}}));if(false)console.log('VQ',await p1.evaluate(()=>({cur:typeof cur!=='undefined'?cur:null,dlg:document.querySelectorAll('[id=v29p1]').length,has:/Div UI T1100/.test(document.body.innerText),main:(document.getElementById('main')||{}).id||null,pageName:(window.location.hash||'')})));const pt=await p1.evaluate(()=>[...document.querySelectorAll('#v29p1 li')].map(l=>l.textContent.replace(/🗑 Retirer/,'').trim()).join(' | '));if(!/Mission UI T1100/.test(pt))console.log('PANEL\n'+pt.split(' | ').join('\n'));ok(/Conférence Générale/.test(pt)&&/Div UI T1100/.test(pt)&&/Union UI T1100/.test(pt)&&/Mission UI T1100/.test(pt),'Paramètres : la hiérarchie s\'affiche (Conférence → Division → Union → Mission)');
+ok(await until(()=>gcnt('entites','UI T1100')>=5,40000),'ces entités sont enregistrées sur le serveur');
+// église Beta : ne reçoit pas les départements d'Alpha mais reçoit les listes du système
+const p3=await mk('a1100_beta');await p3.waitForTimeout(8000);
+ok(await p3.evaluate(()=>!(db.depts||[]).some(x=>/T1100/.test(x.nom||''))&&!(db.acts||[]).some(x=>x.id==='ba1')),'église Beta : aucun département ni activité d\'Alpha');
+ok(await p3.evaluate(()=>(db.entites||[]).some(x=>x.id==='en_t1100')),'église Beta : reçoit les fédérations du système');
+ok(await p3.evaluate(()=>{go('params');return !document.getElementById('v29et')&&!/Retirer/.test(document.getElementById('v29p1').innerHTML)}),'administrateur simple : voit la hiérarchie mais sans formulaire d\'ajout ni bouton retirer');
+ok(await p3.evaluate(()=>{const n0=(db.entites||[]).length;entAdd();entDelId('en_t1100b');return (db.entites||[]).length===n0}),'administrateur simple : entAdd / entDelId sont sans effet');
+// un compte non autorisé ne pousse pas (pas d'alerte de refus)
+const p4=await mk('a1100_sec');await p4.waitForTimeout(8000);
+const pushed=await p4.evaluate(()=>{db.entSup=db.entSup||[];db.entSup.push('Pirate T1100');return true});await p4.waitForTimeout(12000);
+ok(gcnt('entSup','Pirate')===0,'un compte non autorisé ne peut pas modifier les listes du système (rien envoyé)');
+ok(![p1,p2,p3,p4].some(p=>p.errs.some(e=>/recursion|call stack|is not defined/i.test(e))),'aucune erreur JS');
+clean();console.log('\n'+(n-fail)+'/'+n+' contrôles réussis');await br.close();process.exit(fail?1:0)})().catch(e=>{console.error('ERREUR',e.stack||e.message);process.exit(2)});

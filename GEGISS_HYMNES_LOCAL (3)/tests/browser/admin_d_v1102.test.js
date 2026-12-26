@@ -1,0 +1,62 @@
+// V1.102 (D) — Paramètres de l'église et Corbeille enregistrés sur le serveur ; synchronisation entre deux appareils.
+const {execSync}=require('child_process');const {chromium}=require('playwright');
+process.env.GEGISS_ENV_FILE=require('path').resolve(__dirname,'../env.test');
+const sh=(c,i)=>execSync(c,{input:i,encoding:'utf8'}).trim();const psql=q=>sh('psql -d '+(process.env.TEST_DB||'gegiss_t')+' -At',q+';');
+const hash=pw=>sh(`php -r 'echo password_hash($argv[1],PASSWORD_BCRYPT);' '${pw}'`);
+const BASE='http://127.0.0.1:'+(process.env.PORT||8099)+'/',API='testtoken1234567890testtoken1234567890',PW='Admin#Test2026x';
+let n=0,fail=0;const ok=(c,m)=>{n++;if(!c)fail++;console.log((c?'  ✓ ':'  ✗ ')+m)};
+psql(`DELETE FROM user_sessions WHERE user_id IN (SELECT id FROM users WHERE login LIKE 'a1102d_%'); DELETE FROM user_module_rights WHERE user_id IN (SELECT id FROM users WHERE login LIKE 'a1102d_%');
+ UPDATE users SET created_by=NULL WHERE login LIKE 'a1102d_%'; DELETE FROM users WHERE login LIKE 'a1102d_%'; DELETE FROM login_attempts WHERE login LIKE 'a1102d_%';
+ DELETE FROM app_records WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='egl:a1102dalpha'); DELETE FROM data_trash WHERE church_id IN (SELECT id FROM churches WHERE legacy_id='egl:a1102dalpha')`);
+psql(`INSERT INTO federations (union_id,nom,code,legacy_id) SELECT id,'A1102 fed','A1102F','a1102fed' FROM unions ORDER BY id LIMIT 1 ON CONFLICT DO NOTHING;
+ INSERT INTO districts (federation_id,nom,legacy_id) SELECT id,'A1102 district','a1102dist' FROM federations WHERE legacy_id='a1102fed' ON CONFLICT DO NOTHING;
+ INSERT INTO churches (district_id,nom,legacy_id) SELECT id,'Eglise A1102D Alpha','egl:a1102dalpha' FROM districts WHERE legacy_id='a1102dist' ON CONFLICT DO NOTHING`);
+const A=+psql(`SELECT id FROM churches WHERE legacy_id='egl:a1102dalpha'`);
+const mku=(login,role)=>psql(`INSERT INTO users (login,password_hash,full_name,role_id,church_id,is_super,must_change_pw) VALUES ('${login}','${hash(PW)}','${login}',(SELECT id FROM roles WHERE code='${role}'),${A},false,false)`);
+mku('a1102d_adm','admin');mku('a1102d_adm2','admin');mku('a1102d_sec','secretaire');
+execSync('rm -rf /tmp/gegiss_rl');
+const until=async(f,ms=20000)=>{const t=Date.now();while(Date.now()-t<ms){try{if(await f())return true}catch(e){}await new Promise(r=>setTimeout(r,300))}return false};
+const api=async(login,act,body,method='POST')=>{const l=await (await fetch(BASE+'api/auth.php?a=login',{method:'POST',headers:{'Authorization':'Bearer '+API,'Content-Type':'application/json'},body:JSON.stringify({login,password:PW})})).json();
+  const r=await fetch(BASE+'api/donnees.php?a='+act,method==='GET'?{headers:{'Authorization':'Bearer '+API,'X-User-Token':l.token}}:{method,headers:{'Authorization':'Bearer '+API,'X-User-Token':l.token,'Content-Type':'application/json'},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}return{s:r.status,j}};
+const cnt=c=>+psql(`SELECT count(*) FROM app_records WHERE church_id=${A} AND coll='${c}'`);
+(async()=>{
+// ---- serveur
+let r=await api('a1102d_sec','save',{coll:'setEglise',church_id:A,record:{id:'main',data:{set:{msg:'Pirate'}}}});ok(r.s===403&&cnt('setEglise')===0,'serveur : un secrétaire (sans droit « params ») ne modifie pas les paramètres de l\'église (403)');
+r=await api('a1102d_adm','save',{coll:'setEglise',church_id:A,record:{id:'main',data:{set:{msg:'Bonjour T1102D'},eg:{}}}});ok(r.s===201,'serveur : l\'administrateur enregistre les paramètres (201)');
+r=await api('a1102d_sec','list_all&colls=x',null,'GET');ok(r.s===200&&(r.j.enregistrements||[]).some(e=>e.coll==='setEglise'),'serveur : tous les comptes de l\'église LISENT les paramètres (logo, message, thème)');
+r=await api('a1102d_adm','save',{coll:'setEglise',church_id:A,record:{id:'main',data:{pad:'x'.repeat(1600000)}}});ok(r.s===413,'serveur : enregistrement démesuré refusé (413)');
+psql(`DELETE FROM app_records WHERE church_id=${A} AND coll='setEglise'`);
+// ---- appareils
+const br=await chromium.launch();
+const mk=async(login)=>{const c=await br.newContext();const p=await c.newPage();p.on('dialog',d=>d.accept());const errs=[];p.on('pageerror',e=>errs.push(e.message));p.errs=errs;
+ await c.addInitScript(([a])=>{try{if(!localStorage.getItem('egl_api')){localStorage.setItem('egl_api',JSON.stringify({base:location.origin+'/api/',token:a}));localStorage.setItem('egl_srvmode','1')}}catch(e){}},[API]);
+ await p.goto(BASE);await p.waitForTimeout(900);await p.evaluate(()=>loginUI());await p.fill('#lg',login);await p.fill('#pw',PW);await p.evaluate(()=>login());await p.waitForTimeout(3500);return p};
+const p1=await mk('a1102d_adm');
+await p1.evaluate(()=>{db.set=db.set||{};db.set.logo='data:image/png;base64,AAAA';db.set.msg='Bienvenue T1102D';db.set.turn={url:'turn:secret.example',user:'u',cred:'SECRET'};db.set.last='25/11/2026';db.eg=db.eg||{};db.eg.federation='Fed T1102D';save()});
+ok(await until(()=>cnt('setEglise')===1,25000),'appareil 1 : les paramètres partent au serveur');
+await until(()=>/Bienvenue T1102D/.test(psql(`SELECT data::text FROM app_records WHERE church_id=${A} AND coll='setEglise'`)),25000);
+const dj=psql(`SELECT data::text FROM app_records WHERE church_id=${A} AND coll='setEglise'`);
+ok(/Bienvenue T1102D/.test(dj)&&/Fed T1102D/.test(dj),'logo/message/fiche église enregistrés');
+ok(!/SECRET|secret.example|25\/11\/2026/.test(dj),'les identifiants TURN et la date de sauvegarde ne sont JAMAIS envoyés');
+await p1.evaluate(()=>{(db.trash=db.trash||[]).push({t:'25/11/2026 10:00',c:'biens',r:{id:'b_t1102',nom:'Bien T1102D'}});save()});
+ok(await until(()=>cnt('trash')===1,25000),'appareil 1 : la corbeille part au serveur');
+await p1.evaluate(()=>{db.trash.push({t:'25/11/2026',c:'membres',r:{id:'m_t1102',nom:'Membre T'}});save()});await p1.waitForTimeout(7000);
+ok(cnt('trash')===1,'les membres supprimés ne passent pas par cette corbeille (corbeille serveur dédiée)');
+const p2=await mk('a1102d_adm2');
+ok(await until(()=>p2.evaluate(()=>db.set&&db.set.msg==='Bienvenue T1102D'&&db.set.logo&&db.eg.federation==='Fed T1102D'),60000),'appareil 2 : reçoit logo, message et fiche église');
+ok(await p2.evaluate(()=>!(db.set.turn&&db.set.turn.cred)),'appareil 2 : aucun identifiant TURN reçu');
+ok(await until(()=>p2.evaluate(()=>(db.trash||[]).some(t=>t.c==='biens'&&t.r.id==='b_t1102')),60000),'appareil 2 : reçoit la corbeille');
+await p2.waitForTimeout(12000);const i=await p2.evaluate(()=>db.trash.findIndex(t=>t.c==='biens'&&t.r.id==='b_t1102'));
+await p2.evaluate(i=>{rst(i)},i);
+ok(await p2.evaluate(()=>db.biens.some(b=>b.id==='b_t1102')),'appareil 2 : restauration depuis un autre appareil → le bien revient');
+ok(await until(()=>cnt('trash')===0,70000),'appareil 2 : la corbeille du serveur est vidée après restauration');
+ok(await until(()=>cnt('biens')===1,70000),'le bien restauré est enregistré sur le serveur');
+ok(await until(()=>p1.evaluate(()=>!(db.trash||[]).some(t=>t.c==='biens'&&t.r.id==='b_t1102')),80000),'appareil 1 : l\'entrée disparaît de sa corbeille (restaurée ailleurs)');
+// secrétaire : reçoit les paramètres, ne peut pas les modifier
+const p3=await mk('a1102d_sec');
+ok(await until(()=>p3.evaluate(()=>db.set&&db.set.msg==='Bienvenue T1102D'),60000),'secrétaire : reçoit les paramètres de son église (logo, message)');
+await p3.evaluate(()=>{db.set.msg='Modif secrétaire';save()});await p3.waitForTimeout(8000);
+ok(/Bienvenue T1102D/.test(psql(`SELECT data::text FROM app_records WHERE church_id=${A} AND coll='setEglise'`)),'secrétaire : sa modification locale n\'écrase pas le serveur');
+ok(p1.errs.length+p2.errs.length+p3.errs.length===0,'aucune erreur JavaScript ('+[...p1.errs,...p2.errs,...p3.errs].join(' | ')+')');
+await br.close();console.log(`\n${n-fail}/${n} contrôles réussis`);process.exit(fail?1:0);
+})().catch(e=>{console.log(e.stack);process.exit(1)});

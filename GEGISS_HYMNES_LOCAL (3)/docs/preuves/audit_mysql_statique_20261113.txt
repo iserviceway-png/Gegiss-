@@ -1,0 +1,28 @@
+INFO  01_schema.mysql.sql:1402: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  01_schema.mysql.sql:1403: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  01_schema.mysql.sql:1673: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  01_schema.mysql.sql:175: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  01_schema.mysql.sql:1990: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  01_schema.mysql.sql:2263: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  01_schema.mysql.sql:879: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  06_courrier_circuit.down.mysql.sql:171: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  06_courrier_circuit.mysql.sql:133: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  06_courrier_circuit.mysql.sql:134: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  06_courrier_circuit.mysql.sql:135: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  06_courrier_circuit.mysql.sql:136: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  06_courrier_circuit.mysql.sql:148: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  06_courrier_circuit.mysql.sql:161: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  06_courrier_circuit.mysql.sql:179: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  06_courrier_circuit.mysql.sql:39: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  gegiss_full.mysql.sql:1402: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  gegiss_full.mysql.sql:1403: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  gegiss_full.mysql.sql:1673: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  gegiss_full.mysql.sql:175: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  gegiss_full.mysql.sql:1990: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  gegiss_full.mysql.sql:2263: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  gegiss_full.mysql.sql:879: CHECK (MySQL ≥ 8.0.16 requis, ignoré avant)
+INFO  parité : 179 tables PostgreSQL, 179 tables MySQL
+INFO  écart voulu courrier_missions.active_key : colonne générée MySQL qui remplace l'index unique PARTIEL de PostgreSQL (écart voulu)
+
+
+0 anomalie(s) ; 25 point(s) d'information
