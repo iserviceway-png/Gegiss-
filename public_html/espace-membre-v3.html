@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espace Membre — Église Adventiste du Septième Jour</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-alabaster: #F7F5F0;
+      --bg-card: #FFFFFF;
+      --border-classic: #E5E0D5;
+      --navy-deep: #0F2342;
+      --navy-mid: #19355E;
+      --gold-brushed: #B88B28;
+      --gold-bright: #D4AF37;
+      --gold-soft: rgba(184, 139, 40, 0.12);
+      --text-primary: #142033;
+      --text-secondary: #5A6577;
+      --emerald: #1B6B4A;
+      --emerald-bg: #E8F5EE;
+      --amber: #9A5B13;
+      --amber-bg: #FDF3E3;
+      --crimson: #8F2424;
+      --crimson-bg: #FBEAEA;
+      --shadow-sm: 0 2px 10px rgba(15, 35, 66, 0.04);
+      --shadow-md: 0 10px 30px rgba(15, 35, 66, 0.08);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --mouse-x: -9999px;
+      --mouse-y: -9999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-alabaster);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Halo Lumineux Global Cursor Spotlight */
+    .cursor-spotlight-global {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 35;
+      background: radial-gradient(
+        620px circle at var(--mouse-x) var(--mouse-y),
+        rgba(212, 175, 55, 0.14),
+        rgba(15, 35, 66, 0.04) 40%,
+        transparent 72%
+      );
+      transition: opacity 0.3s ease;
+    }
+
+    /* Illumination interactive des cartes (Cursor Spotlight) */
+    .spotlight-surface {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .spotlight-surface::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(
+        380px circle at var(--card-mx, -500px) var(--card-my, -500px),
+        rgba(212, 175, 55, 0.20),
+        rgba(184, 139, 40, 0.06) 45%,
+        transparent 75%
+      );
+      z-index: 1;
+    }
+
+    .spotlight-surface::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.5px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(
+        280px circle at var(--card-mx, -500px) var(--card-my, -500px),
+        rgba(212, 175, 55, 0.85),
+        transparent 70%
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      z-index: 2;
+    }
+
+    .spotlight-surface:hover::before,
+    .spotlight-surface:hover::after {
+      opacity: 1;
+    }
+
+    .spotlight-surface > * {
+      position: relative;
+      z-index: 3;
+    }
+
+    h1, h2, h3, .font-serif {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar Classique */
+    .sidebar {
+      width: 272px;
+      background: linear-gradient(180deg, var(--navy-deep) 0%, #09162B 100%);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 40;
+      border-right: 1px solid rgba(212, 175, 55, 0.25);
+      transition: transform 0.28s ease;
+      overflow: hidden;
+    }
+
+    .sidebar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        340px circle at var(--side-mx, -400px) var(--side-my, -400px),
+        rgba(212, 175, 55, 0.18),
+        transparent 70%
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .sidebar:hover::before {
+      opacity: 1;
+    }
+
+    .sidebar-brand {
+      padding: 24px 20px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+    }
+
+    .brand-crest {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .brand-emblem {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid var(--gold-bright);
+      display: grid;
+      place-items: center;
+      color: var(--gold-bright);
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #FFFFFF;
+      line-height: 1.25;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--gold-bright);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .nav-list {
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.78);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #FFFFFF;
+    }
+
+    .nav-btn.active {
+      background: rgba(212, 175, 55, 0.16);
+      border-color: rgba(212, 175, 55, 0.45);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .nav-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .nav-badge {
+      background: var(--gold-brushed);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .sidebar-footer {
+      padding: 16px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    .reset-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--gold-bright);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background: rgba(212, 175, 55, 0.15);
+    }
+
+    /* Main Content */
+    .main-shell {
+      flex: 1;
+      margin-left: 272px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-classic);
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-classic);
+      background: #FFFFFF;
+      color: var(--navy-deep);
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+
+    .page-heading {
+      font-size: 1.42rem;
+      color: var(--navy-deep);
+      font-weight: 700;
+    }
+
+    .page-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .spotlight-toggle-btn {
+      border: 1px solid var(--border-classic);
+      background: #FFFFFF;
+      color: var(--navy-deep);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .spotlight-toggle-btn.active {
+      border-color: var(--gold-brushed);
+      background: var(--gold-soft);
+      color: var(--navy-deep);
+    }
+
+    .currency-group {
+      display: inline-flex;
+      background: var(--bg-alabaster);
+      border: 1px solid var(--border-classic);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+    }
+
+    .currency-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .currency-btn.active {
+      background: var(--navy-deep);
+      color: var(--gold-bright);
+    }
+
+    .member-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px 6px 8px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-classic);
+    }
+
+    .avatar-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--navy-deep);
+      color: var(--gold-bright);
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .status-actif {
+      background: var(--emerald-bg);
+      color: var(--emerald);
+      border: 1px solid rgba(27, 107, 74, 0.25);
+    }
+
+    .status-censure {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid rgba(154, 91, 19, 0.28);
+    }
+
+    .status-radie {
+      background: var(--crimson-bg);
+      color: var(--crimson);
+      border: 1px solid rgba(143, 36, 36, 0.28);
+    }
+
+    .content-area {
+      padding: 26px 28px 44px;
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+      animation: fadeIn 0.22s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-classic);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 20px 22px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-classic);
+    }
+
+    .card-title {
+      font-size: 1.08rem;
+      color: var(--navy-deep);
+      font-weight: 700;
+    }
+
+    .gold-rule {
+      width: 42px;
+      height: 2.5px;
+      background: linear-gradient(90deg, var(--gold-brushed), var(--gold-bright));
+      border-radius: 2px;
+      margin-top: 4px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-classic);
+      border-top: 3px solid var(--gold-brushed);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--navy-deep);
+      margin-bottom: 6px;
+    }
+
+    .kpi-meta {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+
+    .grid-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    /* Profile & Member Data Banner */
+    .member-dossier {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px 18px;
+      margin-top: 10px;
+    }
+
+    .info-item label {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .info-item span {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--navy-deep);
+    }
+
+    /* Forms & Buttons */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--navy-deep);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #D5CEC0;
+      background: #FCFBF8;
+      font-family: inherit;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--gold-brushed);
+      box-shadow: 0 0 0 3px rgba(184, 139, 40, 0.15);
+      background: #FFFFFF;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-primary {
+      background: var(--navy-deep);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--navy-mid);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-brushed), var(--gold-bright));
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(184, 139, 40, 0.25);
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.04);
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      border-color: var(--border-classic);
+      color: var(--navy-deep);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-alabaster);
+    }
+
+    .btn-danger {
+      background: var(--crimson);
+      color: #FFFFFF;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 12px;
+      background: #FAF8F3;
+      color: var(--navy-deep);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-classic);
+    }
+
+    td {
+      padding: 12px 12px;
+      border-bottom: 1px solid #EFECE4;
+      vertical-align: middle;
+    }
+
+    tr:hover td {
+      background: #FCFBF8;
+    }
+
+    /* Gegiss Pay Banner */
+    .gegiss-banner {
+      background: linear-gradient(125deg, var(--navy-deep) 0%, #17345E 65%, #274878 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .gegiss-tag {
+      display: inline-block;
+      background: rgba(212, 175, 55, 0.2);
+      color: var(--gold-bright);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .operator-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .op-chip {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid #D5CEC0;
+      background: #FFFFFF;
+      color: var(--navy-deep);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .op-chip.selected {
+      border-color: var(--gold-brushed);
+      background: var(--gold-soft);
+      color: var(--navy-deep);
+      box-shadow: 0 0 0 2px rgba(184, 139, 40, 0.2);
+    }
+
+    /* Tasks & Attributions */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid var(--border-classic);
+      border-radius: var(--radius-sm);
+      background: #FCFBF8;
+      margin-bottom: 10px;
+    }
+
+    .task-item.done .task-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .task-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .task-title {
+      font-weight: 600;
+      color: var(--navy-deep);
+      font-size: 0.92rem;
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 5px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #EFECE4;
+      color: var(--navy-deep);
+    }
+
+    .chip.attr {
+      background: var(--gold-soft);
+      color: var(--amber);
+      border: 1px solid rgba(184, 139, 40, 0.3);
+    }
+
+    /* Messenger WhatsApp-like */
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      border: 1px solid var(--border-classic);
+      border-radius: var(--radius-md);
+      background: #FFFFFF;
+      overflow: hidden;
+      min-height: 560px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chat-sidebar {
+      border-right: 1px solid var(--border-classic);
+      background: #FAF8F3;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-sidebar-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-classic);
+      font-weight: 700;
+      color: var(--navy-deep);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 12px 14px;
+      border-bottom: 1px solid #EFECE4;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .contact-item:hover {
+      background: #F3EFE4;
+    }
+
+    .contact-item.active {
+      background: #EBF0F7;
+      border-left: 3px solid var(--gold-brushed);
+    }
+
+    .contact-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .contact-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--navy-deep);
+    }
+
+    .contact-preview {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      display: inline-block;
+    }
+
+    .chat-main {
+      display: flex;
+      flex-direction: column;
+      background: #F5F2EB;
+    }
+
+    .chat-header {
+      background: #FFFFFF;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border-classic);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 370px;
+    }
+
+    .msg-bubble {
+      max-width: 74%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 0.88rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .msg-sent {
+      align-self: flex-end;
+      background: var(--navy-deep);
+      color: #FFFFFF;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-received {
+      align-self: flex-start;
+      background: #FFFFFF;
+      color: var(--text-primary);
+      border: 1px solid var(--border-classic);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-time {
+      font-size: 0.69rem;
+      opacity: 0.72;
+      margin-top: 4px;
+      text-align: right;
+    }
+
+    .audio-note-player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 210px;
+    }
+
+    .audio-play-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--gold-bright);
+      color: var(--navy-deep);
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .audio-wave {
+      flex: 1;
+      height: 5px;
+      background: rgba(184, 139, 40, 0.3);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .audio-wave-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--gold-bright);
+      transition: width 0.2s linear;
+    }
+
+    .chat-input-bar {
+      background: #FFFFFF;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-classic);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rec-indicator {
+      color: var(--crimson);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0 8px;
+    }
+
+    /* Secretariat Tickets */
+    .ticket-card {
+      border: 1px solid var(--border-classic);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      background: #FCFBF8;
+      margin-bottom: 12px;
+    }
+
+    .ticket-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .ticket-reply {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-left: 3px solid var(--gold-brushed);
+      background: #FFFFFF;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    /* Modal & Official Receipt */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 22, 43, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 80;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: var(--radius-lg);
+      max-width: 680px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 24px;
+      border: 1px solid var(--border-classic);
+      box-shadow: var(--shadow-md);
+    }
+
+    .receipt-sheet {
+      border: 2px solid var(--navy-deep);
+      padding: 26px;
+      border-radius: 10px;
+      background: #FFFDF9;
+      position: relative;
+    }
+
+    .receipt-top {
+      text-align: center;
+      border-bottom: 2px solid var(--gold-brushed);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    .receipt-church {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--navy-deep);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .receipt-local {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--gold-brushed);
+      margin-top: 2px;
+    }
+
+    .receipt-dept {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .receipt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 18px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+    }
+
+    .receipt-amount-box {
+      background: var(--bg-alabaster);
+      border: 1px solid var(--border-classic);
+      border-left: 4px solid var(--gold-brushed);
+      padding: 14px 16px;
+      border-radius: 6px;
+      margin-bottom: 18px;
+    }
+
+    .receipt-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px dashed #C7BFA9;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .call-stage {
+      text-align: center;
+      padding: 24px 16px;
+      background: linear-gradient(180deg, var(--navy-deep), #081324);
+      color: #FFFFFF;
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+    }
+
+    .call-timer {
+      font-family: monospace;
+      font-size: 1.35rem;
+      color: var(--gold-bright);
+      margin: 10px 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: var(--navy-deep);
+      color: #FFFFFF;
+      border-left: 4px solid var(--gold-bright);
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      font-size: 0.85rem;
+      font-weight: 500;
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    body.spotlight-off .cursor-spotlight-global,
+    body.spotlight-off .spotlight-surface::before,
+    body.spotlight-off .spotlight-surface::after,
+    body.spotlight-off .sidebar::before {
+      display: none !important;
+    }
+
+    @media (max-width: 1050px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .member-dossier, .grid-equal { grid-template-columns: 1fr; }
+      .chat-layout { grid-template-columns: 1fr; }
+      .chat-sidebar { max-height: 220px; border-right: none; border-bottom: 1px solid var(--border-classic); }
+    }
+
+    @media (max-width: 820px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-shell { margin-left: 0; }
+      .mobile-menu-btn { display: grid; place-items: center; }
+      .topbar { padding: 14px 16px; }
+      .content-area { padding: 18px 14px 36px; }
+      .form-grid, .info-grid, .receipt-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #receiptPrintArea, #receiptPrintArea * { visibility: visible; }
+      #receiptPrintArea {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 20px;
+        background: #FFFFFF;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+  <link rel="stylesheet" href="assets/css/gm-serveur.css?v=1" />
+  <style>
+    .gmx{--gmx-fg:var(--text-primary);--gmx-mut:var(--text-secondary);--gmx-card:var(--bg-card);--gmx-bd:var(--border-classic);--gmx-pri:var(--navy-deep);--gmx-acc:var(--gold-brushed);--gmx-soft:var(--bg-alabaster);--gmx-r:var(--radius-md)}
+    .gmx-gate{background:linear-gradient(135deg,#0F2342,#19355E 60%,#B88B28)}
+    .currency-group,.spotlight-toggle-btn{display:none!important}
+    .gmx-err{display:block}
+    .nav-btn .nav-badge:empty{display:none}
+  </style>
+</head>
+<body>
+  <!-- Halo Lumineux Global qui suit le curseur -->
+  <div class="cursor-spotlight-global" id="cursorSpotlightGlobal" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Barre Latérale -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-crest">
+          <div class="brand-emblem">A7J</div>
+          <div>
+            <div class="brand-title">Église Adventiste du 7ᵉ Jour</div>
+            <div class="brand-sub">Portail Membre • Gegiss</div>
+          </div>
+        </div>
+        <div id="sidebarLocalChurch" style="font-size:0.78rem; color:rgba(255,255,255,0.75);">Église Locale de Kinshasa-Gombe</div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="dashboard"><span class="nav-btn-left"><span>◈</span><span>Vue d'ensemble</span></span></button>
+        <button class="nav-btn" data-view="contributions"><span class="nav-btn-left"><span>❖</span><span>Gegiss Pay & Reçus</span></span></button>
+        <button class="nav-btn" data-view="tasks"><span class="nav-btn-left"><span>✦</span><span>Tâches & Attributions</span></span></button>
+        <button class="nav-btn" data-view="notifs"><span class="nav-btn-left"><span>🔔</span><span>Mes notifications</span></span><span class="nav-badge" id="navNotifBadge" style="display:none">0</span></button>
+        <button class="nav-btn" data-view="messages"><span class="nav-btn-left"><span>✉</span><span>Messagerie & Appels</span></span><span class="nav-badge" id="sidebarUnreadBadge" style="display:none">0</span></button>
+        <button class="nav-btn" data-view="secretariat"><span class="nav-btn-left"><span>§</span><span>Guichet Secrétariat</span></span></button>
+        <button class="nav-btn" data-view="assist"><span class="nav-btn-left"><span>🆘</span><span>Assistance pastorale</span></span></button>
+        <button class="nav-btn" data-view="rappels"><span class="nav-btn-left"><span>⏰</span><span>Mes rappels</span></span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>Données synchronisées depuis le serveur de votre église</div>
+        <button class="reset-btn" id="gmxLogout" type="button">Se déconnecter</button>
+      </div>
+    </aside>
+
+    <!-- Zone Principale -->
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Menu">☰</button>
+          <div>
+            <h1 class="page-heading" id="pageTitle">Vue d'ensemble du Membre</h1>
+            <div class="page-subtitle" id="pageDate"></div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="spotlight-toggle-btn active" id="toggleSpotlightBtn" title="Activer ou désactiver l'effet Cursor Spotlight">
+            ✦ Spotlight Actif
+          </button>
+
+          <div class="currency-group" title="Devise d'affichage">
+            <button class="currency-btn active" data-curr="USD" type="button">USD</button>
+            <button class="currency-btn" data-curr="CDF" type="button">CDF</button>
+            <button class="currency-btn" data-curr="EUR" type="button">EUR</button>
+          </div>
+
+          <span class="status-badge status-actif" id="topbarStatusBadge">● Actif</span>
+
+          <div class="member-pill spotlight-surface">
+            <div class="avatar-circle" id="topbarAvatar">TI</div>
+            <div>
+              <div style="font-size:0.82rem; font-weight:700; color:var(--navy-deep);" id="topbarMemberName">Tshitenda Ilunga Issa</div>
+              <div style="font-size:0.7rem; color:var(--text-secondary);" id="topbarMemberCode">MAT-A7J-2026-014</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+            <main class="content-area gmx">
+        <!-- 1. VUE D'ENSEMBLE (données du serveur, lecture seule) -->
+        <section class="view-section active" id="view-dashboard">
+          <div class="kpi-grid">
+            <div class="kpi-card spotlight-surface">
+              <div class="kpi-label">Total Contributions</div>
+              <div class="kpi-value" id="kpiTotalContrib" style="font-size:1.35rem;">—</div>
+              <div class="kpi-meta" id="kpiContribCount">Chargement…</div>
+            </div>
+            <div class="kpi-card spotlight-surface">
+              <div class="kpi-label">Tâches & Attributions</div>
+              <div class="kpi-value" id="kpiTasksSummary">—</div>
+              <div class="kpi-meta" id="kpiAttributionsCount"></div>
+            </div>
+            <div class="kpi-card spotlight-surface">
+              <div class="kpi-label">Notifications & Messages non lus</div>
+              <div class="kpi-value" id="kpiUnreadMsgs">—</div>
+              <div class="kpi-meta" id="kpiCallsSummary"></div>
+            </div>
+            <div class="kpi-card spotlight-surface">
+              <div class="kpi-label">État du Membre</div>
+              <div class="kpi-value" id="kpiMemberStatusText" style="font-size:1.3rem;">—</div>
+              <div class="kpi-meta" id="kpiMemberStatusNote">Donnée du secrétariat</div>
+            </div>
+          </div>
+
+          <div class="member-dossier">
+            <div class="card spotlight-surface">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Fiche d'Identité & Données du Membre</h2>
+                  <div class="gold-rule"></div>
+                </div>
+                <span class="status-badge status-actif" id="dossierStatusBadge">—</span>
+              </div>
+              <div class="info-grid">
+                <div class="info-item"><label>Nom complet</label><span id="infoFullName">—</span></div>
+                <div class="info-item"><label>Matricule Ecclésiastique</label><span id="infoMatricule">—</span></div>
+                <div class="info-item"><label>Église Locale</label><span id="infoChurch">—</span></div>
+                <div class="info-item"><label>Département / Cellule</label><span id="infoDept">—</span></div>
+              </div>
+              <p style="font-size:0.78rem;color:var(--text-secondary);margin-top:12px;">Ces informations viennent de la base de données de votre église et ne sont pas modifiables ici. Pour une correction, utilisez « Guichet Secrétariat ».</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card spotlight-surface">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Évolution Mensuelle des Contributions</h2>
+                  <div class="gold-rule"></div>
+                </div>
+                <span class="chip" id="chartCurrencyLabel">—</span>
+              </div>
+              <div id="monthlyBars" style="display:flex;align-items:flex-end;gap:6px;height:230px;padding-top:8px;"></div>
+            </div>
+            <div class="card spotlight-surface">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Prochaines Tâches & Secrétariat</h2>
+                  <div class="gold-rule"></div>
+                </div>
+              </div>
+              <div id="dashboardUpcomingList"></div>
+              <hr style="border:none; border-top:1px solid var(--border-classic); margin:14px 0;" />
+              <div style="font-size:0.82rem; font-weight:700; color:var(--navy-deep); margin-bottom:8px;">Derniers Dossiers Secrétariat</div>
+              <div id="dashboardTicketsPreview"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. GEGISS PAY & REÇUS -->
+        <section class="view-section" id="view-contributions">
+          <div class="gegiss-banner spotlight-surface">
+            <div>
+              <span class="gegiss-tag">Gegiss Pay • Passerelle Mobile Money</span>
+              <h2 style="font-size:1.35rem; color:#FFFFFF; margin-bottom:4px;">Effectuer une Contribution Officielle</h2>
+              <p style="font-size:0.84rem; color:rgba(255,255,255,0.82);">Dîmes et offrandes réglées par Mobile Money, avec reçu de trésorerie. Chaque paiement est vérifié par la trésorerie de votre église.</p>
+            </div>
+          </div>
+          <div class="card spotlight-surface" style="margin-bottom:22px;">
+            <div class="card-header"><div><h2 class="card-title">Formulaire Gegiss Pay</h2><div class="gold-rule"></div></div></div>
+            <div id="payBox"><div style="color:var(--text-secondary)">Chargement…</div></div>
+          </div>
+          <div data-gmx="recus" id="gmxRecus"></div>
+        </section>
+
+        <!-- 3. TÂCHES & ATTRIBUTIONS : lecture seule -->
+        <section class="view-section" id="view-tasks"><div data-gmx="taches"></div></section>
+
+        <!-- 4. MESSAGERIE (messages réels du serveur) -->
+        <section class="view-section" id="view-messages">
+          <div class="chat-layout spotlight-surface">
+            <div class="chat-sidebar">
+              <div class="chat-sidebar-head"><span>Contacts & Groupes</span></div>
+              <div id="contactsListContainer"></div>
+            </div>
+            <div class="chat-main">
+              <div class="chat-header">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <div class="avatar-circle" id="activeChatAvatar">—</div>
+                  <div>
+                    <div style="font-weight:700; color:var(--navy-deep); font-size:0.92rem;" id="activeChatName">Choisissez une discussion</div>
+                    <div style="font-size:0.75rem; color:var(--text-secondary);" id="activeChatStatus"></div>
+                  </div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn btn-outline btn-sm" id="startAudioCallBtn" type="button" title="Appel vocal">📞 Audio</button>
+                  <button class="btn btn-outline btn-sm" id="startVideoCallBtn" type="button" title="Appel vidéo">🎥 Vidéo</button>
+                </div>
+              </div>
+              <div class="chat-messages" id="chatMessagesContainer"></div>
+              <form class="chat-input-bar" id="chatMessageForm">
+                <input type="text" id="chatInputText" placeholder="Écrire un message..." autocomplete="off" maxlength="2000" />
+                <button type="submit" class="btn btn-primary btn-sm">Envoyer</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. GUICHET SECRÉTARIAT : demande envoyée au secrétariat de l'église + suivi -->
+        <section class="view-section" id="view-secretariat"><div data-gmx="demande"></div></section>
+
+        <!-- 6. NOTIFICATIONS -->
+        <section class="view-section" id="view-notifs"><div data-gmx="notifs"></div></section>
+
+        <!-- 7. ASSISTANCE PASTORALE -->
+        <section class="view-section" id="view-assist"><div data-gmx="assist"></div></section>
+
+        <!-- 8. MES RAPPELS -->
+        <section class="view-section" id="view-rappels"><div data-gmx="rappels"></div></section>
+      </main>
+    </div>
+  </div>
+  <script src="gegiss-config.js"></script>
+  <script src="assets/js/gm-serveur.js?v=1"></script>
+<script>
+(function(){
+'use strict';
+var G=window.GMSRV,E=G.esc,$=function(i){return document.getElementById(i)};
+var TITLES={dashboard:"Vue d'ensemble du Membre",contributions:'Gegiss Pay & Reçus',tasks:'Tâches & Attributions',messages:'Messagerie & Appels',secretariat:'Guichet Secrétariat',notifs:'Mes notifications',assist:'Assistance pastorale',rappels:'Mes rappels'};
+var cur='dashboard',threads=[],act=null,lastId=0,poll=0,unreadChat=0;
+function nf(n){return Number(n).toLocaleString('fr-FR',{maximumFractionDigits:2})}
+function fd(s){s=String(s||'').slice(0,10).split('-');return s.length===3?s[2]+'/'+s[1]+'/'+s[0]:''}
+function show(v){
+  cur=v;document.querySelectorAll('.view-section').forEach(function(s){s.classList.toggle('active',s.id==='view-'+v)});
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-view')===v)});
+  $('pageTitle').textContent=TITLES[v]||'';$('sidebar').classList.remove('open');
+  G.mountAll($('view-'+v));if(v==='messages')loadThreads();if(v==='contributions')payInit();window.scrollTo(0,0)}
+document.querySelectorAll('.nav-btn').forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-view'))})});
+var mm=$('mobileMenuBtn');if(mm)mm.addEventListener('click',function(){$('sidebar').classList.toggle('open')});
+var pd=$('pageDate');if(pd)pd.textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+var lo=$('gmxLogout');if(lo)lo.addEventListener('click',function(){G.logout()});
+
+/* ── vue d'ensemble ── */
+function dash(){
+  var D=G.D,m=(D.me&&D.me.membre)||{},L=((D.me&&D.me.finances)||{}).lignes||[],T=D.taches||[],R=(D.me&&D.me.demandes)||[];
+  var tot={};L.forEach(function(x){tot[x.dev]=(tot[x.dev]||0)+(+x.v||0)});var ks=Object.keys(tot);
+  $('kpiTotalContrib').textContent=ks.length?ks.map(function(k){return nf(tot[k])+' '+k}).join(' · '):'0';
+  $('kpiContribCount').textContent=L.length+' versement'+(L.length>1?'s':'')+' enregistré'+(L.length>1?'s':'');
+  var done=T.filter(function(t){return t.fait}).length,attr=T.filter(function(t){return /attribution|appartenance/i.test(t.nature)}).length;
+  $('kpiTasksSummary').textContent=(T.length-done)+' / '+T.length;$('kpiAttributionsCount').textContent=attr+' attribution'+(attr>1?'s':'')+' ministérielle'+(attr>1?'s':'');
+  var nn=(D.notifs&&D.notifs.non_lues)||0;$('kpiUnreadMsgs').textContent=nn+unreadChat;$('kpiCallsSummary').textContent=nn+' notification'+(nn>1?'s':'')+' · '+unreadChat+' message'+(unreadChat>1?'s':'');
+  $('kpiMemberStatusText').textContent=m.statut||'—';
+  var b=$('dossierStatusBadge');b.textContent=m.statut||'—';
+  $('infoFullName').textContent=m.nom||'—';$('infoMatricule').textContent=m.numero||'—';$('infoChurch').textContent=m.eglise||'—';
+  var dp=T.filter(function(t){return t.dept})[0];$('infoDept').textContent=dp?dp.dept:'—';
+  $('topbarMemberName').textContent=m.nom||'';$('topbarMemberCode').textContent=m.numero||'';$('topbarAvatar').textContent=(m.nom||'?').split(/\s+/).map(function(w){return w[0]}).slice(0,2).join('').toUpperCase();
+  $('topbarStatusBadge').textContent='● '+(m.statut||'');$('sidebarLocalChurch').textContent=m.eglise||'';
+  /* barres mensuelles : devise la plus utilisée */
+  var cnt={};L.forEach(function(x){cnt[x.dev]=(cnt[x.dev]||0)+1});var dv=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]})[0];
+  $('chartCurrencyLabel').textContent=dv||'—';var mo=[],now=new Date();
+  for(var i=11;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1);mo.push({k:d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2),l:d.toLocaleDateString('fr-FR',{month:'short'}),v:0})}
+  L.forEach(function(x){if(x.dev!==dv)return;var k=String(x.d).slice(0,7);mo.forEach(function(o){if(o.k===k)o.v+=+x.v||0})});
+  var mx=Math.max.apply(null,mo.map(function(o){return o.v}).concat([1]));
+  $('monthlyBars').innerHTML=L.length?mo.map(function(o){return'<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0"><span style="font-size:.62rem;color:var(--text-secondary)">'+(o.v?nf(o.v):'')+'</span><div style="width:100%;max-width:26px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--gold-bright),var(--gold-brushed));height:'+Math.max(2,Math.round(o.v/mx*170))+'px"></div><span style="font-size:.68rem;color:var(--text-secondary)">'+E(o.l)+'</span></div>'}).join(''):'<div style="color:var(--text-secondary);font-size:.9rem">Aucune contribution enregistrée.</div>';
+  var up=T.filter(function(t){return !t.fait}).slice(0,3);
+  $('dashboardUpcomingList').innerHTML=up.length?up.map(function(t){return'<div class="gmx-li" style="display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--border-classic)"><span>'+(/activit/i.test(t.nature)?'📅':'🏛️')+'</span><div><b style="font-size:.86rem">'+E(t.titre)+'</b><div style="font-size:.76rem;color:var(--text-secondary)">'+E(t.nature)+(t.echeance?' · '+E(fd(t.echeance)):'')+'</div></div></div>'}).join(''):'<div style="font-size:.86rem;color:var(--text-secondary)">Aucune tâche ou attribution pour le moment.</div>';
+  $('dashboardTicketsPreview').innerHTML=R.length?R.slice(0,3).map(function(r){return'<div style="padding:6px 0;border-top:1px solid var(--border-classic);font-size:.84rem"><b>'+E(r.objet||r.type)+'</b> <span style="color:var(--text-secondary)">· '+E(r.statut||'')+'</span></div>'}).join(''):'<div style="font-size:.86rem;color:var(--text-secondary)">Aucun dossier envoyé.</div>'}
+
+/* ── badges ── */
+function badge(){var n=((G.D.notifs&&G.D.notifs.non_lues)||0);var b=$('sidebarUnreadBadge');if(b){b.textContent=n+unreadChat;b.style.display=(n+unreadChat)?'':'none'}
+  var nb=$('navNotifBadge');if(nb){nb.textContent=n;nb.style.display=n?'':'none'}}
+G.on('badge',function(){badge();if(G.D.me)dash()});
+
+/* ── Gegiss Pay (serveur) ── */
+var payDone=false;
+function payInit(){if(payDone)return;payDone=true;var box=$('payBox');
+  G.req('paiements.php','config').then(function(r){
+    if(r.s!==200||!r.j.ok){box.innerHTML='<div class="gmx-err" style="background:var(--amber-bg);color:var(--amber)">'+E(G.msgOff)+'</div>';return}
+    var c=r.j,ops=(c.operators||[]).map(function(o){return typeof o==='string'?{id:o,n:o}:{id:o.id||o.code||o.key||o.name,n:o.label||o.nom||o.name||o.id||o.code}}),cu=(c.currencies||['USD','CDF']).map(function(x){return typeof x==='string'?x:(x.code||x.id)});
+    var w=((c.wallets||[]).filter(function(x){return x.primary||x.is_primary})[0])||(c.wallets||[])[0]||{};
+    box.innerHTML='<form id="gpForm" class="form-grid">'+
+      '<div class="form-group"><label>Devise</label><select id="gpCur">'+cu.map(function(x){return'<option>'+E(x)+'</option>'}).join('')+'</select></div>'+
+      '<div class="form-group"><label>Dîme</label><input id="gpDime" type="number" min="0" step="0.01" placeholder="0"></div>'+
+      '<div class="form-group"><label>Offrande</label><input id="gpOff" type="number" min="0" step="0.01" placeholder="0"></div>'+
+      '<div class="form-group"><label>Autre (projet…)</label><input id="gpAut" type="number" min="0" step="0.01" placeholder="0"></div>'+
+      '<div class="form-group"><label>Opérateur Mobile Money</label><select id="gpOp">'+ops.map(function(o){return'<option value="'+E(o.id)+'"'+(o.id===(w.operator||w.op)?' selected':'')+'>'+E(o.n)+'</option>'}).join('')+'</select></div>'+
+      '<div class="form-group"><label>Numéro</label><input id="gpTel" type="tel" value="'+E(w.phone||w.tel||'')+'" placeholder="+243 8X XXX XXXX"></div>'+
+      '<div class="form-group full"><label>Note (optionnel)</label><input id="gpNote" maxlength="120"></div>'+
+      '<div class="form-group full" style="flex-direction:row;justify-content:flex-end"><button type="submit" class="btn btn-gold">Valider via Gegiss Pay</button></div></form><div id="gpSt" style="margin-top:10px;font-size:.88rem"></div>'+(c.sandbox?'<div style="font-size:.76rem;color:var(--amber);margin-top:6px">Mode essai : aucun argent réel.</div>':'');
+    $('gpForm').addEventListener('submit',function(e){e.preventDefault();var d=+$('gpDime').value||0,o=+$('gpOff').value||0,a=+$('gpAut').value||0,tel=$('gpTel').value.trim();
+      if(d+o+a<=0){G.toast('Saisissez un montant.');return}if(tel.length<6){G.toast('Saisissez votre numéro Mobile Money.');return}
+      var btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
+      G.req('paiements.php','initiate',{body:{operator:$('gpOp').value,phone:tel,currency:$('gpCur').value,dime:d,offrande:o,other:a,label:$('gpNote').value.trim(),idempotency_key:'gm'+Date.now()+Math.random().toString(36).slice(2,8)}}).then(function(x){
+        btn.disabled=false;if(x.s!==200||!x.j.ok){G.toast((x.j&&x.j.error)||G.msgOff);return}
+        var p=x.j.payment||{},id=p.id;$('gpSt').innerHTML='⏳ Validez le paiement sur votre téléphone…';var n=0,iv=setInterval(function(){
+          if(++n>45){clearInterval(iv);$('gpSt').textContent='Délai dépassé : vérifiez votre historique.';return}
+          G.req('paiements.php','status',{qs:'id='+encodeURIComponent(id)}).then(function(s){var st=String((s.j.payment||{}).status||'').toUpperCase();
+            if(/SUCCESS|PAID|COMPLET|ACKNOW|CONFIRM/.test(st)){clearInterval(iv);$('gpSt').innerHTML='✅ Paiement reçu. La trésorerie va le valider et vous recevrez votre reçu.';G.refresh()}
+            else if(/FAIL|CANCEL|EXPIR|REJECT|DECLIN/.test(st)){clearInterval(iv);$('gpSt').innerHTML='❌ Paiement non abouti ('+E(st)+').'}})},4000)})})})}
+
+/* ── messagerie (serveur) ── */
+function loadThreads(){G.req('membre_chat.php','threads').then(function(r){
+  if(r.s!==200){$('contactsListContainer').innerHTML='<div style="padding:14px;font-size:.86rem;color:var(--text-secondary)">'+E(G.msgOff)+'</div>';return}
+  threads=r.j.fils||[];unreadChat=threads.reduce(function(a,t){return a+(t.non_lus||0)},0);badge();if(G.D.me)dash();drawContacts();if(!act&&threads.length)openThread(threads[0].thread)})}
+function ini(n){return String(n||'?').split(/\s+/).map(function(w){return w[0]}).slice(0,2).join('').toUpperCase()}
+function drawContacts(){$('contactsListContainer').innerHTML=threads.map(function(t){var l=t.dernier;return'<div class="contact-item '+(t.thread===act?'active':'')+'" data-th="'+E(t.thread)+'"><div class="avatar-circle">'+E(ini(t.nom))+'</div><div class="contact-info"><div class="contact-top"><span>'+E(t.nom)+'</span><span style="font-size:.7rem;color:var(--text-secondary)">'+(l?E(String(l.date||'').slice(11,16)):'')+'</span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px"><span class="contact-preview">'+(l?E(l.texte||'Message'):'Nouvelle conversation')+'</span>'+(t.non_lus?'<span class="nav-badge">'+t.non_lus+'</span>':'')+'</div></div></div>'}).join('');
+  document.querySelectorAll('#contactsListContainer [data-th]').forEach(function(x){x.onclick=function(){openThread(x.getAttribute('data-th'))}})}
+function openThread(t){act=t;lastId=0;$('chatMessagesContainer').innerHTML='';var th=threads.filter(function(x){return x.thread===t})[0]||{};$('activeChatName').textContent=th.nom||'';$('activeChatAvatar').textContent=ini(th.nom);$('activeChatStatus').textContent=th.type==='staff'?'Personnel de l’église':th.type==='group'?'Groupe':'Membre';drawContacts();pull(true);clearInterval(poll);poll=setInterval(function(){if(cur==='messages'&&!document.hidden)pull(false)},8000)}
+function pull(first){if(!act)return;var t=act;G.req('membre_chat.php','msgs',{qs:'thread='+encodeURIComponent(t)+'&after='+lastId}).then(function(r){if(t!==act||r.s!==200)return;var me=r.j.moi,box=$('chatMessagesContainer'),L=r.j.messages||[];
+  L.forEach(function(m){lastId=Math.max(lastId,m.id);var mine=m.de===me;box.insertAdjacentHTML('beforeend','<div class="msg-bubble '+(mine?'msg-sent':'msg-received')+'">'+(mine?'':'<div style="font-size:.7rem;font-weight:700;margin-bottom:2px">'+E(m.nom)+'</div>')+'<div>'+E(m.type==='text'?m.texte:(m.texte||'['+m.type+']'))+'</div><div class="msg-time">'+E(String(m.date||'').slice(11,16))+'</div></div>')});
+  if(L.length){box.scrollTop=box.scrollHeight;if(!first){loadThreadsQuiet()}}})}
+function loadThreadsQuiet(){G.req('membre_chat.php','threads').then(function(r){if(r.s===200){threads=r.j.fils||[];unreadChat=threads.reduce(function(a,t){return a+(t.non_lus||0)},0);badge();drawContacts()}})}
+$('chatMessageForm').addEventListener('submit',function(e){e.preventDefault();var i=$('chatInputText'),v=i.value.trim();if(!v||!act)return;i.value='';
+  G.req('membre_chat.php','send',{body:{thread:act,type:'text',text:v}}).then(function(r){if(r.s===201||r.s===200)pull(false);else G.toast((r.j&&r.j.error)||G.msgOff)})});
+['startAudioCallBtn','startVideoCallBtn'].forEach(function(id){$(id).addEventListener('click',function(){G.req('membre_chat.php','call_status').then(function(r){G.toast(r.s===200&&r.j.actif?'Les appels se lancent depuis l’application GEGISS de votre église.':G.msgOff)})})});
+
+/* ── démarrage ── */
+G.on('ready',function(){dash();badge();G.mountAll();loadThreadsQuiet();if(cur==='contributions')payInit()});
+G.on('data',function(){dash();badge()});
+G.start();
+})();
+
+  </script>
+</body>
+</html>

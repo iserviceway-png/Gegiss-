@@ -1,0 +1,10 @@
+GEGISS - DOSSIER COMPLET POUR LE SERVEUR LOCAL
+Contient tout : application (index V1.59 mis a jour), API, base de donnees (dossier database), outils et .bat.
+
+1. PHP et PostgreSQL doivent etre installes sur le PC (XAMPP convient ; activez pdo_pgsql et pgsql dans php.ini).
+2. Double-clic sur LANCER_EN_LOCAL.bat (cree .env LOCAL au premier lancement ; ne touche jamais a la production).
+   Creation de la base locale : env-templates\local-creer-base.bat (une seule fois).
+3. Ouvrez http://localhost:8080 (http, pas https).
+4. Les tables des modules (Gouvernance, PV, Patrimoine, Affectation Pasteur, Sante) : database\postgres\40 a 44
+   ou lancez le .bat INSTALLER_AMELIORATIONS_MODULES (dossier TOUS_LES_BAT) : il les cree dans la base locale.
+5. Mises a jour futures : utilisez les .bat du dossier TOUS_LES_BAT (ordre dans LISEZ-MOI).

@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="fr" data-ggm="pv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GEGISS — Procès-verbaux</title>
+<style>
+:root{
+  --navy:#0B1F3A; --navy-2:#132D52; --navy-3:#1B3A66;
+  --gold:#C59B27; --gold-2:#E0B84C; --gold-soft:#F7EED3;
+  --bg:#F4F6F9; --white:#FFFFFF; --text:#17263A; --muted:#6B7A90;
+  --line:#E3E8EF; --green:#1F9D61; --green-soft:#E4F6EC;
+  --orange:#D9821B; --orange-soft:#FDF0DF; --red:#D64545; --red-soft:#FBE7E7;
+  --blue-soft:#E8F0FB; --radius:14px; --shadow:0 8px 24px rgba(11,31,58,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.app{display:flex;min-height:100vh}
+
+/* ---------- Sidebar ---------- */
+.sidebar{width:276px;background:linear-gradient(180deg,var(--navy) 0%,#08172B 100%);color:#EAF0F8;position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;padding:22px 18px;overflow-y:auto;z-index:20}
+.brand{display:flex;align-items:center;gap:12px;padding:0 4px 20px;border-bottom:1px solid rgba(255,255,255,.1)}
+.brand-mark{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--gold-2),var(--gold));color:var(--navy);display:grid;place-items:center;font-weight:800;font-size:22px;box-shadow:0 6px 14px rgba(197,155,39,.3)}
+.brand h1{font-size:19px;letter-spacing:1.5px;line-height:1.1}
+.brand p{font-size:10px;color:#9FB0C7;letter-spacing:.4px;margin-top:3px;text-transform:uppercase}
+.entity-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:12px;margin:18px 0 8px}
+.entity-card label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:#9FB0C7;margin-bottom:6px}
+.entity-card select{width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:8px;outline:none}
+.entity-card select option{color:var(--navy)}
+.sync-row{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:11px;color:#B9C7D9}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(31,157,97,.18)}
+.dot.off{background:var(--orange);box-shadow:0 0 0 3px rgba(217,130,27,.18)}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:#8094AE;margin:18px 8px 7px}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:#C9D5E5;text-align:left;padding:10px 11px;border-radius:9px;font-size:13px;transition:.15s;margin-bottom:2px}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-item.active{background:linear-gradient(90deg,rgba(197,155,39,.24),rgba(197,155,39,.06));color:#fff;border-left:3px solid var(--gold-2);padding-left:8px}
+.nav-ico{width:20px;text-align:center;color:var(--gold-2);font-size:14px}
+.sidebar-bottom{margin-top:auto;padding-top:18px;display:flex;flex-direction:column;gap:8px}
+.rate-box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:11px;margin-bottom:4px}
+.rate-box label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:#9FB0C7;margin-bottom:6px}
+.rate-line{display:flex;align-items:center;gap:6px;font-size:12px;color:#DCE6F2}
+.rate-line input{width:82px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;border-radius:7px;padding:6px;outline:none;font-weight:600}
+
+/* ---------- Main ---------- */
+.main{margin-left:276px;flex:1;padding:24px 30px 44px;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:24px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:var(--gold);font-weight:700;margin-bottom:3px}
+.topbar h2{font-size:24px;letter-spacing:-.3px;color:var(--navy)}
+.top-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.module-switch{display:flex;background:#E8EDF4;border-radius:10px;padding:4px}
+.module-switch button{border:0;background:transparent;padding:8px 14px;border-radius:8px;font-weight:600;color:var(--muted);font-size:12px}
+.module-switch button.active{background:var(--navy);color:#fff;box-shadow:0 4px 10px rgba(11,31,58,.2)}
+.date-chip{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12px;color:var(--muted);white-space:nowrap}
+
+/* ---------- Common ---------- */
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.page-head h3{font-size:19px;color:var(--navy)}
+.page-head p{color:var(--muted);font-size:12.5px;margin-top:3px}
+.btn{border:1px solid transparent;border-radius:9px;padding:9px 14px;font-weight:600;font-size:12.5px;display:inline-flex;align-items:center;gap:7px;transition:.15s;background:#fff;color:var(--navy)}
+.btn:hover{transform:translateY(-1px)}
+.btn-gold{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:var(--navy);box-shadow:0 4px 12px rgba(197,155,39,.25)}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-ghost{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#DCE6F2}
+.btn-ghost:hover{background:rgba(255,255,255,.12)}
+.btn-outline{background:#fff;border-color:var(--line);color:var(--navy)}
+.btn-danger{background:rgba(214,69,69,.12);border-color:rgba(214,69,69,.25);color:#F3B7B7}
+.btn-sm{padding:6px 10px;font-size:11.5px;border-radius:7px}
+.btn-icon{width:32px;height:32px;display:inline-grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+.full{width:100%;justify-content:center}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.card-head h4{font-size:14.5px;color:var(--navy)}
+.card-head span{font-size:11.5px;color:var(--muted)}
+.grid-2{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi:after{content:"";position:absolute;right:-18px;top:-18px;width:56px;height:56px;border-radius:50%;background:var(--gold-soft);opacity:.7}
+.kpi .k-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.kpi .k-value{font-size:25px;font-weight:800;color:var(--navy);margin:7px 0 2px;letter-spacing:-.5px}
+.kpi .k-sub{font-size:11.5px;color:var(--muted)}
+.kpi.green .k-value{color:var(--green)}
+.kpi.orange .k-value{color:var(--orange)}
+.kpi.red .k-value{color:var(--red)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.badge.green{background:var(--green-soft);color:#137044}
+.badge.orange{background:var(--orange-soft);color:#9A5A0C}
+.badge.red{background:var(--red-soft);color:#A32A2A}
+.badge.blue{background:var(--blue-soft);color:#24558F}
+.badge.gray{background:#EEF2F7;color:#5D6B7E}
+.badge.gold{background:var(--gold-soft);color:#7A5B0A}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid #F0F3F8;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#FAFBFD}
+.mono{font-family:Consolas,"Courier New",monospace;font-size:11.5px;color:var(--navy-2)}
+.muted{color:var(--muted)}
+.small{font-size:11px}
+.right{text-align:right}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:12.5px}
+.list-item{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #F0F3F8;align-items:center}
+.list-item:last-child{border-bottom:0}
+.list-item h5{font-size:13px;color:var(--navy);margin-bottom:3px}
+.list-item p{font-size:11.5px;color:var(--muted)}
+.date-box{width:46px;height:48px;border-radius:9px;background:var(--navy);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}
+.date-box b{font-size:16px;line-height:1}
+.date-box span{font-size:9px;text-transform:uppercase;color:var(--gold-2);margin-top:2px}
+.progress{height:9px;background:#EDF1F6;border-radius:999px;overflow:hidden}
+.progress > i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--gold-2));transition:width .3s}
+.progress.green > i{background:linear-gradient(90deg,#168554,#2BC07C)}
+.progress.red > i{background:linear-gradient(90deg,#B93232,#E06060)}
+.gauge-row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:6px}
+.gauge-big{font-size:28px;font-weight:800;color:var(--navy)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff;color:var(--text);outline:none;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(197,155,39,.14)}
+.field textarea{resize:vertical;min-height:76px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.search{flex:1;min-width:200px;border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:#fff;outline:none}
+.search:focus{border-color:var(--gold)}
+.select{border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:#fff;outline:none;color:var(--text)}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:11.5px;color:var(--muted);font-weight:600}
+.chip.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.member-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:260px;overflow:auto;padding-right:3px}
+.member-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff}
+.member-pill.present{border-color:#B9E6CD;background:#F3FBF6}
+.member-pill b{font-size:12px;color:var(--navy);display:block}
+.member-pill small{font-size:10.5px;color:var(--muted)}
+.member-pill .tick{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;background:#fff;color:transparent;font-size:12px}
+.member-pill.present .tick{background:var(--green);border-color:var(--green);color:#fff}
+.pv-box{border:1px solid var(--line);border-radius:10px;padding:14px;background:#FBFCFE}
+.pv-box.locked{background:#F7F9FC;border-color:#D9E1EC}
+.sign-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.sign-chip{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:9px;border:1px dashed #CBD5E2;background:#fff;font-size:11.5px;color:var(--muted)}
+.sign-chip.done{border-style:solid;border-color:#B9E6CD;background:var(--green-soft);color:#137044}
+.hash{font-family:Consolas,monospace;font-size:11px;color:var(--navy-2);background:#EEF3F9;padding:6px 9px;border-radius:6px;display:inline-block;margin-top:8px}
+.ballot{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;background:#fff}
+.ballot:last-child{margin-bottom:0}
+.ballot-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}
+.ballot-head h5{font-size:13px;color:var(--navy)}
+.vote-form{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.vote-form input{flex:1;min-width:150px;border:1px solid var(--line);border-radius:7px;padding:7px 9px;outline:none}
+.result-row{display:grid;grid-template-columns:78px 1fr 38px;gap:8px;align-items:center;margin:6px 0;font-size:11.5px}
+.result-row span:last-child{text-align:right;font-weight:700;color:var(--navy)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:8px}
+.legend i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:4px}
+.dot-green{background:var(--green)}.dot-orange{background:var(--orange)}.dot-red{background:var(--red)}
+.asset-detail{display:grid;grid-template-columns:1fr 260px;gap:18px}
+.detail-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.detail-item{background:#F8FAFD;border:1px solid var(--line);border-radius:9px;padding:10px}
+.detail-item label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:3px}
+.detail-item b{font-size:12.5px;color:var(--navy)}
+.qr-card{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;background:#fff}
+.qr-card canvas{max-width:100%;height:auto}
+.qr-card p{font-size:10.5px;color:var(--muted);margin-top:6px}
+.modal-open{overflow:hidden}
+.modal-backdrop{position:fixed;inset:0;background:rgba(7,18,34,.55);backdrop-filter:blur(2px);display:grid;place-items:center;padding:20px;z-index:100}
+.modal{background:#fff;border-radius:16px;width:min(680px,100%);max-height:90vh;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.3);animation:pop .18s ease-out}
+.modal.wide{width:min(860px,100%)}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.modal-head h3{font-size:16px;color:var(--navy)}
+.modal-body{padding:18px 20px}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.icon-btn{width:32px;height:32px;border-radius:8px;border:0;background:#F0F3F8;color:var(--muted);font-size:18px;line-height:1}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--navy);color:#fff;padding:12px 16px;border-radius:10px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;transform:translateY(10px);pointer-events:none;transition:.25s;z-index:200;max-width:340px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.error{background:#9E2F2F}
+.toast.warn{background:#9A5A0C}
+.hr{height:1px;background:var(--line);margin:14px 0}
+.note{font-size:11.5px;color:var(--muted);background:#F8FAFD;border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+
+/* ---------- Secrétariat & comptes rendus ---------- */
+.workflow{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.step{flex:1;min-width:88px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#F8FAFD;font-size:10.5px;color:var(--muted);text-align:center}
+.step.done{background:var(--green-soft);border-color:#B9E6CD;color:#137044;font-weight:700}
+.step.active{background:var(--gold-soft);border-color:var(--gold-2);color:#7A5B0A;font-weight:700}
+.agenda-point{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:#fff}
+.agenda-point h5{font-size:12.5px;color:var(--navy);margin-bottom:6px}
+.intervention{background:#F8FAFD;border-left:3px solid var(--gold);border-radius:6px;padding:7px 9px;margin-top:6px;font-size:11.5px}
+.intervention b{color:var(--navy)}
+.review-card{border:1px solid var(--line);border-radius:9px;padding:10px;margin-bottom:8px;background:#fff}
+.review-card.done{border-color:#B9E6CD;background:#F5FCF8}
+.review-card.changes{border-color:#F0C98E;background:#FFF9F1}
+.review-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.review-head b{font-size:12px;color:var(--navy)}
+.review-comment{font-size:11px;color:var(--muted);margin-top:5px;font-style:italic}
+.report-pre{white-space:pre-wrap;font-family:"Segoe UI",Arial,sans-serif;font-size:12px;line-height:1.55;background:#FBFCFE;border:1px solid var(--line);border-radius:9px;padding:14px;max-height:420px;overflow:auto}
+.access-code{font-family:Consolas,monospace;background:var(--navy);color:var(--gold-2);padding:7px 10px;border-radius:7px;letter-spacing:1px;font-size:12px;display:inline-block}
+.checkin-wrap{max-width:680px;margin:0 auto}
+.checkin-hero{background:linear-gradient(135deg,var(--navy),var(--navy-3));color:#fff;border-radius:16px;padding:26px;margin-bottom:18px}
+.checkin-hero h3{font-size:20px;margin-bottom:5px}
+.checkin-hero p{color:#C9D5E5;font-size:12.5px}
+.fine-total{font-size:18px;font-weight:800;color:var(--red)}
+.mini-label{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.grid-2{grid-template-columns:1fr}.asset-detail{grid-template-columns:1fr}}
+@media(max-width:820px){
+  .sidebar{position:static;width:100%;height:auto;padding:16px}
+  .app{display:block}
+  .main{margin-left:0;padding:18px}
+  .nav-item{display:inline-flex;width:auto;margin:3px}
+  .sidebar-bottom{margin-top:14px}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .form-grid{grid-template-columns:1fr}
+  .member-grid{grid-template-columns:1fr}
+}
+@media(max-width:520px){.kpi-grid{grid-template-columns:1fr}.topbar{flex-direction:column;align-items:flex-start}.top-actions{width:100%}}
+.module-switch{display:none!important}button[data-action="reset"]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">G</div>
+      <div><h1>GEGISS</h1><p>Procès-verbaux</p></div>
+    </div>
+    <div class="entity-card">
+      <label for="entity-select">Entité / Antenne</label>
+      <select id="entity-select">
+        <option value="GEG-KIN">Siège — Kinshasa</option>
+        <option value="GEG-LUB">Antenne — Lubumbashi</option>
+        <option value="GEG-GOM">Antenne — Goma</option>
+      </select>
+      <div class="sync-row"><span id="sync-dot" class="dot"></span><span id="sync-text">Synchronisé</span></div>
+    </div>
+    <nav>
+      <div class="nav-label">Procès-verbaux</div>
+      <button class="nav-item" data-module="gov" data-view="pv"><span class="nav-ico">✎</span> Procès-verbaux</button>
+      <button class="nav-item" data-module="gov" data-view="secretariat"><span class="nav-ico">▥</span> Secrétariat &amp; CR</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="rate-box">
+        <label for="rate-input">Taux de change actif</label>
+        <div class="rate-line"><span>1 USD =</span><input id="rate-input" type="number" min="1" step="1" value="2850"><span>CDF</span></div>
+      </div>
+      <button class="btn btn-ghost full" data-action="export-json">Exporter JSON</button>
+      <button class="btn btn-ghost full" data-action="export-csv">Exporter CSV</button>
+      <button class="btn btn-danger full" data-action="reset">Réinitialiser la démo</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow" id="page-eyebrow">Module Gouvernance</p>
+        <h2 id="page-title">Tableau de bord</h2>
+      </div>
+      <div class="top-actions">
+        <div class="module-switch">
+          <button id="switch-gov" data-module="gov">Gouvernance</button>
+          <button id="switch-pat" data-module="pat">Patrimoine</button>
+        </div>
+        <div class="date-chip" id="date-chip"></div>
+      </div>
+    </header>
+    <div id="content"></div>
+  </main>
+</div>
+<div id="modal-root"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+/* ============================================================
+   GEGISS — Application autonome (localStorage, zéro dépendance)
+   Architecture prête pour une intégration PHP/PostgreSQL :
+   - state = modèle de données sérialisable
+   - fonctions de rendu = vues
+   - actions = contrôleurs
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const GG_MODE = (document.documentElement.getAttribute('data-ggm') || 'gouv');
+const GG_P = (function(){ try{ if(window.parent && window.parent !== window && typeof window.parent.__ggDb === 'function') return window.parent; }catch(e){} return null; })();
+const GG_DB = () => { try{ return GG_P ? GG_P.__ggDb() : null; }catch(e){ return null; } };
+const GG_EGL = (function(){ let n=''; try{ if(GG_P && typeof GG_P.__ggGovEgl === 'function') n = GG_P.__ggGovEgl(); }catch(e){} if(!n){ try{ n = new URLSearchParams(location.search).get('egl') || ''; }catch(e){} } return String(n || 'Mon église'); })();
+const GG_ENT = 'EGL:' + GG_EGL;
+const LS_KEY = 'gegiss_gouv_pv_' + GG_ENT;
+function ggMembers(){
+  const out = [];
+  try{
+    const d = GG_DB(); if(!d || !Array.isArray(d.membres)) return out;
+    const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+    const mine = norm(GG_EGL);
+    const staff = new Set((d.users || []).filter(u => !u.egl || norm(u.egl) === mine || norm(u.eglise) === mine).map(u => norm(u.nom)));
+    const rx = /president|secretaire|tresorier|administrat|pasteur|ancien|diacre|comite|censeur/;
+    /* Module « Membres du comité » : mandats en cours de l'église (source de vérité des membres du comité) */
+    const tod = new Date().toISOString().slice(0,10), comMap = {};
+    (Array.isArray(d.comite) ? d.comite : []).forEach(c => { if(c && c.mid && (!c.egl || norm(c.egl) === mine) && (c.fin || '9999') >= tod && (!c.debut || c.debut <= tod)) comMap[c.mid] = c; });
+    const hasCom = Object.keys(comMap).length > 0;
+    d.membres.forEach((m, i) => {
+      if(m.egl && norm(m.egl) !== mine) return;
+      if(/transf|d[eé]c[eé]d|radi|exclu/i.test(String(m.statut || ''))) return;
+      const role = String(m.fonction || m.role || m.poste || 'Membre');
+      const mat = String(m.matricule || m.num || m.numero || ('GEG-MBR-' + String(i + 1).padStart(4, '0'))).toUpperCase();
+      const cm = comMap[m.id];
+      out.push({matricule:mat, nom:String(m.nom || mat), role:(cm ? String(cm.poste || 'Comité') + (cm.dept ? ' — ' + cm.dept : '') : role), entity:GG_ENT, committee: hasCom ? !!cm : (rx.test(norm(role)) || staff.has(norm(m.nom))), fromComite: !!cm});
+    });
+  }catch(e){}
+  return out;
+}
+var ggHash = {}, ggLU = {}, ggT = null, ggPulling = false, ggLast = 0;
+let state = loadState();
+let ui = { module: (GG_MODE === 'pat' ? 'pat' : 'gov'), view: (GG_MODE === 'pv' ? 'pv' : 'dash'), meetingId: null, search: '', category: 'all' };
+try{ const um = GG_P && GG_P.__ggUiMem && GG_P.__ggUiMem[GG_MODE]; if(um){ ui.view = um.view || ui.view; ui.meetingId = um.meetingId || null; ui.adminId = um.adminId || null; ui.checkinCode = um.checkinCode || ''; } }catch(e){}
+
+function loadState(){
+  let raw = null;
+  try{ const d = GG_DB(); if(d && d.govpv && d.govpv[GG_EGL]) raw = JSON.parse(JSON.stringify(d.govpv[GG_EGL])); }catch(e){}
+  if(!raw){ try{ const r = localStorage.getItem(LS_KEY); if(r) raw = JSON.parse(r); }catch(e){} }
+  const s = raw || seedState();
+  s.entity = GG_ENT;
+  s.members = ggMembers();
+  return normalizeState(s);
+}
+function normalizeState(s){
+  s.members = s.members || [];
+  s.members.forEach(m => { if(m.committee === undefined) m.committee = true; });
+  s.meetings = s.meetings || []; s.ballots = s.ballots || []; s.assets = s.assets || []; s.movements = s.movements || []; if(!s.adminMeetings) s.adminMeetings = [];
+  s.adminMeetings.forEach(am => {
+    am.agenda = am.agenda || [];
+    am.attendance = am.attendance || [];
+    am.fines = am.fines || [];
+    am.report = am.report || {content:'', conclusion:'', status:'draft', reviews:{}, submittedAt:null, publishedAt:null, version:1};
+    am.report.reviews = am.report.reviews || {};
+    ['pasteur','premierAncien','secretaireAncien'].forEach(k => {
+      am.report.reviews[k] = am.report.reviews[k] || {status:'pending', comment:'', at:null};
+    });
+  });
+  s.counters = s.counters || {};
+  if(!s.counters.admin) s.counters.admin = s.adminMeetings.length + 1; ['meeting','ballot','movement'].forEach(k => { if(!s.counters[k]) s.counters[k] = 1; }); if(!s.counters.asset) s.counters.asset = 1001;
+  return s;
+}
+function saveState(){
+  try{ ggStamp(); }catch(e){}
+  ggPersistLocal();
+  try{ ggPush(); }catch(e){}
+}
+
+function seedState(){
+  return { entity: GG_ENT, rate: 2850, members: [], meetings: [], ballots: [], assets: [], movements: [], adminMeetings: [],
+    counters:{ meeting:1, ballot:1, asset:1001, movement:1, admin:1 } };
+}
+
+function fmtUSD(n){ return '$' + Number(n || 0).toLocaleString('en-US', {maximumFractionDigits:2}); }
+function fmtCDF(n){ return Number((n || 0) * state.rate).toLocaleString('fr-FR', {maximumFractionDigits:0}) + ' CDF'; }
+function fmtDate(d){ if(!d) return '—'; return new Date(d).toLocaleDateString('fr-FR', {day:'2-digit', month:'short', year:'numeric'}); }
+function fmtDateTime(d){ if(!d) return '—'; return new Date(d).toLocaleString('fr-FR', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}); }
+function hashStr(str){ let h = 2166136261; for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).toUpperCase().padStart(8,'0'); }
+function membersFor(entity){ return state.members.filter(m => m.entity === entity); }
+function quorumPct(m){ const elig = membersFor(m.entity).length || 1; return Math.min(100, Math.round(((m.attendance || []).length / elig) * 100)); }
+function statusBadge(s){
+  if(s === 'planifiee') return '<span class="badge orange">Programmée</span>';
+  if(s === 'tenue') return '<span class="badge blue">En cours</span>';
+  return '<span class="badge green">Clôturée</span>';
+}
+function conditionBadge(c){
+  if(c === 'Neuf') return '<span class="badge green">Neuf</span>';
+  if(c === 'Bon') return '<span class="badge blue">Bon</span>';
+  if(c === 'À réviser') return '<span class="badge orange">À réviser</span>';
+  return '<span class="badge red">Hors service</span>';
+}
+function toast(msg, type='success'){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (type === 'error' ? 'error' : type === 'warn' ? 'warn' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.className = 'toast'; }, 2800);
+}
+
+/* ---------- Navigation / rendu ---------- */
+const TITLES = {
+  'gov:dash':['Module Gouvernance','Tableau de bord'],
+  'gov:meetings':['Module Gouvernance','Séances & émargement'],
+  'gov:meeting':['Module Gouvernance','Détail de la séance'],
+  'gov:ballots':['Module Gouvernance','Scrutins & votes'],
+  'gov:pv':['Module Gouvernance','Procès-verbaux'],
+  'gov:secretariat':['Module Gouvernance','Secrétariat & comptes rendus'],
+  'gov:adminMeeting':['Module Gouvernance','Réunion administrative'],
+  'gov:publications':['Module Gouvernance','Publications aux membres'],
+  'gov:checkin':['Module Gouvernance','Pointage en ligne'],
+  'pat:dash':['Module Patrimoine','Tableau de bord'],
+  'pat:inventory':['Module Patrimoine','Inventaire unifié'],
+  'pat:movements':['Module Patrimoine','Mouvements & audit']
+};
+
+function render(){
+  try{ if(GG_P){ GG_P.__ggUiMem = GG_P.__ggUiMem || {}; GG_P.__ggUiMem[GG_MODE] = {view:ui.view, meetingId:ui.meetingId, adminId:ui.adminId, checkinCode:ui.checkinCode}; } }catch(e){}
+  const key = ui.module + ':' + ui.view;
+  const t = TITLES[key] || ['GEGISS','Tableau de bord'];
+  $('#page-eyebrow').textContent = GG_MODE === 'pv' ? 'Module Procès-verbaux' : t[0];
+  $('#page-title').textContent = t[1];
+  $('#switch-gov').classList.toggle('active', ui.module === 'gov');
+  $('#switch-pat').classList.toggle('active', ui.module === 'pat');
+  $$('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.module === ui.module && b.dataset.view === ui.view));
+  if(!$('#entity-select').dataset.gg){ $('#entity-select').innerHTML = '<option value="' + esc(GG_ENT) + '">' + esc(GG_EGL) + '</option>'; $('#entity-select').dataset.gg = '1'; }
+  $('#entity-select').value = state.entity;
+  $('#rate-input').value = state.rate;
+  $('#content').innerHTML = ui.module === 'gov' ? renderGov() : renderPat();
+  updateSync();
+}
+
+function renderGov(){
+  if(ui.view === 'meeting') return renderMeeting();
+  if(ui.view === 'meetings') return renderMeetings();
+  if(ui.view === 'ballots') return renderBallots();
+  if(ui.view === 'pv') return renderPVList();
+  if(ui.view === 'secretariat') return renderSecretariat();
+  if(ui.view === 'adminMeeting') return renderAdminMeeting();
+  if(ui.view === 'publications') return renderPublications();
+  if(ui.view === 'checkin') return renderCheckin();
+  return renderGovDash();
+}
+function renderPat(){
+  if(ui.view === 'inventory') return renderInventory();
+  if(ui.view === 'movements') return renderMovements();
+  return renderPatDash();
+}
+
+/* ---------- MODULE A : Gouvernance ---------- */
+function renderGovDash(){
+  const ms = state.meetings.filter(m => m.entity === state.entity);
+  const bs = state.ballots.filter(b => b.entity === state.entity);
+  const avgQ = ms.length ? Math.round(ms.reduce((s,m) => s + quorumPct(m), 0) / ms.length) : 0;
+  const atQuorum = ms.filter(m => quorumPct(m) >= m.quorum).length;
+  const pendingPV = ms.filter(m => m.status !== 'planifiee' && !m.pv.locked).length;
+  const openB = bs.filter(b => b.status === 'ouvert').length;
+  const upcoming = ms.filter(m => m.status === 'planifiee').sort((a,b) => new Date(a.date) - new Date(b.date));
+  const openBallots = bs.filter(b => b.status === 'ouvert');
+
+  return `
+    <div class="page-head">
+      <div><h3>Vue d'ensemble de la gouvernance</h3><p>Pilotage des instances, quorum, procès-verbaux et scrutins de l'entité.</p></div>
+      <button class="btn btn-gold" data-action="new-meeting">+ Nouvelle séance</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="k-label">Séances programmées</div><div class="k-value">${upcoming.length}</div><div class="k-sub">${ms.length} séance(s) au total</div></div>
+      <div class="kpi green"><div class="k-label">Taux de quorum atteint</div><div class="k-value">${avgQ}%</div><div class="k-sub">${atQuorum}/${ms.length} séance(s) au quorum</div></div>
+      <div class="kpi orange"><div class="k-label">PV en attente de signature</div><div class="k-value">${pendingPV}</div><div class="k-sub">Double validation requise</div></div>
+      <div class="kpi red"><div class="k-label">Scrutins ouverts</div><div class="k-value">${openB}</div><div class="k-sub">Votes en cours</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h4>Prochaines séances</h4><button class="btn btn-sm btn-outline" data-module="gov" data-view="meetings">Tout voir</button></div>
+        ${upcoming.length ? upcoming.map(m => `
+          <div class="list-item">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div class="date-box"><b>${new Date(m.date).getDate()}</b><span>${new Date(m.date).toLocaleDateString('fr-FR',{month:'short'})}</span></div>
+              <div><h5>${esc(m.title)}</h5><p>${esc(m.type)} · ${esc(m.location)}</p></div>
+            </div>
+            <button class="btn btn-sm btn-outline" data-action="open-meeting" data-id="${m.id}">Ouvrir</button>
+          </div>`).join('') : '<div class="empty">Aucune séance programmée.</div>'}
+      </div>
+      <div class="card">
+        <div class="card-head"><h4>Scrutins ouverts</h4><span>${openBallots.length} actif(s)</span></div>
+        ${openBallots.length ? openBallots.map(b => {
+          const c = voteCounts(b); const total = Object.keys(b.votes).length || 0;
+          return `<div style="margin-bottom:14px">
+            <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px"><b style="font-size:12.5px;color:var(--navy)">${esc(b.title)}</b><span class="badge ${b.mode==='secret'?'gold':'blue'}">${b.mode==='secret'?'Bulletin secret':'Main levée'}</span></div>
+            <div class="progress"><i style="width:${total?Math.round(c.pour/total*100):0}%"></i></div>
+            <div class="small muted" style="margin-top:5px">${total} vote(s) · Pour ${c.pour} · Contre ${c.contre} · Abstention ${c.abstention}</div>
+          </div>`;
+        }).join('') : '<div class="empty">Aucun scrutin ouvert.</div>'}
+      </div>
+    </div>`;
+}
+
+function renderMeetings(){
+  const ms = state.meetings.filter(m => m.entity === state.entity);
+  return `
+    <div class="page-head">
+      <div><h3>Séances & émargement</h3><p>Créez une séance, pointez les membres et calculez le quorum en temps réel.</p></div>
+      <button class="btn btn-gold" data-action="new-meeting">+ Nouvelle séance</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Séance</th><th>Type</th><th>Date</th><th>Quorum</th><th>Statut</th><th></th></tr></thead>
+        <tbody>${ms.length ? ms.map(m => {
+          const q = quorumPct(m);
+          return `<tr>
+            <td><b>${esc(m.title)}</b><div class="small muted">${esc(m.location)}</div></td>
+            <td>${esc(m.type)}</td>
+            <td>${fmtDateTime(m.date)}</td>
+            <td><div style="min-width:110px"><div class="progress ${q >= m.quorum ? 'green' : ''}"><i style="width:${q}%"></i></div><div class="small muted" style="margin-top:4px">${q}% / ${m.quorum}%</div></div></td>
+            <td>${statusBadge(m.status)}</td>
+            <td class="right"><button class="btn btn-sm btn-outline" data-action="open-meeting" data-id="${m.id}">Ouvrir</button></td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="6" class="empty">Aucune séance enregistrée.</td></tr>'}</tbody>
+      </table></div>
+    </div>`;
+}
+
+function renderMeeting(){
+  let h = renderMeeting0();
+  const a = h.indexOf('<div class="card-head"><h4>Procès-verbal</h4>'), b = h.indexOf('<div class="card-head"><h4>Scrutins de la séance</h4>');
+  if(a < 0 || b < 0) return h;
+  if(GG_MODE === 'pv'){ const i = h.lastIndexOf('<div class="hr"></div>', b); return h.slice(0, i) + '</div></div>'; }
+  return h.slice(0, a) + '<div class="note">Le procès-verbal de cette séance se rédige, se signe et s’archive dans le module « Procès-verbaux ».</div><div class="hr"></div>' + h.slice(b);
+}
+function renderMeeting0(){
+  const m = state.meetings.find(x => x.id === ui.meetingId);
+  if(!m) return '<div class="empty">Séance introuvable.</div>';
+  const eligible = membersFor(m.entity);
+  const q = quorumPct(m);
+  const pv = m.pv;
+  const bs = state.ballots.filter(b => b.meetingId === m.id);
+
+  return `
+    <div class="page-head">
+      <div><button class="btn btn-sm btn-outline" data-action="back-meetings">← Retour</button>
+        <h3 style="margin-top:10px">${esc(m.title)}</h3>
+        <p>${esc(m.type)} · ${fmtDateTime(m.date)} · ${esc(m.location)}</p>
+      </div>
+      <div>${statusBadge(m.status)}</div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h4>Émargement numérique</h4><span>${(m.attendance||[]).length}/${eligible.length} membres</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px">
+          <div><div class="gauge-big">${q}%</div><div class="small muted">Quorum statutaire : ${m.quorum}%</div></div>
+          <span class="badge ${q >= m.quorum ? 'green' : 'orange'}">${q >= m.quorum ? 'Quorum atteint' : 'Quorum non atteint'}</span>
+        </div>
+        <div class="progress ${q >= m.quorum ? 'green' : ''}" style="height:12px"><i style="width:${q}%"></i></div>
+        <div class="hr"></div>
+        <div class="vote-form">
+          <input id="scan-input" placeholder="Scanner / saisir GEG-MBR-XXXX" autocomplete="off">
+          <button class="btn btn-navy" data-action="scan-member">Simuler le scan</button>
+        </div>
+        <div class="member-grid">
+          ${eligible.map(mem => {
+            const present = (m.attendance||[]).includes(mem.matricule);
+            return `<div class="member-pill ${present?'present':''}">
+              <div><b>${esc(mem.nom)}</b><small>${esc(mem.matricule)} · ${esc(mem.role)}</small></div>
+              <button class="tick" data-action="toggle-attendance" data-id="${mem.matricule}" title="Pointer">✓</button>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="note" style="margin-top:10px">Le scan est simulé : saisissez le matricule d'un membre puis validez. Chaque pointage est horodaté dans le journal d'audit.</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h4>Ordre du jour</h4></div>
+        <div style="white-space:pre-line;font-size:12.5px;color:#33465E">${esc(m.agenda)}</div>
+        <div class="hr"></div>
+        <div class="card-head"><h4>Procès-verbal</h4><span>${pv.locked ? 'Verrouillé' : 'Brouillon'}</span></div>
+        <div class="pv-box ${pv.locked?'locked':''}">
+          <textarea id="pv-content" ${pv.locked?'readonly':''} style="width:100%;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical" placeholder="Rédigez les résolutions adoptées...">${esc(pv.content)}</textarea>
+          ${pv.locked ? `<div class="hash">Empreinte d'intégrité : ${esc(pv.hash)} · ${fmtDateTime(pv.signedAt)}</div>` : ''}
+          <div class="sign-row">
+            <div class="sign-chip ${pv.sg?'done':''}">${pv.sg?'✓':'○'} Secrétaire Général${pv.signers&&pv.signers.sg?' — '+esc(pv.signers.sg.nom):''}</div>
+            <div class="sign-chip ${pv.pres?'done':''}">${pv.pres?'✓':'○'} Pasteur${pv.signers&&pv.signers.pres?' — '+esc(pv.signers.pres.nom):''}</div>
+          </div>
+          <div class="sign-row">
+            ${!pv.locked ? `<button class="btn btn-sm btn-outline" data-action="save-pv">Enregistrer le brouillon</button>
+            <button class="btn btn-sm btn-navy" data-action="sign-sg">Signer SG</button>
+            <button class="btn btn-sm btn-gold" data-action="sign-pres">Signer Pasteur</button>` : ''}
+            <button class="btn btn-sm btn-outline" data-action="send-ged" ${!pv.locked?'disabled style="opacity:.5"':''}>Envoyer vers la GED</button>
+            ${pv.ged ? '<span class="badge green">Archivé GED</span>' : ''}
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="card-head"><h4>Scrutins de la séance</h4><button class="btn btn-sm btn-outline" data-action="new-ballot" data-id="${m.id}">+ Créer</button></div>
+        ${bs.length ? bs.map(b => ballotCard(b)).join('') : '<div class="empty">Aucun scrutin lié à cette séance.</div>'}
+      </div>
+    </div>`;
+}
+
+function voteCounts(b){
+  const c = {pour:0, contre:0, abstention:0};
+  Object.values(b.votes || {}).forEach(v => { if(c[v] !== undefined) c[v]++; });
+  return c;
+}
+
+function ballotCard(b){
+  const c = voteCounts(b);
+  const total = Object.keys(b.votes || {}).length;
+  const pct = (n) => total ? Math.round(n / total * 100) : 0;
+  return `<div class="ballot">
+    <div class="ballot-head">
+      <div><h5>${esc(b.title)}</h5><div class="small muted">${b.mode === 'secret' ? 'Bulletin secret' : 'Main levée'} · ${total} votant(s)</div></div>
+      <span class="badge ${b.status === 'ouvert' ? 'green' : 'gray'}">${b.status === 'ouvert' ? 'Ouvert' : 'Clôturé'}</span>
+    </div>
+    ${b.status === 'ouvert' ? `<div class="vote-form">
+      <input id="vote-${b.id}" placeholder="Matricule du votant" autocomplete="off">
+      <button class="btn btn-sm btn-gold" data-action="vote" data-id="${b.id}" data-choice="pour">Pour</button>
+      <button class="btn btn-sm btn-outline" data-action="vote" data-id="${b.id}" data-choice="contre">Contre</button>
+      <button class="btn btn-sm btn-outline" data-action="vote" data-id="${b.id}" data-choice="abstention">Abstention</button>
+    </div>` : ''}
+    <div class="result-row"><span>Pour</span><div class="progress green"><i style="width:${pct(c.pour)}%"></i></div><span>${c.pour}</span></div>
+    <div class="result-row"><span>Contre</span><div class="progress red"><i style="width:${pct(c.contre)}%"></i></div><span>${c.contre}</span></div>
+    <div class="result-row"><span>Abstention</span><div class="progress"><i style="width:${pct(c.abstention)}%"></i></div><span>${c.abstention}</span></div>
+    ${b.status === 'ouvert' ? `<button class="btn btn-sm btn-outline" data-action="close-ballot" data-id="${b.id}" style="margin-top:8px">Clôturer le scrutin</button>` : ''}
+  </div>`;
+}
+
+function renderBallots(){
+  const bs = state.ballots.filter(b => b.entity === state.entity);
+  return `
+    <div class="page-head"><div><h3>Scrutins & votes sécurisés</h3><p>Contrôle anti-doublon par matricule et dépouillement instantané.</p></div></div>
+    <div class="grid-3">
+      ${bs.length ? bs.map(b => {
+        const m = state.meetings.find(x => x.id === b.meetingId);
+        return `<div class="card">${ballotCard(b)}<div class="small muted" style="margin-top:8px">Séance : ${esc(m ? m.title : '—')}</div></div>`;
+      }).join('') : '<div class="empty">Aucun scrutin.</div>'}
+    </div>`;
+}
+
+function renderPVList(){
+  const ms = state.meetings.filter(m => m.entity === state.entity);
+  return `
+    <div class="page-head"><div><h3>Procès-verbaux & archivage</h3><p>Double signature, verrouillage et envoi vers la GED.</p></div><button class="btn btn-gold" data-action="new-meeting">+ Nouvelle séance</button></div>
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Séance</th><th>Date</th><th>Signatures</th><th>Statut</th><th>GED</th><th></th></tr></thead>
+      <tbody>${ms.length ? ms.map(m => `<tr>
+        <td><b>${esc(m.title)}</b></td>
+        <td>${fmtDate(m.date)}</td>
+        <td>${m.pv.sg?'SG ✓':'SG ○'} · ${m.pv.pres?'Pasteur ✓':'Pasteur ○'}</td>
+        <td>${m.pv.locked ? '<span class="badge green">Verrouillé</span>' : '<span class="badge orange">En attente</span>'}</td>
+        <td>${m.pv.ged ? '<span class="badge blue">Archivé</span>' : '<span class="badge gray">Non envoyé</span>'}</td>
+        <td class="right"><button class="btn btn-sm btn-outline" data-action="open-meeting" data-id="${m.id}">Ouvrir</button></td>
+      </tr>`).join('') : '<tr><td colspan="6" class="empty">Aucun PV.</td></tr>'}</tbody>
+    </table></div></div>`;
+}
+
+
+/* ---------- Secrétariat : réunions administratives & comptes rendus ---------- */
+function reportStatusBadge(st){
+  const map = {
+    draft:['gray','Brouillon'],
+    review:['orange','En validation'],
+    corrections:['red','Corrections demandées'],
+    approved:['blue','Approuvé'],
+    published:['green','Publié aux membres']
+  };
+  const v = map[st] || map.draft;
+  return `<span class="badge ${v[0]}">${v[1]}</span>`;
+}
+function reviewLabel(key){
+  return key === 'pasteur' ? 'Pasteur' : key === 'premierAncien' ? '1er Ancien' : 'Ancien en charge du secrétariat';
+}
+function buildReport(am){
+  const present = (am.attendance || []).map(a => a.nom + (a.status === 'late' ? ' (retard)' : '')).join(', ');
+  const lines = [];
+  lines.push('COMPTE RENDU — ' + am.title);
+  lines.push('Date : ' + fmtDate(am.date));
+  lines.push('Heure de début : ' + (am.startTime || '—') + ' — Heure de fin : ' + (am.endTime || '—'));
+  lines.push('Lieu : ' + (am.location || '—'));
+  lines.push('');
+  lines.push("Chant d'ouverture : " + (am.openingHymn || '—'));
+  lines.push('Méditation : ' + (am.meditationBy || '—'));
+  lines.push('Prière : ' + (am.prayerBy || '—'));
+  lines.push('Membres présents : ' + (present || '—'));
+  lines.push('');
+  lines.push('ORDRE DU JOUR');
+  (am.agenda || []).forEach((point, i) => {
+    lines.push((i + 1) + '. ' + point.title);
+    if(point.dept || point.resp || point.plan){ lines.push('   Département : ' + (point.dept || '—') + ' | Activité : ' + (point.activite || '—') + ' | Responsable : ' + (point.resp || '—')); lines.push('   Plan d\'action : ' + (point.plan || '—')); }
+    if(point.interventions && point.interventions.length){
+      lines.push('   Interventions :');
+      point.interventions.forEach(it => lines.push('   - ' + it.nom + ' : ' + it.summary));
+    }
+  });
+  lines.push('');
+  lines.push('CONCLUSION');
+  lines.push(am.report.conclusion || '—');
+  lines.push('');
+  lines.push('Chant de clôture : ' + (am.closingHymn || '—'));
+  return lines.join('\n');
+}
+function checkIn(code, matricule){
+  code = String(code || '').trim().toUpperCase();
+  matricule = String(matricule || '').trim().toUpperCase();
+  const am = state.adminMeetings.find(a => String(a.accessCode).toUpperCase() === code);
+  if(!am) return toast('Code de réunion inconnu.', 'error');
+  const mem = state.members.find(m => m.matricule === matricule && m.entity === am.entity);
+  if(!mem) return toast('Matricule inconnu pour cette entité.', 'error');
+  if(!mem.committee) return toast('Cet espace est réservé aux membres du comité.', 'error');
+  if(am.attendance.some(a => a.matricule === matricule)) return toast('Votre présence est déjà pointée.', 'warn');
+  const start = new Date(am.date + 'T' + am.startTime + ':00');
+  const now = new Date();
+  const late = now.getTime() > start.getTime() + 15 * 60000;
+  am.attendance.push({matricule, nom:mem.nom, at:now.toISOString(), status:late ? 'late' : 'present'});
+  saveState();
+  ui.view = 'adminMeeting'; ui.adminId = am.id; render();
+  toast('Présence pointée' + (late ? ' avec retard.' : '.'));
+}
+function renderSecretariat(){
+  const ams = state.adminMeetings.filter(a => a.entity === state.entity);
+  const dispatched = ams.filter(a => a.agendaDispatched).length;
+  const pending = ams.filter(a => a.report.status === 'review' || a.report.status === 'corrections').length;
+  const published = ams.filter(a => a.report.status === 'published').length;
+  return `
+    <div class="page-head">
+      <div><h3>Secrétariat des réunions administratives</h3><p>Diffusion de l'ordre du jour, pointage en ligne, rédaction, validation et publication des comptes rendus.</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" data-action="import-acts">📋 Points à traiter (activités des départements)</button><button class="btn btn-gold" data-action="new-admin-meeting">+ Nouvelle réunion</button></div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="k-label">Réunions administratives</div><div class="k-value">${ams.length}</div><div class="k-sub">Comité de l'entité</div></div>
+      <div class="kpi green"><div class="k-label">Ordres du jour diffusés</div><div class="k-value">${dispatched}</div><div class="k-sub">Envoyés au groupe du comité</div></div>
+      <div class="kpi orange"><div class="k-label">CR en validation</div><div class="k-value">${pending}</div><div class="k-sub">Pasteur, 1er Ancien, Secrétariat</div></div>
+      <div class="kpi"><div class="k-label">CR publiés</div><div class="k-value">${published}</div><div class="k-sub">Visibles par les membres</div></div>
+    </div>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Réunion</th><th>Date</th><th>Ordre du jour</th><th>Présences</th><th>Compte rendu</th><th></th></tr></thead>
+        <tbody>${ams.length ? ams.map(am => `<tr>
+          <td><b>${esc(am.title)}</b><div class="small muted">${esc(am.location)} · Code ${esc(am.accessCode)}</div></td>
+          <td>${fmtDate(am.date)}<div class="small muted">${esc(am.startTime)} — ${esc(am.endTime)}</div></td>
+          <td>${am.agendaDispatched ? '<span class="badge green">Diffusé</span>' : '<span class="badge orange">À diffuser</span>'}</td>
+          <td>${(am.attendance||[]).length} présent(s)</td>
+          <td>${reportStatusBadge(am.report.status)}</td>
+          <td class="right"><button class="btn btn-sm btn-outline" data-action="open-admin-meeting" data-id="${am.id}">Ouvrir</button></td>
+        </tr>`).join('') : '<tr><td colspan="6" class="empty">Aucune réunion administrative.</td></tr>'}</tbody>
+      </table></div>
+    </div>`;
+}
+function renderAdminMeeting(){
+  const am = state.adminMeetings.find(a => a.id === ui.adminId);
+  if(!am) return '<div class="empty">Réunion introuvable.</div>';
+  const committee = membersFor(am.entity).filter(m => m.committee);
+  const reviews = am.report.reviews || {};
+  const allApproved = Object.values(reviews).every(r => r.status === 'approved');
+  const locked = am.report.status === 'published';
+  const steps = [['draft','Rédaction'],['review','Validation'],['approved','Approuvé'],['published','Publié']];
+  const statusIndex = am.report.status === 'corrections' ? 1 : steps.findIndex(x => x[0] === am.report.status);
+  return `
+    <div class="page-head">
+      <div><button class="btn btn-sm btn-outline" data-action="back-secretariat">← Secrétariat</button>
+        <h3 style="margin-top:10px">${esc(am.title)}</h3>
+        <p>${fmtDate(am.date)} · ${esc(am.startTime)} — ${esc(am.endTime)} · ${esc(am.location)}</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${reportStatusBadge(am.report.status)}<span class="access-code">${esc(am.accessCode)}</span></div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head"><h4>Déroulement & ordre du jour</h4><span>${am.agendaDispatched ? 'Diffusé au comité' : 'Non diffusé'}</span></div>
+          <div class="toolbar">
+            <button class="btn btn-sm btn-navy" data-action="open-checkin" data-id="${am.id}">Pointage en ligne</button>
+            <button class="btn btn-sm btn-outline" data-action="copy-checkin" data-id="${am.id}">Copier le lien</button>
+            <button class="btn btn-sm btn-gold" data-action="dispatch-agenda" data-id="${am.id}">${am.agendaDispatched ? 'Rediffuser l\'ODJ' : 'Diffuser l\'ODJ'}</button>
+          </div>
+          ${(am.agenda||[]).map((point, i) => `<div class="agenda-point">
+            <div style="display:flex;justify-content:space-between;gap:8px"><h5>${i+1}. ${esc(point.title)}</h5><button class="btn btn-sm btn-outline" data-action="add-intervention" data-id="${am.id}" data-point="${point.id}">+ Intervention</button></div>
+            ${(point.dept || point.resp || point.plan) ? `<div class="small" style="margin:2px 0 8px;line-height:1.6"><b>Département :</b> ${esc(point.dept || '—')} · <b>Activité :</b> ${esc(point.activite || '—')}${point.date ? ' (' + esc(fmtDate(point.date)) + ')' : ''}<br><b>Responsable :</b> ${esc(point.resp || '—')}<br><b>Plan d'action :</b> ${esc(point.plan || '—')}</div>` : ''}
+            ${(point.interventions||[]).length ? point.interventions.map(it => `<div class="intervention"><b>${esc(it.nom)}</b> — ${esc(it.summary)}</div>`).join('') : '<div class="small muted">Aucune intervention enregistrée.</div>'}
+          </div>`).join('')}
+        </div>
+        <div class="card">
+          <div class="card-head"><h4>Présences en ligne</h4><span>${(am.attendance||[]).length}/${committee.length} membres</span></div>
+          ${(am.attendance||[]).length ? `<div class="table-wrap"><table><thead><tr><th>Membre</th><th>Heure</th><th>Statut</th></tr></thead><tbody>
+            ${am.attendance.map(a => `<tr><td><b>${esc(a.nom)}</b><div class="small muted">${esc(a.matricule)}</div></td><td>${new Date(a.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</td><td>${a.status === 'late' ? '<span class="badge orange">Retard</span>' : '<span class="badge green">Présent</span>'}</td></tr>`).join('')}
+          </tbody></table></div>` : '<div class="empty">Aucun pointage. Ouvrez l\'espace de pointage en ligne.</div>'}
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head"><h4>Compte rendu</h4><span>Version ${am.report.version || 1}</span></div>
+          <div class="workflow">${steps.map((st, i) => `<div class="step ${i <= statusIndex ? 'done' : ''} ${i === statusIndex ? 'active' : ''}">${st[1]}</div>`).join('')}</div>
+          <form data-form="admin-report">
+            <div class="form-grid">
+              <div class="field"><label>Heure de début</label><input name="startTime" type="time" value="${esc(am.startTime)}" ${locked?"readonly":""}></div>
+              <div class="field"><label>Heure de fin</label><input name="endTime" type="time" value="${esc(am.endTime)}" ${locked?"readonly":""}></div>
+              <div class="field"><label>Chant d'ouverture</label><input name="openingHymn" value="${esc(am.openingHymn)}" ${locked?"readonly":""}></div>
+              <div class="field"><label>Chant de clôture</label><input name="closingHymn" value="${esc(am.closingHymn)}" ${locked?"readonly":""}></div>
+              <div class="field"><label>Méditation par</label><input name="meditationBy" value="${esc(am.meditationBy)}" ${locked?"readonly":""}></div>
+              <div class="field"><label>Prière par</label><input name="prayerBy" value="${esc(am.prayerBy)}" ${locked?"readonly":""}></div>
+              <div class="field full"><label>Conclusion</label><textarea name="conclusion" ${locked?"readonly":""}>${esc(am.report.conclusion)}</textarea></div>
+              <div class="field full"><label>Texte du compte rendu</label><textarea name="content" style="min-height:220px" ${locked?"readonly":""}>${esc(am.report.content)}</textarea></div>
+            </div>
+            <div class="sign-row">
+              ${!locked ? `<button type="button" class="btn btn-sm btn-outline" data-action="generate-report">Générer automatiquement</button>
+              <button type="submit" class="btn btn-sm btn-navy">Enregistrer</button>` : '<span class="badge green">Compte rendu publié — lecture seule</span>'}
+              ${!locked && (am.report.status === 'draft' || am.report.status === 'corrections') ? `<button type="button" class="btn btn-sm btn-gold" data-action="submit-report">Soumettre pour validation</button>` : ''}
+              ${!locked && am.report.status === 'approved' ? `<button type="button" class="btn btn-sm btn-gold" data-action="publish-report">Publier aux membres</button>` : ''}
+            </div>
+          </form>
+          ${am.report.status === 'published' ? `<div class="note" style="margin-top:10px">Publié le ${fmtDateTime(am.report.publishedAt)}. Le compte rendu est visible dans l'espace membres.</div>` : ''}
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head"><h4>Circuit de validation</h4><span>${allApproved ? 'Toutes les validations obtenues' : 'En attente'}</span></div>
+          ${Object.keys(reviews).map(key => {
+            const r = reviews[key];
+            return `<div class="review-card ${r.status === 'approved' ? 'done' : r.status === 'changes' ? 'changes' : ''}">
+              <div class="review-head"><b>${reviewLabel(key)}</b>${r.status === 'approved' ? '<span class="badge green">Approuvé</span>' : r.status === 'changes' ? '<span class="badge red">Correction</span>' : '<span class="badge gray">En attente</span>'}</div>
+              ${r.comment ? `<div class="review-comment">« ${esc(r.comment)} »</div>` : ''}
+              ${am.report.status === 'review' && r.status === 'pending' ? `<div style="display:flex;gap:7px;margin-top:8px"><button class="btn btn-sm btn-outline" data-action="review-report" data-id="${am.id}" data-review="${key}" data-decision="approve">Approuver</button><button class="btn btn-sm btn-outline" data-action="review-report" data-id="${am.id}" data-review="${key}" data-decision="changes">Demander correction</button></div>` : ''}
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="card">
+          <div class="card-head"><h4>Amendes du comité</h4><span>${am.fines.length ? am.fines.length + ' membre(s)' : 'Générées à la publication'}</span></div>
+          ${am.fines.length ? `<div class="table-wrap"><table><thead><tr><th>Membre</th><th>Motif</th><th>Montant</th><th>Statut</th><th></th></tr></thead><tbody>
+            ${am.fines.map(f => `<tr><td><b>${esc(f.nom)}</b></td><td>${esc(f.type)}</td><td>${fmtUSD(f.amountUSD)}<div class="small muted">${fmtCDF(f.amountUSD)}</div></td><td>${f.status === 'payée' ? '<span class="badge green">Payée</span>' : '<span class="badge red">Impayée</span>'}</td><td class="right">${f.status !== 'payée' ? `<button class="btn btn-sm btn-outline" data-action="pay-fine" data-id="${am.id}" data-member="${f.matricule}">Marquer payée</button>` : ''}</td></tr>`).join('')}
+          </tbody></table></div><div class="right" style="margin-top:8px"><span class="mini-label">Total</span> <span class="fine-total">${fmtUSD(am.fines.reduce((x,f)=>x+Number(f.amountUSD||0),0))}</span></div>` : '<div class="empty">Les amendes seront calculées automatiquement après publication du compte rendu.</div>'}
+        </div>
+      </div>
+    </div>`;
+}
+function renderPublications(){
+  const published = state.adminMeetings.filter(a => a.entity === state.entity && a.report.status === 'published');
+  return `
+    <div class="page-head"><div><h3>Publications aux membres</h3><p>Comptes rendus validés et publiés par le secrétariat.</p></div></div>
+    ${published.length ? published.map(am => `<div class="card" style="margin-bottom:16px">
+      <div class="card-head"><div><h4>${esc(am.title)}</h4><div class="small muted">${fmtDate(am.date)} · Publié le ${fmtDateTime(am.report.publishedAt)}</div></div><button class="btn btn-sm btn-outline" data-action="print-report" data-id="${am.id}">Imprimer</button></div>
+      <div class="report-pre">${esc(am.report.content)}</div>
+    </div>`).join('') : '<div class="card"><div class="empty">Aucun compte rendu publié pour le moment.</div></div>'}`;
+}
+function renderCheckin(){
+  return `
+    <div class="checkin-wrap">
+      <div style="margin-bottom:10px"><button class="btn btn-sm btn-outline" data-action="back-secretariat">← Secrétariat</button></div>
+      <div class="checkin-hero"><h3>Espace de pointage en ligne</h3><p>Accédez à la réunion avec le code communiqué par le secrétariat, puis pointez votre présence.</p></div>
+      <div class="card">
+        <form data-form="checkin">
+          <div class="form-grid">
+            <div class="field full"><label>Code d'accès de la réunion</label><input name="code" id="checkin-code" placeholder="Ex. GEG-ADM-4821" value="${esc(ui.checkinCode || '')}" required></div>
+            <div class="field full"><label>Matricule du membre</label><input name="matricule" placeholder="Ex. GEG-MBR-1001" required></div>
+          </div>
+          <div style="margin-top:14px"><button class="btn btn-gold" type="submit">Pointer ma présence</button></div>
+        </form>
+        <div class="note" style="margin-top:14px">Le pointage est horodaté. Un retard est enregistré si l'arrivée dépasse l'heure de début de plus de 15 minutes. Les données restent dans le navigateur (démo hors-ligne).</div>
+      </div>
+    </div>`;
+}
+function collectReportForm(am){
+  const f = $('form[data-form="admin-report"]');
+  if(!f) return;
+  const fd = new FormData(f);
+  am.startTime = fd.get('startTime') || am.startTime;
+  am.endTime = fd.get('endTime') || am.endTime;
+  am.openingHymn = fd.get('openingHymn') || '';
+  am.closingHymn = fd.get('closingHymn') || '';
+  am.meditationBy = fd.get('meditationBy') || '';
+  am.prayerBy = fd.get('prayerBy') || '';
+  am.report.conclusion = fd.get('conclusion') || '';
+  am.report.content = fd.get('content') || '';
+}
+function generateReport(){
+  const am = state.adminMeetings.find(a => a.id === ui.adminId);
+  if(!am) return;
+  collectReportForm(am);
+  am.report.content = buildReport(am);
+  saveState(); render(); toast('Compte rendu généré automatiquement.');
+}
+function submitReport(){
+  const am = state.adminMeetings.find(a => a.id === ui.adminId);
+  if(!am) return;
+  collectReportForm(am);
+  if(!am.report.content.trim()) am.report.content = buildReport(am);
+  am.report.status = 'review';
+  am.report.submittedAt = new Date().toISOString();
+  Object.keys(am.report.reviews).forEach(k => { am.report.reviews[k] = {status:'pending', comment:'', at:null}; });
+  saveState(); render(); toast('Compte rendu soumis au Pasteur, au 1er Ancien et au Secrétariat.');
+}
+function finalizeReview(am){
+  const rs = Object.values(am.report.reviews);
+  if(rs.some(r => r.status === 'changes')) am.report.status = 'corrections';
+  else if(rs.every(r => r.status === 'approved')) am.report.status = 'approved';
+  else am.report.status = 'review';
+}
+function reviewReport(id, key, decision){
+  const am = state.adminMeetings.find(a => a.id === id);
+  if(!am) return;
+  if(decision === 'changes'){
+    openModal('Demander une correction', `<form data-form="review"><input type="hidden" name="id" value="${id}"><input type="hidden" name="review" value="${key}"><div class="field"><label>Observation pour le secrétariat</label><textarea name="comment" required placeholder="Précisez la correction attendue..."></textarea></div><div class="modal-foot" style="padding:18px 0 0;border:0"><button type="button" class="btn btn-outline" data-action="close-modal">Annuler</button><button class="btn btn-gold" type="submit">Envoyer la correction</button></div></form>`);
+    return;
+  }
+  am.report.reviews[key] = {status:'approved', comment:'', at:new Date().toISOString()};
+  finalizeReview(am); saveState(); render(); toast('Validation enregistrée.');
+}
+function publishReport(){
+  const am = state.adminMeetings.find(a => a.id === ui.adminId);
+  if(!am) return;
+  if(am.report.status !== 'approved') return toast('Toutes les validations doivent être obtenues.', 'error');
+  am.report.status = 'published';
+  am.report.publishedAt = new Date().toISOString();
+  generateFines(am);
+  saveState(); render(); toast('Compte rendu publié aux membres.');
+}
+function generateFines(am){
+  if(am.fines.length) return;
+  const committee = state.members.filter(m => m.entity === am.entity && m.committee);
+  am.fines = committee.map(m => {
+    const att = am.attendance.find(a => a.matricule === m.matricule);
+    if(!att) return {matricule:m.matricule, nom:m.nom, type:'Absence non justifiée', amountUSD:10, status:'impayée'};
+    if(att.status === 'late') return {matricule:m.matricule, nom:m.nom, type:'Retard', amountUSD:5, status:'impayée'};
+    return null;
+  }).filter(Boolean);
+}
+function payFine(amId, matricule){
+  const am = state.adminMeetings.find(a => a.id === amId);
+  if(!am) return;
+  const f = am.fines.find(x => x.matricule === matricule);
+  if(f){ f.status = 'payée'; saveState(); render(); toast('Amende marquée comme payée.'); }
+}
+function openCheckinFor(id){
+  const am = state.adminMeetings.find(a => a.id === id);
+  if(!am) return;
+  ui.view = 'checkin'; ui.checkinCode = am.accessCode; render();
+}
+function copyCheckinLink(id){
+  const am = state.adminMeetings.find(a => a.id === id);
+  if(!am) return;
+  const url = location.href.split('?')[0] + '?checkin=' + encodeURIComponent(am.accessCode);
+  const done = () => toast('Lien de pointage copié.');
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done).catch(() => { prompt('Lien de pointage :', url); });
+  } else { prompt('Lien de pointage :', url); }
+}
+function dispatchAgenda(id){
+  const am = state.adminMeetings.find(a => a.id === id);
+  if(!am) return;
+  am.agendaDispatched = true; am.dispatchedAt = new Date().toISOString(); saveState();
+  openModal('Ordre du jour diffusé', `<p class="note">L'ordre du jour a été marqué comme diffusé au groupe du comité.</p><div style="margin-top:12px">${am.agenda.map((p,i)=>`<div class="intervention"><b>${i+1}. ${esc(p.title)}</b></div>`).join('')}</div>`, `<button class="btn btn-gold" data-action="close-modal">Fermer</button>`);
+  render();
+}
+function importActs(){
+  const d = GG_DB(); if(!d) return toast('Base de l\'application indisponible.', 'error');
+  const nz = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  const mine = nz(GG_EGL), today = new Date().toISOString().slice(0,10);
+  const acts = (d.acts || []).filter(a => a && a.nom && (!a.egl || nz(a.egl) === mine) && a.etat !== 'Réalisée');
+  if(!acts.length) return toast('Aucune activité de département à traiter.', 'warn');
+  let am = state.adminMeetings.find(x => x.pts && !x.agendaDispatched && x.entity === state.entity);
+  let created = false;
+  if(!am){
+    am = {id:'am' + state.counters.admin++, entity:state.entity, title:'Réunion du comité — points à traiter', date:today, startTime:'18:00', endTime:'20:00', location:'À préciser par le secrétariat',
+      accessCode:'GEG-ADM-' + Math.floor(1000 + Math.random() * 9000), agenda:[], agendaDispatched:false, dispatchedAt:null, openingHymn:'', closingHymn:'', meditationBy:'', prayerBy:'', attendance:[],
+      report:{content:'', conclusion:'', status:'draft', reviews:{pasteur:{status:'pending',comment:'',at:null}, premierAncien:{status:'pending',comment:'',at:null}, secretaireAncien:{status:'pending',comment:'',at:null}}, submittedAt:null, publishedAt:null, version:1},
+      fines:[], createdAt:new Date().toISOString(), pts:true};
+    state.adminMeetings.unshift(am); created = true;
+  }
+  const key = a => String(a.id || (a.nom + '|' + (a.date || '')));
+  const have = new Set((am.agenda || []).map(p => p.srcId).filter(Boolean));
+  const fresh = acts.filter(a => !have.has(key(a))).sort((x, y) => String(x.dept || '').localeCompare(String(y.dept || '')) || String(x.date || '').localeCompare(String(y.date || '')));
+  let n = am.agenda.length;
+  fresh.forEach(a => {
+    const dep = (d.depts || []).find(x => nz(x.nom) === nz(a.dept) && (!x.egl || nz(x.egl) === mine));
+    n++;
+    am.agenda.push({id:'ap' + n + '_' + Math.random().toString(36).slice(2, 6), title:(a.dept || 'Département') + ' — ' + a.nom, dept:a.dept || '', activite:a.nom,
+      resp:a.resp || (dep && dep.resp) || '', plan:a.plan || '', date:a.date || '', lieu:a.lieu || '', srcId:key(a), interventions:[]});
+  });
+  saveState(); ui.view = 'adminMeeting'; ui.adminId = am.id; render();
+  toast(fresh.length ? fresh.length + ' point(s) à traiter ajouté(s) à l\'ordre du jour du comité.' : 'L\'ordre du jour est déjà à jour.');
+}
+function adminMeetingForm(){
+  const code = 'GEG-ADM-' + Math.floor(1000 + Math.random() * 9000);
+  openModal('Nouvelle réunion administrative', `
+    <form data-form="admin-meeting">
+      <div class="form-grid">
+        <div class="field full"><label>Intitulé</label><input name="title" required placeholder="Ex. Réunion administrative du comité"></div>
+        <div class="field"><label>Date</label><input type="date" name="date" required></div>
+        <div class="field"><label>Code d'accès</label><input name="accessCode" value="${code}" required></div>
+        <div class="field"><label>Heure de début</label><input type="time" name="startTime" value="09:00" required></div>
+        <div class="field"><label>Heure de fin</label><input type="time" name="endTime" value="11:00" required></div>
+        <div class="field full"><label>Lieu / lien</label><input name="location" required placeholder="Salle ou lien de visioconférence"></div>
+        <div class="field full"><label>Ordre du jour (un point par ligne)</label><textarea name="agenda" required placeholder="Programme du culte&#10;Logistique&#10;Budget"></textarea></div>
+      </div>
+      <div class="modal-foot" style="padding:18px 0 0;border:0"><button type="button" class="btn btn-outline" data-action="close-modal">Annuler</button><button class="btn btn-gold" type="submit">Créer la réunion</button></div>
+    </form>`);
+}
+function interventionForm(amId, pointId){
+  const am = state.adminMeetings.find(a => a.id === amId);
+  if(!am) return;
+  const committee = membersFor(am.entity).filter(m => m.committee);
+  openModal('Ajouter une intervention', `
+    <form data-form="intervention">
+      <input type="hidden" name="amId" value="${amId}"><input type="hidden" name="pointId" value="${pointId}">
+      <div class="field"><label>Membre intervenant</label><select name="matricule">${committee.map(m => `<option value="${m.matricule}">${esc(m.nom)} — ${esc(m.role)}</option>`).join('')}</select></div>
+      <div class="field" style="margin-top:12px"><label>Résumé de l'intervention</label><textarea name="summary" required placeholder="Point abordé, position ou décision..."></textarea></div>
+      <div class="modal-foot" style="padding:18px 0 0;border:0"><button type="button" class="btn btn-outline" data-action="close-modal">Annuler</button><button class="btn btn-gold" type="submit">Ajouter</button></div>
+    </form>`);
+}
+function printReport(id){
+  const am = state.adminMeetings.find(a => a.id === id);
+  if(!am) return;
+  const w = window.open('', '_blank', 'width=760,height=900');
+  if(!w) return toast('Autorisez les fenêtres pop-up.', 'warn');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Compte rendu</title><style>body{font-family:Arial,sans-serif;max-width:720px;margin:30px auto;line-height:1.55;color:#17263A}h1{font-size:18px;color:#0B1F3A}pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:13px}</style></head><body><h1>GEGISS — Compte rendu</h1><pre>' + esc(am.report.content) + '</pre></body></html>');
+  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+}
+
+/* ---------- MODULE B : Patrimoine ---------- */
+function assetTotal(a){ return Number(a.qty || 0) * Number(a.unitValue || 0); }
+function filteredAssets(){
+  const q = (ui.search || '').toLowerCase();
+  return state.assets.filter(a => a.entity === state.entity)
+    .filter(a => ui.category === 'all' || a.category === ui.category)
+    .filter(a => !q || (a.code + ' ' + a.designation + ' ' + a.assignee + ' ' + a.category).toLowerCase().includes(q));
+}
+function renderPatDash(){
+  const as = state.assets.filter(a => a.entity === state.entity);
+  const total = as.reduce((s,a) => s + assetTotal(a), 0);
+  const activeImmo = as.filter(a => a.type === 'immo' && a.condition !== 'Hors service').length;
+  const critical = as.filter(a => Number(a.qty) <= Number(a.threshold));
+  const maintenance = as.filter(a => a.condition === 'À réviser').length;
+  const cats = ['Immobilier','Véhicules','Informatique','Mobilier','Consommables'];
+  return `
+    <div class="page-head">
+      <div><h3>Vue d'ensemble du patrimoine</h3><p>Valorisation, inventaire et alertes de stock de l'entité.</p></div>
+      <button class="btn btn-gold" data-action="new-asset">+ Ajouter un bien</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="k-label">Valeur totale du patrimoine</div><div class="k-value" style="font-size:21px">${fmtUSD(total)}</div><div class="k-sub">${fmtCDF(total)}</div></div>
+      <div class="kpi green"><div class="k-label">Immobilisations actives</div><div class="k-value">${activeImmo}</div><div class="k-sub">Biens durables en service</div></div>
+      <div class="kpi orange"><div class="k-label">Articles en seuil critique</div><div class="k-value">${critical.length}</div><div class="k-sub">Quantité ≤ seuil d'alerte</div></div>
+      <div class="kpi red"><div class="k-label">Équipements en maintenance</div><div class="k-value">${maintenance}</div><div class="k-sub">État « À réviser »</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h4>Répartition par catégorie</h4><span>Valeur USD</span></div>
+        ${cats.map(c => {
+          const sum = as.filter(a => a.category === c).reduce((s,a) => s + assetTotal(a), 0);
+          const pct = total ? Math.round(sum / total * 100) : 0;
+          return `<div style="margin-bottom:12px"><div class="gauge-row"><span>${c}</span><b style="color:var(--navy)">${fmtUSD(sum)} · ${pct}%</b></div><div class="progress"><i style="width:${pct}%"></i></div></div>`;
+        }).join('')}
+      </div>
+      <div class="card">
+        <div class="card-head"><h4>Alertes de stock</h4><span>${critical.length} article(s)</span></div>
+        ${critical.length ? critical.map(a => `<div class="list-item">
+          <div><h5>${esc(a.designation)}</h5><p>${esc(a.code)} · ${a.qty} en stock / seuil ${a.threshold}</p></div>
+          <span class="badge ${a.qty === 0 ? 'red' : 'orange'}">${a.qty === 0 ? 'Rupture' : 'Critique'}</span>
+        </div>`).join('') : '<div class="empty">Aucune alerte de stock.</div>'}
+        <div class="hr"></div>
+        <button class="btn btn-outline full" data-action="new-movement">Enregistrer un mouvement</button>
+      </div>
+    </div>`;
+}
+
+function inventoryRows(){
+  const list = filteredAssets();
+  if(!list.length) return '<tr><td colspan="8" class="empty">Aucun bien ne correspond aux filtres.</td></tr>';
+  return list.map(a => `<tr>
+    <td><span class="mono">${esc(a.code)}</span></td>
+    <td><b>${esc(a.designation)}</b><div class="small muted">${a.type === 'immo' ? 'Immobilisation' : 'Stock consommable'}</div></td>
+    <td>${esc(a.category)}</td>
+    <td><b>${a.qty}</b>${Number(a.qty) <= Number(a.threshold) ? ' <span class="badge orange">Seuil</span>' : ''}</td>
+    <td>${fmtUSD(a.unitValue)}<div class="small muted">${fmtCDF(a.unitValue)}</div></td>
+    <td>${conditionBadge(a.condition)}</td>
+    <td>${esc(a.assignee || '—')}</td>
+    <td class="right"><button class="btn btn-sm btn-outline" data-action="view-asset" data-id="${a.id}">Fiche</button></td>
+  </tr>`).join('');
+}
+
+function renderInventory(){
+  return `
+    <div class="page-head">
+      <div><h3>Inventaire unifié</h3><p>Immobilisations durables et stocks consommables dans un référentiel unique.</p></div>
+      <div style="display:flex;gap:8px"><button class="btn btn-outline" data-action="new-movement">Mouvement</button><button class="btn btn-gold" data-action="new-asset">+ Bien</button></div>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <input class="search" id="inv-search" placeholder="Rechercher par code, désignation, affectation..." value="${esc(ui.search)}">
+        <select class="select" id="inv-cat">
+          <option value="all">Toutes catégories</option>
+          ${['Immobilier','Véhicules','Informatique','Mobilier','Consommables'].map(c => `<option value="${c}" ${ui.category===c?'selected':''}>${c}</option>`).join('')}
+        </select>
+        <span class="small muted" id="inv-count">${filteredAssets().length} bien(s)</span>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Code</th><th>Désignation</th><th>Catégorie</th><th>Qté</th><th>Valeur unitaire</th><th>État</th><th>Affectation</th><th></th></tr></thead>
+        <tbody id="inv-rows">${inventoryRows()}</tbody>
+      </table></div>
+    </div>`;
+}
+
+function renderMovements(){
+  const ms = state.movements.filter(mv => {
+    const a = state.assets.find(x => x.code === mv.assetCode);
+    return a ? a.entity === state.entity : true;
+  }).slice().sort((a,b) => new Date(b.date) - new Date(a.date));
+  return `
+    <div class="page-head">
+      <div><h3>Journal des mouvements & audit</h3><p>Traçabilité non modifiable des entrées, sorties, affectations et maintenances.</p></div>
+      <button class="btn btn-gold" data-action="new-movement">+ Nouveau mouvement</button>
+    </div>
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Type</th><th>Bien</th><th>Qté</th><th>Acteur</th><th>Référence</th><th>Note</th></tr></thead>
+      <tbody>${ms.length ? ms.map(mv => `<tr>
+        <td>${fmtDateTime(mv.date)}</td>
+        <td><span class="badge ${mv.type.includes('Entrée')?'green':mv.type.includes('Sortie')?'red':mv.type.includes('maintenance')?'orange':'blue'}">${esc(mv.type)}</span></td>
+        <td><span class="mono">${esc(mv.assetCode)}</span></td>
+        <td>${mv.qty}</td>
+        <td>${esc(mv.actor)}</td>
+        <td>${esc(mv.ref || '—')}</td>
+        <td class="muted">${esc(mv.note || '—')}</td>
+      </tr>`).join('') : '<tr><td colspan="7" class="empty">Aucun mouvement enregistré.</td></tr>'}</tbody>
+    </table></div></div>`;
+}
+
+/* ---------- Modales ---------- */
+function openModal(title, body, footer = '', wide = false){
+  $('#modal-root').innerHTML = `<div class="modal-backdrop">
+    <div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true">
+      <div class="modal-head"><h3>${title}</h3><button class="icon-btn" data-action="close-modal">×</button></div>
+      <div class="modal-body">${body}</div>
+      ${footer ? `<div class="modal-foot">${footer}</div>` : ''}
+    </div>
+  </div>`;
+  document.body.classList.add('modal-open');
+}
+function closeModal(){
+  $('#modal-root').innerHTML = '';
+  document.body.classList.remove('modal-open');
+}
+
+function meetingForm(){
+  openModal('Nouvelle séance', `
+    <form data-form="meeting">
+      <div class="form-grid">
+        <div class="field"><label>Type de séance</label><select name="type" required><option>Assemblée Générale</option><option>Conseil d'Administration</option><option>Bureau Exécutif</option><option>Réunion administrative</option></select></div>
+        <div class="field"><label>Date & heure</label><input type="datetime-local" name="date" required></div>
+        <div class="field full"><label>Intitulé</label><input name="title" required placeholder="Ex. AG ordinaire — Budget 2027"></div>
+        <div class="field full"><label>Lieu / lien</label><input name="location" required placeholder="Salle, siège ou lien visio"></div>
+        <div class="field full"><label>Ordre du jour</label><textarea name="agenda" placeholder="1. ...&#10;2. ..."></textarea></div>
+        <div class="field"><label>Seuil de quorum (%)</label><input type="number" name="quorum" min="1" max="100" value="50" required></div>
+      </div>
+      <div class="modal-foot" style="padding:18px 0 0;border:0"><button type="button" class="btn btn-outline" data-action="close-modal">Annuler</button><button class="btn btn-gold" type="submit">Créer la séance</button></div>
+    </form>`);
+}
+
+function ballotForm(meetingId){
+  openModal('Créer un scrutin', `
+    <form data-form="ballot">
+      <input type="hidden" name="meetingId" value="${esc(meetingId)}">
+      <div class="field"><label>Résolution soumise au vote</label><input name="title" required placeholder="Ex. Approbation du budget 2027"></div>
+      <div class="field" style="margin-top:12px"><label>Mode de vote</label><select name="mode"><option value="main">Main levée</option><option value="secret">Bulletin secret</option></select></div>
+      <div class="modal-foot" style="padding:18px 0 0;border:0"><button type="button" class="btn btn-outline" data-action="close-modal">Annuler</button><button class="btn btn-gold" type="submit">Ouvrir le scrutin</button></div>
+    </form>`);
+}
+
+function assetForm(){
+  openModal('Ajouter un bien', `
+    <form data-form="asset">
+      <div class="form-grid">
+        <div class="field full"><label>Désignation</label><input name="designation" required placeholder="Ex. Lot ordinateurs portables"></div>
+        <div class="field"><label>Catégorie</label><select name="category"><option>Immobilier</option><option>Véhicules</option><option>Informatique</option><option>Mobilier</option><option>Consommables</option></select></div>
+        <div class="field"><label>Type</label><select name="type"><option value="immo">Immobilisation durable</option><option value="stock">Stock consommable</option></select></div>
+        <div class="field"><label>Quantité</label><input type="number" name="qty" min="0" value="1" required></div>
+        <div class="field"><label>Seuil d'alerte</label><input type="number" name="threshold" min="0" value="1" required></div>
+        <div class="field"><label>Valeur unitaire (USD)</label><input type="number" name="unitValue" min="0" step="0.01" value="0" required></div>
+        <div class="field"><label>État physique</label><select name="condition"><option>Neuf</option><option>Bon</option><option>À réviser</option><option>Hors service</option></select></div>
+        <div class="field full"><label>Affectation nominative</label><input name="assignee" placeholder="Agent ou service détenteur"></div>
+      </div>
+      <div class="modal-foot" style="padding:18px 0 0;border:0"><button type="button" class="btn btn-outline" data-action="close-modal">Annuler</button><button class="btn btn-gold" type="submit">Enregistrer le bien</button></div>
+    </form>`);
+}
+
+function movementForm(){
+  const assets = state.assets.filter(a => a.entity === state.entity);
+  openModal('Enregistrer un mouvement', `
+    <form data-form="movement">
+      <div class="form-grid">
+        <div class="field full"><label>Bien concerné</label><select name="assetId" required>${assets.map(a => `<option value="${a.id}">${esc(a.code)} — ${esc(a.designation)} (${a.qty})</option>`).join('')}</select></div>
+        <div class="field"><label>Type de mouvement</label><select name="type"><option>Entrée en stock</option><option>Sortie consommable</option><option>Affectation nominative</option><option>Retour magasin</option><option>Mise en maintenance</option></select></div>
+        <div class="field"><label>Quantité</label><input type="number" name="qty" min="1" value="1" required></div>
+        <div class="field"><label>Acteur</label><input name="actor" required placeholder="Nom de l'agent"></div>
+        <div class="field"><label>Bénéficiaire / service</label><input name="beneficiary" placeholder="Pour une affectation"></div>
+        <div class="field full"><label>Référence pièce</label><input name="ref" placeholder="BON-2026-XXX"></div>
+        <div class="field full"><label>Note</label><input name="note" placeholder="Observation facultative"></div>
+      </div>
+      <div class="modal-foot" style="padding:18px 0 0;border:0"><button type="button" class="btn btn-outline" data-action="close-modal">Annuler</button><button class="btn btn-gold" type="submit">Valider le mouvement</button></div>
+    </form>`);
+}
+
+function assetDetail(id){
+  const a = state.assets.find(x => x.id === id);
+  if(!a) return;
+  openModal('Fiche du bien', `
+    <div class="asset-detail">
+      <div>
+        <div class="detail-list">
+          <div class="detail-item"><label>Code unique</label><b class="mono">${esc(a.code)}</b></div>
+          <div class="detail-item"><label>Catégorie</label><b>${esc(a.category)}</b></div>
+          <div class="detail-item"><label>Désignation</label><b>${esc(a.designation)}</b></div>
+          <div class="detail-item"><label>Type</label><b>${a.type === 'immo' ? 'Immobilisation' : 'Stock consommable'}</b></div>
+          <div class="detail-item"><label>Quantité / seuil</label><b>${a.qty} / ${a.threshold}</b></div>
+          <div class="detail-item"><label>État physique</label><b>${esc(a.condition)}</b></div>
+          <div class="detail-item"><label>Valeur unitaire</label><b>${fmtUSD(a.unitValue)}</b><div class="small muted">${fmtCDF(a.unitValue)}</div></div>
+          <div class="detail-item"><label>Valeur totale</label><b>${fmtUSD(assetTotal(a))}</b><div class="small muted">${fmtCDF(assetTotal(a))}</div></div>
+          <div class="detail-item" style="grid-column:1/-1"><label>Affectation nominative</label><b>${esc(a.assignee || '—')}</b></div>
+        </div>
+      </div>
+      <div class="qr-card">
+        <canvas id="qr-canvas" width="250" height="250"></canvas>
+        <p>Étiquette QR — ${esc(a.code)}</p>
+        <button class="btn btn-sm btn-outline full" data-action="print-label" data-id="${a.id}" style="margin-top:8px">Imprimer l'étiquette</button>
+      </div>
+    </div>`, '', true);
+  setTimeout(() => drawQR($('#qr-canvas'), a.code), 0);
+}
+
+/* ---------- QR visuel natif (SVG/Canvas, sans dépendance) ---------- */
+function drawQR(canvas, text){
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  const n = 25, margin = 14, cell = (size - margin * 2) / n;
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, size, size);
+  let seed = 0;
+  for(let i=0;i<text.length;i++) seed = (seed * 31 + text.charCodeAt(i)) >>> 0;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const reserved = (x,y) => (x < 8 && y < 8) || (x > n-9 && y < 8) || (x < 8 && y > n-9);
+  ctx.fillStyle = '#0B1F3A';
+  for(let y=0;y<n;y++){
+    for(let x=0;x<n;x++){
+      if(reserved(x,y)) continue;
+      if(rnd() > 0.52) ctx.fillRect(margin + x*cell, margin + y*cell, cell, cell);
+    }
+  }
+  const finder = (fx, fy) => {
+    ctx.fillStyle = '#0B1F3A'; ctx.fillRect(margin + fx*cell, margin + fy*cell, 7*cell, 7*cell);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(margin + (fx+1)*cell, margin + (fy+1)*cell, 5*cell, 5*cell);
+    ctx.fillStyle = '#0B1F3A'; ctx.fillRect(margin + (fx+2)*cell, margin + (fy+2)*cell, 3*cell, 3*cell);
+  };
+  finder(0,0); finder(n-7,0); finder(0,n-7);
+}
+
+function printLabel(id){
+  const a = state.assets.find(x => x.id === id);
+  if(!a) return;
+  const c = document.createElement('canvas'); c.width = 300; c.height = 300;
+  drawQR(c, a.code);
+  const img = c.toDataURL('image/png');
+  const w = window.open('', '_blank', 'width=620,height=760');
+  if(!w){ toast('Autorisez les fenêtres pop-up pour imprimer.', 'warn'); return; }
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Etiquette ' + esc(a.code) + '</title><style>body{font-family:Arial,sans-serif;display:grid;place-items:center;height:100vh;margin:0;background:#fff}.label{width:340px;border:1px solid #0B1F3A;border-radius:12px;padding:18px;text-align:center}.label h2{font-size:13px;letter-spacing:1px;color:#0B1F3A;margin:0 0 4px}.label h1{font-size:16px;color:#0B1F3A;margin:8px 0}.label p{font-size:11px;color:#555;margin:3px 0}.label img{width:230px;height:230px}.code{font-family:monospace;font-size:13px;font-weight:bold;color:#0B1F3A;margin-top:6px}</style></head><body><div class="label"><h2>GEGISS</h2><p>Gestion Globale d\'Informations et de Suivi de Structures</p><img src="' + img + '"><h1>' + esc(a.designation) + '</h1><div class="code">' + esc(a.code) + '</div><p>' + esc(a.entity) + ' · ' + esc(a.category) + '</p></div></body></html>');
+  w.document.close(); w.focus();
+  setTimeout(() => { w.print(); }, 350);
+}
+
+/* ---------- Actions métier ---------- */
+function toggleAttendance(matricule){
+  const m = state.meetings.find(x => x.id === ui.meetingId);
+  if(!m || m.pv.locked) return toast('PV verrouillé : émargement figé.', 'error');
+  const i = m.attendance.indexOf(matricule);
+  if(i >= 0) m.attendance.splice(i,1); else m.attendance.push(matricule);
+  saveState(); render();
+}
+function scanMember(){
+  const m = state.meetings.find(x => x.id === ui.meetingId);
+  const input = $('#scan-input');
+  const code = (input.value || '').trim().toUpperCase();
+  if(!code) return toast('Saisissez un matricule.', 'warn');
+  const mem = state.members.find(x => x.matricule === code && x.entity === m.entity);
+  if(!mem) return toast('Carte membre inconnue.', 'error');
+  if(m.attendance.includes(code)) return toast('Ce membre est déjà pointé.', 'warn');
+  m.attendance.push(code); saveState(); render(); toast(mem.nom + ' pointé(e).');
+}
+function savePV(){
+  const m = state.meetings.find(x => x.id === ui.meetingId);
+  const content = $('#pv-content').value;
+  m.pv.content = content; saveState(); render(); toast('Brouillon enregistré.');
+}
+function signPV(role){
+  const m = state.meetings.find(x => x.id === ui.meetingId);
+  const ta = $('#pv-content');
+  if(ta) m.pv.content = ta.value;
+  if(!m.pv.content.trim()) return toast('Rédigez le PV avant signature.', 'error');
+  { const who = (GG_P && typeof GG_P.__ggMe === 'function') ? GG_P.__ggMe() : null;
+    if(GG_P){
+      if(!who) return toast('Compte non identifié : reconnectez-vous à GEGISS.', 'error');
+      const okRoles = role === 'sg' ? ['secretaire','admin','admin_limite'] : ['pasteur','ancien1','admin'];
+      if(!who.sup && okRoles.indexOf(who.role) < 0) return toast(role === 'sg' ? 'Seul le secrétaire (ou l\u2019administrateur) peut signer comme Secrétaire Général.' : 'Seul le pasteur, l\u2019ancien responsable (ou l\u2019administrateur) peut signer comme Pasteur.', 'error');
+      m.pv.signers = m.pv.signers || {};
+      const other = m.pv.signers[role === 'sg' ? 'pres' : 'sg'];
+      if(other && other.id === who.id) return toast('Un même compte ne peut pas signer les deux rôles : la double signature exige deux personnes.', 'error');
+      m.pv.signers[role] = {id: who.id, nom: who.nom, role: who.role, at: new Date().toISOString()};
+    }
+  }
+  if(role === 'sg') m.pv.sg = true; else m.pv.pres = true;
+  if(m.pv.sg && m.pv.pres){
+    m.pv.locked = true;
+    m.pv.signedAt = new Date().toISOString();
+    m.pv.hash = hashStr(m.pv.content + m.pv.signedAt + m.id + JSON.stringify(m.pv.signers || {}));
+    m.status = 'terminee';
+    toast('PV signé et verrouillé.');
+  } else {
+    toast('Signature enregistrée. En attente de la seconde validation.');
+  }
+  saveState(); render();
+}
+function sendGED(){
+  const m = state.meetings.find(x => x.id === ui.meetingId);
+  if(!m.pv.locked) return toast('Le PV doit être verrouillé avant archivage.', 'error');
+  m.pv.ged = true; saveState(); render(); toast('PV envoyé vers la GED.');
+}
+function castVote(ballotId, choice){
+  const b = state.ballots.find(x => x.id === ballotId);
+  if(!b || b.status !== 'ouvert') return toast('Scrutin clôturé.', 'error');
+  const input = $('#vote-' + ballotId);
+  const code = (input.value || '').trim().toUpperCase();
+  const mem = state.members.find(x => x.matricule === code && x.entity === b.entity);
+  if(!mem) return toast('Matricule inconnu.', 'error');
+  if(b.votes[code]) return toast('Ce membre a déjà voté.', 'error');
+  b.votes[code] = choice; saveState(); render(); toast('Vote enregistré pour ' + mem.nom + '.');
+}
+function closeBallot(id){
+  const b = state.ballots.find(x => x.id === id);
+  if(!b) return;
+  b.status = 'cloture'; saveState(); render(); toast('Scrutin clôturé.');
+}
+
+/* ---------- Formulaires ---------- */
+document.addEventListener('submit', (e) => {
+  const f = e.target.closest('form[data-form]');
+  if(!f) return;
+  e.preventDefault();
+  const fd = new FormData(f);
+  const type = f.dataset.form;
+
+  if(type === 'meeting'){
+    const m = {
+      id:'m' + state.counters.meeting++, entity:state.entity, type:fd.get('type'), title:fd.get('title'),
+      date:fd.get('date'), location:fd.get('location'), agenda:fd.get('agenda'), quorum:Number(fd.get('quorum')),
+      status:'planifiee', attendance:[], pv:{content:'',sg:false,pres:false,locked:false,hash:null,signedAt:null,ged:false}
+    };
+    state.meetings.unshift(m); saveState(); closeModal(); ui.view = (GG_MODE === 'pv' ? 'pv' : 'meetings'); render(); toast('Séance créée.');
+  }
+  if(type === 'ballot'){
+    const b = {id:'b' + state.counters.ballot++, entity:state.entity, meetingId:fd.get('meetingId'), title:fd.get('title'), mode:fd.get('mode'), status:'ouvert', votes:{}, createdAt:new Date().toISOString()};
+    state.ballots.unshift(b); saveState(); closeModal(); render(); toast('Scrutin ouvert.');
+  }
+  if(type === 'asset'){
+    const a = {
+      id:'a' + state.counters.asset, code:'GEG-PAT-' + state.counters.asset, designation:fd.get('designation'),
+      category:fd.get('category'), type:fd.get('type'), qty:Number(fd.get('qty')), threshold:Number(fd.get('threshold')),
+      unitValue:Number(fd.get('unitValue')), condition:fd.get('condition'), assignee:fd.get('assignee') || '—', entity:state.entity
+    };
+    state.counters.asset++;
+    state.assets.push(a); saveState(); closeModal(); render(); toast('Bien ajouté à l\'inventaire.');
+  }
+  if(type === 'movement'){
+    const a = state.assets.find(x => x.id === fd.get('assetId'));
+    if(!a) return toast('Bien introuvable.', 'error');
+    const qty = Number(fd.get('qty')) || 1;
+    const mvType = fd.get('type');
+    if(mvType === 'Entrée en stock') a.qty = Number(a.qty) + qty;
+    if(mvType === 'Sortie consommable') a.qty = Math.max(0, Number(a.qty) - qty);
+    if(mvType === 'Affectation nominative') a.assignee = fd.get('beneficiary') || fd.get('actor');
+    if(mvType === 'Retour magasin') a.assignee = 'Magasin central';
+    if(mvType === 'Mise en maintenance') a.condition = 'À réviser';
+    const mv = {id:'mv' + state.counters.movement++, date:new Date().toISOString(), type:mvType, assetCode:a.code, qty, actor:fd.get('actor'), ref:fd.get('ref'), note:fd.get('note')};
+    state.movements.push(mv); saveState(); closeModal(); render(); toast('Mouvement enregistré.');
+  }
+  if(type === 'admin-meeting'){
+    const points = String(fd.get('agenda') || '').split('\n').map(x => x.trim()).filter(Boolean).map((title, i) => ({id:'ap' + (i + 1), title, interventions:[]}));
+    const am = {
+      id:'am' + state.counters.admin++, entity:state.entity, title:fd.get('title'), date:fd.get('date'),
+      startTime:fd.get('startTime'), endTime:fd.get('endTime'), location:fd.get('location'), accessCode:String(fd.get('accessCode')).toUpperCase(),
+      agenda:points, agendaDispatched:false, dispatchedAt:null, openingHymn:'', closingHymn:'', meditationBy:'', prayerBy:'', attendance:[],
+      report:{content:'', conclusion:'', status:'draft', reviews:{pasteur:{status:'pending',comment:'',at:null}, premierAncien:{status:'pending',comment:'',at:null}, secretaireAncien:{status:'pending',comment:'',at:null}}, submittedAt:null, publishedAt:null, version:1},
+      fines:[], createdAt:new Date().toISOString()
+    };
+    state.adminMeetings.unshift(am); saveState(); closeModal(); ui.view = 'secretariat'; render(); toast('Réunion administrative créée.');
+  }
+  if(type === 'admin-report'){
+    const am = state.adminMeetings.find(a => a.id === ui.adminId);
+    if(am){ collectReportForm(am); saveState(); render(); toast('Compte rendu enregistré.'); }
+  }
+  if(type === 'review'){
+    const am = state.adminMeetings.find(a => a.id === fd.get('id'));
+    if(am){
+      am.report.reviews[fd.get('review')] = {status:'changes', comment:fd.get('comment'), at:new Date().toISOString()};
+      finalizeReview(am); saveState(); closeModal(); render(); toast('Correction demandée au secrétariat.');
+    }
+  }
+  if(type === 'intervention'){
+    const am = state.adminMeetings.find(a => a.id === fd.get('amId'));
+    const point = am ? am.agenda.find(p => p.id === fd.get('pointId')) : null;
+    const mem = state.members.find(m => m.matricule === fd.get('matricule'));
+    if(am && point && mem){
+      point.interventions.push({matricule:mem.matricule, nom:mem.nom, summary:fd.get('summary')});
+      saveState(); closeModal(); render(); toast('Intervention ajoutée.');
+    }
+  }
+  if(type === 'checkin'){
+    checkIn(fd.get('code'), fd.get('matricule'));
+  }
+});
+
+/* ---------- Export / réinitialisation ---------- */
+function download(filename, content, mime){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 400);
+}
+function exportJSON(){
+  download('gegiss-export-' + new Date().toISOString().slice(0,10) + '.json', JSON.stringify(state, null, 2), 'application/json');
+  toast('Export JSON généré.');
+}
+function exportCSV(){
+  const headers = ['Code','Designation','Categorie','Type','Quantite','Seuil','Valeur unitaire USD','Valeur totale USD','Etat','Affectation','Entite'];
+  const rows = state.assets.map(a => [a.code,a.designation,a.category,a.type,a.qty,a.threshold,a.unitValue,assetTotal(a),a.condition,a.assignee,a.entity]);
+  const csv = [headers, ...rows].map(r => r.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(';')).join('\n');
+  download('gegiss-inventaire-' + new Date().toISOString().slice(0,10) + '.csv', '\uFEFF' + csv, 'text/csv;charset=utf-8');
+  toast('Export CSV généré.');
+}
+function resetDemo(){
+  toast('La réinitialisation est désactivée dans GEGISS : vos données sont réelles.', 'warn'); return;
+  state = seedState(); saveState(); ui = {module:'gov', view:'dash', meetingId:null, adminId:null, checkinCode:'', search:'', category:'all'}; render(); toast('Données de démonstration réinitialisées.');
+}
+
+/* ---------- Événements ---------- */
+document.addEventListener('click', (e) => {
+  const nav = e.target.closest('.nav-item[data-view]');
+  if(nav){ ui.module = nav.dataset.module; ui.view = nav.dataset.view; ui.meetingId = null; render(); return; }
+
+  const mod = e.target.closest('[data-module]:not([data-view])');
+  if(mod){ ui.module = mod.dataset.module; ui.view = 'dash'; ui.meetingId = null; render(); return; }
+
+  const el = e.target.closest('[data-action]');
+  if(!el) return;
+  const action = el.dataset.action;
+  const id = el.dataset.id;
+
+  if(action === 'close-modal') return closeModal();
+  if(action === 'open-meeting'){ ui.meetingId = id; ui.view = 'meeting'; render(); return; }
+  if(action === 'back-meetings'){ ui.view = (GG_MODE === 'pv' ? 'pv' : 'meetings'); ui.meetingId = null; render(); return; }
+  if(action === 'toggle-attendance') return toggleAttendance(id);
+  if(action === 'scan-member') return scanMember();
+  if(action === 'save-pv') return savePV();
+  if(action === 'sign-sg') return signPV('sg');
+  if(action === 'sign-pres') return signPV('pres');
+  if(action === 'send-ged') return sendGED();
+  if(action === 'new-meeting') return meetingForm();
+  if(action === 'new-ballot') return ballotForm(id);
+  if(action === 'vote') return castVote(id, el.dataset.choice);
+  if(action === 'close-ballot') return closeBallot(id);
+  if(action === 'new-asset') return assetForm();
+  if(action === 'view-asset') return assetDetail(id);
+  if(action === 'print-label') return printLabel(id);
+  if(action === 'new-movement') return movementForm();
+  if(action === 'import-acts') return importActs();
+  if(action === 'new-admin-meeting') return adminMeetingForm();
+  if(action === 'open-admin-meeting'){ ui.adminId = id; ui.view = 'adminMeeting'; render(); return; }
+  if(action === 'back-secretariat'){ ui.view = 'secretariat'; ui.adminId = null; render(); return; }
+  if(action === 'open-checkin') return openCheckinFor(id);
+  if(action === 'copy-checkin') return copyCheckinLink(id);
+  if(action === 'dispatch-agenda') return dispatchAgenda(id);
+  if(action === 'add-intervention') return interventionForm(id, el.dataset.point);
+  if(action === 'generate-report') return generateReport();
+  if(action === 'submit-report') return submitReport();
+  if(action === 'publish-report') return publishReport();
+  if(action === 'review-report') return reviewReport(id, el.dataset.review, el.dataset.decision);
+  if(action === 'pay-fine') return payFine(id, el.dataset.member);
+  if(action === 'print-report') return printReport(id);
+  if(action === 'export-json') return exportJSON();
+  if(action === 'export-csv') return exportCSV();
+  if(action === 'reset') return resetDemo();
+});
+
+document.addEventListener('click', (e) => {
+  if(e.target.classList && e.target.classList.contains('modal-backdrop')) closeModal();
+});
+
+document.addEventListener('input', (e) => {
+  if(e.target.id === 'inv-search'){
+    ui.search = e.target.value;
+    const rows = $('#inv-rows'); if(rows) rows.innerHTML = inventoryRows();
+    const count = $('#inv-count'); if(count) count.textContent = filteredAssets().length + ' bien(s)';
+  }
+});
+document.addEventListener('change', (e) => {
+  if(e.target.id === 'inv-cat'){
+    ui.category = e.target.value;
+    const rows = $('#inv-rows'); if(rows) rows.innerHTML = inventoryRows();
+    const count = $('#inv-count'); if(count) count.textContent = filteredAssets().length + ' bien(s)';
+  }
+});
+
+$('#rate-input').addEventListener('change', (e) => {
+  state.rate = Math.max(1, Number(e.target.value) || 2850);
+  saveState(); render(); toast('Taux de change mis à jour.');
+});
+$('#entity-select').addEventListener('change', (e) => {
+  state.entity = e.target.value; saveState(); ui.meetingId = null; render();
+});
+
+function updateSync(){
+  const on = navigator.onLine;
+  $('#sync-dot').className = 'dot' + (on ? '' : ' off');
+  $('#sync-text').textContent = on ? 'Synchronisé' : 'Hors-ligne — données locales';
+}
+window.addEventListener('online', updateSync);
+window.addEventListener('offline', updateSync);
+
+$('#date-chip').textContent = new Date().toLocaleDateString('fr-FR', {weekday:'short', day:'2-digit', month:'long', year:'numeric'});
+const params = new URLSearchParams(location.search);
+if(params.get('checkin')){ ui.view = 'checkin'; ui.checkinCode = params.get('checkin'); }
+const viewMap = {
+  secretariat:['gov','secretariat'], pv:['gov','pv'], gouvernance:['gov','dash'],
+  patrimoine:['pat','inventory'], patrimoine_dash:['pat','dash'], publications:['gov','publications'], checkin:['gov','checkin']
+};
+const vp = params.get('view');
+if(vp && viewMap[vp]){ ui.module = viewMap[vp][0]; ui.view = viewMap[vp][1]; }
+const mp = params.get('module');
+ui.module = (GG_MODE === 'pat' ? 'pat' : 'gov'); if(GG_MODE === 'pat' && ['dash','inventory','movements'].indexOf(ui.view) < 0) ui.view = 'dash'; if(GG_MODE === 'pv' && ['pv','secretariat','adminMeeting','meeting','checkin'].indexOf(ui.view) < 0) ui.view = 'pv';
+render();
+
+/* ====== GEGISS : synchronisation avec les tables du serveur (gov_*, pv_*, pat_*) ======
+   Local d'abord (base Gegiss du navigateur), miroir serveur ensuite : si le serveur est injoignable, tout reste utilisable et repart à la reconnexion. */
+const GG_MOD = (GG_MODE === 'pv' ? 'pv' : (GG_MODE === 'pat' ? 'pat' : 'gov'));
+const GG_COLLS = ({gov:['meetings','ballots'], pv:['meetings','pv','adminMeetings'], pat:['assets','movements']})[GG_MOD];
+ggLU = (state._lu && typeof state._lu === 'object') ? state._lu : {};
+function ggSrv(act, body, qs){ try{ if(GG_P && typeof GG_P.__ggSrv === 'function') return GG_P.__ggSrv('govsync', act, body, qs); }catch(e){} return Promise.reject(new Error('local')); }
+function ggStatus(k){
+  const m = {ok:['Synchronisé avec le serveur', false], sync:['Synchronisation…', false], local:['Enregistré ici — serveur injoignable', true], none:['Enregistré sur cet appareil', true]}[k] || ['', false];
+  const t = document.getElementById('sync-text'), d = document.getElementById('sync-dot');
+  if(t) t.textContent = m[0]; if(d) d.classList.toggle('off', m[1]);
+}
+function ggItems(c){
+  if(c === 'pv') return state.meetings.filter(m => m.pv).map(m => Object.assign({id:m.id, title:m.title}, m.pv));
+  if(c === 'meetings') return state.meetings.map(m => { const x = Object.assign({}, m); delete x.pv; return x; });
+  return state[c] || [];
+}
+const ggH = o => { const x = Object.assign({}, o); delete x._u; return JSON.stringify(x); };
+function ggStamp(){
+  const now = Date.now();
+  GG_COLLS.forEach(c => ggItems(c).forEach(o => { const k = c + ':' + o.id, h = ggH(o); if(ggHash[k] !== h && ggLU['h:' + k] !== h){ ggLU[k] = now; ggLU['h:' + k] = h; } }));
+  const sh = JSON.stringify({r:state.rate, c:state.counters}); if(ggLU['h:settings'] !== sh){ ggLU.settings = now; ggLU['h:settings'] = sh; }
+}
+function ggPush(){
+  clearTimeout(ggT);
+  ggT = setTimeout(async () => {
+    const items = {}, marks = []; let n = 0;
+    GG_COLLS.forEach(c => { const out = []; ggItems(c).forEach(o => { const k = c + ':' + o.id, h = ggH(o); if(ggHash[k] !== h){ const x = JSON.parse(JSON.stringify(o)); x._u = ggLU[k] || Date.now(); out.push(x); marks.push([k, h]); n++; } }); if(out.length) items[c] = out; });
+    const sh = JSON.stringify({r:state.rate, c:state.counters}), sChanged = ggHash.settings !== sh;
+    if(!n && !sChanged) return;
+    ggStatus('sync');
+    try{
+      await ggSrv('push', {mod:GG_MOD, items:items, settings:{rate:state.rate, counters:state.counters}});
+      marks.forEach(m => { ggHash[m[0]] = m[1]; }); ggHash.settings = sh; ggStatus('ok');
+    }catch(e){ ggStatus(GG_P && typeof GG_P.__ggSrv === 'function' ? 'local' : 'none'); ggT = setTimeout(ggPush, 45000); }
+  }, 900);
+}
+async function ggPull(){
+  if(ggPulling) return; ggPulling = true;
+  try{
+    const r = await ggSrv('load', undefined, 'mod=' + GG_MOD);
+    const D = r.data || {}, serverWins = (k, u) => (Number(u) || 0) > (ggLU[k] || 0);
+    let changed = false;
+    const base = (c, o) => { const x = Object.assign({}, o); const u = x._u; delete x._u; return [x, u]; };
+    (D.meetings || []).forEach(sm => {
+      const [x, u] = base('meetings', sm), k = 'meetings:' + x.id, i = state.meetings.findIndex(m => m.id === x.id);
+      if(i < 0){ x.pv = x.pv || {content:'', sg:false, pres:false, locked:false, hash:null, signedAt:null, ged:false}; x.attendance = x.attendance || []; state.meetings.push(x); ggHash[k] = ggH(x); changed = true; }
+      else if(ggH(state.meetings[i]) !== ggH(Object.assign({}, x, {pv:state.meetings[i].pv})) && serverWins(k, u)){ x.pv = state.meetings[i].pv; state.meetings[i] = x; changed = true; ggHash[k] = ggH(x); }
+      else { const lm = Object.assign({}, state.meetings[i]); delete lm.pv; if(ggH(lm) === ggH(x)) ggHash[k] = ggH(x); }
+    });
+    (D.pv || []).forEach(sp => {
+      const [x, u] = base('pv', sp), k = 'pv:' + x.id, m = state.meetings.find(mm => mm.id === x.id); if(!m) return;
+      const nv = Object.assign({}, x); delete nv.id; delete nv.title;
+      const cur = Object.assign({id:m.id, title:m.title}, m.pv || {});
+      if(ggH(cur) === ggH(Object.assign({id:x.id, title:x.title}, nv))){ ggHash[k] = ggH(cur); }
+      else if(serverWins(k, u)){ m.pv = nv; ggHash[k] = ggH(Object.assign({id:m.id, title:m.title}, m.pv)); changed = true; }
+    });
+    ['ballots', 'adminMeetings', 'assets', 'movements'].forEach(c => {
+      (D[c] || []).forEach(so => {
+        const [x, u] = base(c, so), k = c + ':' + x.id, i = (state[c] = state[c] || []).findIndex(o => o.id === x.id);
+        if(i < 0){ state[c].push(x); ggHash[k] = ggH(x); changed = true; }
+        else if(ggH(state[c][i]) === ggH(x)){ ggHash[k] = ggH(x); }
+        else if(serverWins(k, u)){ state[c][i] = x; ggHash[k] = ggH(x); changed = true; }
+      });
+    });
+    const st = r.settings || {};
+    if(st.counters){ Object.keys(st.counters).forEach(k => { if((Number(st.counters[k]) || 0) > (Number(state.counters[k]) || 0)){ state.counters[k] = Number(st.counters[k]); changed = true; } }); }
+    if(st.rate && serverWins('settings', st._u) && Number(st.rate) !== Number(state.rate)){ state.rate = Number(st.rate); changed = true; }
+    ggLast = Date.now();
+    if(changed){ ggPersistLocal(); const act = document.activeElement; if(!$('#modal-root .modal, #modal-root form') && !(act && /^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName))) render(); }
+    ggStatus('ok'); ggPush();
+  }catch(e){ ggStatus(GG_P && typeof GG_P.__ggSrv === 'function' ? 'local' : 'none'); }
+  ggPulling = false;
+}
+function ggPersistLocal(){
+  const copy = JSON.parse(JSON.stringify(state)); delete copy.members; copy._lu = ggLU;
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(copy)); }catch(e){}
+  try{ const d = GG_DB(); if(d){ d.govpv = d.govpv || {}; d.govpv[GG_EGL] = copy; if(typeof GG_P.__ggSave === 'function') GG_P.__ggSave(); } }catch(e){}
+}
+function ggStart(){
+  try{ if(GG_P && GG_P.__ggPtsPending){ GG_P.__ggPtsPending = 0; setTimeout(function(){ try{ importActs(); }catch(e){} }, 1200); } }catch(e){}
+  ggStatus(GG_P && typeof GG_P.__ggSrv === 'function' ? 'sync' : 'none');
+  ggPull();
+  setInterval(() => { if(document.visibilityState === 'visible' && Date.now() - ggLast > 120000) ggPull(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && Date.now() - ggLast > 60000) ggPull(); });
+}
+setTimeout(ggStart, 80);
+
+/* ── GEGISS : améliorations communes (export PDF / impression propre) ── */
+(function(){
+  if (window.__ggImp) return; window.__ggImp = 1;
+  try {
+    var st = document.createElement('style');
+    st.textContent = '.gg-pdf{position:fixed;right:18px;bottom:18px;z-index:60;border:0;border-radius:99px;padding:10px 16px;background:#0B1F3A;color:#fff;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}.gg-ph{display:none}' +
+      '@media print{.sidebar,.gg-pdf,#toast,#modal-root,.topbar .btn,.topbar button,.module-switch{display:none!important}.main{margin:0!important;padding:0 8px!important}body,.app{background:#fff!important}.app{display:block!important}.card{box-shadow:none!important;break-inside:avoid;border:1px solid #d5dce1}.gg-ph{display:block;border-bottom:3px solid #C59B27;margin-bottom:12px;padding-bottom:6px}.gg-ph b{display:block;font-size:15px}.gg-ph span{font-size:12px;color:#555}table{width:100%}tr{break-inside:avoid}}';
+    document.head.appendChild(st);
+    var b = document.createElement('button'); b.className = 'gg-pdf'; b.type = 'button'; b.textContent = '📄 Exporter en PDF';
+    b.onclick = function () {
+      var main = document.querySelector('.main'); if (!main) { window.print(); return; }
+      var old = main.querySelector('.gg-ph'); if (old) old.remove();
+      var eg = ''; try { if (window.parent && window.parent !== window && typeof window.parent.__ggGovEgl === 'function') eg = window.parent.__ggGovEgl() || ''; } catch (e) {}
+      var h = document.createElement('div'); h.className = 'gg-ph';
+      h.innerHTML = '<b>GEGISS — ' + document.title.replace(/^GEGISS — /, '').replace(/[<>&]/g, '') + '</b><span>' + String(eg).replace(/[<>&]/g, '') + ' · édité le ' + new Date().toLocaleDateString('fr-FR') + ' · utilisez « Enregistrer au format PDF »</span>';
+      main.insertBefore(h, main.firstChild);
+      try { window.print(); } catch (e) {}
+      setTimeout(function () { try { h.remove(); } catch (e) {} }, 1500);
+    };
+    document.body.appendChild(b);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

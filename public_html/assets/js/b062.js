@@ -33,7 +33,8 @@ const isOff=e=>nz(e.type).startsWith('offrande');
 function entrees(){return (db.entrees||[]).filter(same)}
 function sumEnt(pred,from,to,dev){let t=0;entrees().forEach(e=>{if(!pred(e)||e.date<from||e.date>to)return;t+=conv(e.montant,e.dev||'USD',dev)});return t}
 function distinctPers(pred,from,to){const s=new Set();entrees().forEach(e=>{if(!pred(e)||e.date<from||e.date>to)return;const k=nz(e.pers);if(k)s.add(k)});return s}
-function membresActifs(avant){return (db.membres||[]).filter(m=>same({egl:m.egl})&&(m.statut||'Membre')==='Membre'&&(!avant||!m.date||m.date<avant))}
+/* 10/12 : effectif = TOUS les membres de la base de l'église, sauf ceux dont le statut est « Transféré » ou « Radié » (Membre, Inactif, Transfert demandé, Censuré, Témoignage restent comptés). `jusqua` : on ne compte pas les personnes inscrites après la fin du mois évalué. */
+function membresActifs(jusqua){return (db.membres||[]).filter(m=>same({egl:m.egl})&&!/^(transfere|radie)$/.test(nz(m.statut||'Membre'))&&(!jusqua||!m.date||m.date<=jusqua))}
 function presenceMoyenne(from,to){const L=(db.cultes||[]).filter(c=>same(c)&&c.date>=from&&c.date<=to&&/culte/i.test(c.type||'Culte'));
   if(!L.length)return{v:0,n:0};const tot=L.reduce((a,c)=>a+(+c.h||0)+(+c.f||0)+(+c.e||0)+(+c.v||0),0);return{v:tot/L.length,n:L.length}}
 function visites(from,to){return (db.visitesPast||[]).filter(v=>same(v)&&v.date>=from&&v.date<=to)}
@@ -48,7 +49,7 @@ function calcRapport(mois,annee,dev,man){
   const rd=distinctPers(isDime,from,to),ro=distinctPers(isOff,from,to);
   const dbl=[...rd].filter(k=>ro.has(k)).length;
   const r={eglise_groupe:eg(),mois,annee,devise:dev,
-    effectif_membres_debut:membresActifs(from).length,
+    effectif_membres_debut:membresActifs(to).length,
     presence_moyenne_culte:Math.round(pres.v*10)/10,nb_cultes:pres.n,
     membres_enveloppe_double:man.membres_enveloppe_double!=null&&man.membres_enveloppe_double!==''?+man.membres_enveloppe_double:dbl,
     membres_rendant_dime:rd.size,
@@ -67,11 +68,11 @@ function calcRapport(mois,annee,dev,man){
   r.pct_dimes=pctOf(r.dimes_mensuelles_realisees,r.objectif_dimes);
   r.diff_dimes=r.dimes_cumulees_an_actuel-r.dimes_cumulees_an_precedent;
   r.var_dimes=pctOf(r.diff_dimes,r.dimes_cumulees_an_precedent);
-  r.percap_dimes=r.membres_rendant_dime>0?r.dimes_mensuelles_realisees/r.membres_rendant_dime:null;
+  r.percap_dimes=r.effectif_membres_debut>0?r.dimes_mensuelles_realisees/r.effectif_membres_debut:null;
   r.pct_offrandes=pctOf(r.offrandes_mensuelles_realisees,r.objectif_offrandes);
   r.diff_offrandes=r.offrandes_cumulees_an_actuel-r.offrandes_cumulees_an_precedent;
   r.var_offrandes=pctOf(r.diff_offrandes,r.offrandes_cumulees_an_precedent);
-  r.percap_offrandes=r.nombre_donnant_offrandes>0?r.offrandes_mensuelles_realisees/r.nombre_donnant_offrandes:null;
+  r.percap_offrandes=r.effectif_membres_debut>0?r.offrandes_mensuelles_realisees/r.effectif_membres_debut:null;
   return r}
 const rowKey=(m,a)=>nz(eg())+'|'+a+'|'+m;
 window.gcvCalc=(m,a,dev,man)=>calcRapport(m,a,dev||((db.budget&&db.budget.cfg&&db.budget.cfg.base)||'USD'),man||{});
@@ -93,34 +94,34 @@ const css=document.createElement('style');css.textContent=`
 function linesDef(r,edit){
   const inp=(id,v,step)=>edit?`<input id=${id} type=number min=0 step=${step||'any'} value="${v}" oninput="gcvLive()">`:f2(v);
   const pc=v=>v==null?'—':f2(v)+' %';
-  const d=r.devise;
+  const d=r.devise,N=r.annee,P=r.annee-1;
+  /* Fiche « Évaluation mensuelle des églises/groupe » : 22 rubriques, dans l'ordre et avec les libellés du formulaire papier */
   return [
-   ['I. EFFECTIFS ET PRÉSENCE'],
-   [1,'Effectif des membres au début du mois',f0(r.effectif_membres_debut),'membres actifs inscrits avant le 1er du mois'],
+   [1,'Effectif des membres (Début trimestre courant)',f0(r.effectif_membres_debut),'tous les membres de la base, sauf Transférés et Radiés'],
    [2,'Présence moyenne au culte',f2(r.presence_moyenne_culte)+(r.nb_cultes?` <small>(${r.nb_cultes} culte${r.nb_cultes>1?'s':''})</small>`:' <small>(aucun culte saisi)</small>'),'moyenne des cultes du mois (hommes + femmes + enfants + visiteurs)'],
-   [3,'Membres à enveloppe double',edit?inp('gcv_dbl',r.membres_enveloppe_double,1):f0(r.membres_enveloppe_double),'dîme + offrande donnés dans le mois (modifiable)'],
-   [4,'Membres rendant la dîme',f0(r.membres_rendant_dime),'membres distincts ayant une dîme dans le mois'],
-   ['II. DÎMES ('+d+')'],
-   [5,'Objectif des dîmes (mois)',edit?inp('gcv_od',r.objectif_dimes):f2(r.objectif_dimes),'saisi'],
-   [6,'Dîmes mensuelles réalisées',f2(r.dimes_mensuelles_realisees),''],
-   [7,'% de réalisation des dîmes',pc(r.pct_dimes),'réalisé ÷ objectif',1],
-   [8,'Per capita des dîmes',r.percap_dimes==null?'—':f2(r.percap_dimes),'dîmes du mois ÷ membres rendant la dîme',1],
-   [9,'Dîmes cumulées — année actuelle',f2(r.dimes_cumulees_an_actuel),'janvier → fin du mois'],
-   [10,'Dîmes cumulées — année précédente',f2(r.dimes_cumulees_an_precedent),'même période, année N-1'],
-   [11,'Différence des dîmes cumulées (N − N-1)',sg(r.diff_dimes),'',1],
-   [12,'Variation des dîmes cumulées',r.var_dimes==null?'—':sg(r.var_dimes,' %'),'(N − N-1) ÷ N-1',1],
-   ['III. OFFRANDES ('+d+')'],
-   [13,'Nombre de membres donnant des offrandes',f0(r.nombre_donnant_offrandes),'membres distincts ayant une offrande dans le mois'],
-   [14,'Objectif des offrandes (mois)',edit?inp('gcv_oo',r.objectif_offrandes):f2(r.objectif_offrandes),'saisi'],
-   [15,'Offrandes mensuelles réalisées',f2(r.offrandes_mensuelles_realisees),''],
-   [16,'% de réalisation des offrandes',pc(r.pct_offrandes),'réalisé ÷ objectif',1],
-   [17,'Per capita des offrandes',r.percap_offrandes==null?'—':f2(r.percap_offrandes),'offrandes du mois ÷ membres donnant',1],
-   [18,'Offrandes cumulées — année actuelle',f2(r.offrandes_cumulees_an_actuel),'janvier → fin du mois'],
-   [19,'Offrandes cumulées — année précédente',f2(r.offrandes_cumulees_an_precedent),'même période, année N-1'],
-   [20,'Différence des offrandes cumulées (N − N-1)',sg(r.diff_offrandes),'',1],
-   [21,'Variation des offrandes cumulées',r.var_offrandes==null?'—':sg(r.var_offrandes,' %'),'(N − N-1) ÷ N-1',1],
-   ['IV. PASTORALE'],
-   [22,'Nombre de visites pastorales',f0(r.nombre_visites_pastorales),'visites enregistrées ci-dessous']]}
+   [3,'Nombre des membres qui ont les enveloppes à double poche',edit?inp('gcv_dbl',r.membres_enveloppe_double,1):f0(r.membres_enveloppe_double),'dîme + offrande donnés dans le mois (modifiable)'],
+   [4,'Nombre des membres rendant la Dîme',f0(r.membres_rendant_dime),'membres distincts ayant une dîme dans le mois (Finance)'],
+   [5,'Objectifs des dîmes mensuelles en '+d,edit?inp('gcv_od',r.objectif_dimes):f2(r.objectif_dimes),'saisi'],
+   [6,'Dîmes mensuelles réalisées',f2(r.dimes_mensuelles_realisees),'Finance : entrées « Dîme » du mois'],
+   [7,'% des dîmes mensuelles réalisées par rapport à l’objectif',pc(r.pct_dimes),'réalisé ÷ objectif',1],
+   [8,'Dîmes cumulées '+P+' en '+d,f2(r.dimes_cumulees_an_precedent),'janvier → fin du mois, année '+P],
+   [9,'Dîmes cumulées '+N+' en '+d,f2(r.dimes_cumulees_an_actuel),'janvier → fin du mois, année '+N],
+   [10,'La différence des dîmes cumulées '+N+' – '+P+' en '+d,sg(r.diff_dimes),'',1],
+   [11,'% de la différence des dîmes cumulées '+P+' et '+N,r.var_dimes==null?'—':sg(r.var_dimes,' %'),'(N − N-1) ÷ N-1',1],
+   [12,'Per capita des dîmes (Dîmes moyenne par membre) en '+d,r.percap_dimes==null?'—':f2(r.percap_dimes),'dîmes du mois ÷ effectif des membres',1],
+   [13,'Nombre des membres donnant les offrandes',f0(r.nombre_donnant_offrandes),'membres distincts ayant une offrande dans le mois (Finance)'],
+   [14,'Objectif des offrandes mensuelles en '+d,edit?inp('gcv_oo',r.objectif_offrandes):f2(r.objectif_offrandes),'saisi'],
+   [15,'Offrandes mensuelles réalisées en '+d+' (100 %)',f2(r.offrandes_mensuelles_realisees),'Finance : entrées « Offrande » du mois'],
+   [16,'% des offrandes mensuelles réalisées par rapport à l’objectif',pc(r.pct_offrandes),'réalisé ÷ objectif',1],
+   [17,'Offrandes cumulées en '+P+' '+d,f2(r.offrandes_cumulees_an_precedent),'janvier → fin du mois, année '+P],
+   [18,'Offrandes cumulées en '+N+' '+d,f2(r.offrandes_cumulees_an_actuel),'janvier → fin du mois, année '+N],
+   [19,'La différence des offrandes cumulées '+N+' et '+P+' en '+d,sg(r.diff_offrandes),'',1],
+   [20,'% de la différence cumulée '+P+'-'+N,r.var_offrandes==null?'—':sg(r.var_offrandes,' %'),'(N − N-1) ÷ N-1',1],
+   [21,'Per capita des offrandes (offrandes moyenne par membres)',r.percap_offrandes==null?'—':f2(r.percap_offrandes),'offrandes du mois ÷ effectif des membres',1],
+   [22,'Nombre des visites pastorales aux membres',f0(r.nombre_visites_pastorales),'visites enregistrées ci-dessous']]}
+function dFR(){const t=new Date();return pad(t.getDate())+'/'+pad(t.getMonth()+1)+'/'+t.getFullYear()}
+function paperHead(r){return `<div class=gcvh style="line-height:1.4"><b>MISSION ÉVANGÉLIQUE DES ADVENTISTES DU SEPTIÈME JOUR</b><br><b>MISSION DE KINSHASA</b><br><b><u>GESTION CHRÉTIENNE DE LA VIE</u></b><h3 style="margin:16px 0 8px"><u>ÉVALUATION MENSUELLE DES ÉGLISES/GROUPE</u></h3><div>Église/Groupe de <b><u>&nbsp;${E(r.eglise_groupe||'…………')}&nbsp;</u></b> &nbsp; Mois de <b><u>&nbsp;${E(MOIS[st.m].toUpperCase())} ${st.y}&nbsp;</u></b></div></div>`}
+function paperFoot(r){return `<div style="margin-top:18px"><p>Fait à Kinshasa, le <b><u>${dFR()}</u></b></p><p style="margin-top:14px">Par le pasteur <b>${E(r.pasteur_responsable||'………………………')}</b></p><p style="margin-top:14px">Signature</p><div style="height:60px"></div></div>`}
 function tableHTML(r,edit){return `<table class=gcvt><tr><th>N°<th>Rubrique<th style="text-align:right">Valeur<th class=gcvno>Source / calcul</tr>${linesDef(r,edit).map(l=>l.length===1?`<tr class=sec><td colspan=4>${l[0]}`:`<tr><td class=n>${l[0]}<td>${l[1]}<td class="v${l[4]?' d':''}">${l[2]}<td class=gcvno><small class=mut>${l[3]}</small>`).join('')}</table>`}
 function manual(){const s=saved(st.m,st.y);return s?{objectif_dimes:s.objectif_dimes,objectif_offrandes:s.objectif_offrandes,membres_enveloppe_double:s._manDbl,pasteur_responsable:s.pasteur_responsable}:{}}
 function current(){const man=manual();const m2=window.__gcvDraft&&window.__gcvDraft.k===rowKey(st.m,st.y)?window.__gcvDraft.v:man;return calcRapport(st.m,st.y,baseDev(),m2)}
@@ -146,7 +147,7 @@ window.gcvSave=function(){if(!canEdit())return alert('⛔ Réservé à l’Admin
   safe(()=>log('Rapport GCV enregistré : '+MOIS[st.m]+' '+st.y));window.__gcvDraft=null;save();alert('✅ Rapport GCV de '+MOIS[st.m]+' '+st.y+' enregistré.');go('gcv')};
 window.gcvDel=function(){const ex=saved(st.m,st.y);if(!ex||!canEdit()||!confirm('Supprimer le rapport enregistré ? (les chiffres automatiques restent recalculables)'))return;db.gcvRapports=AR('gcvRapports').filter(x=>x!==ex);save();go('gcv')};
 window.gcvPrint=function(){if(typeof printDoc!=='function')return;gcvLive();const r=current();
-  printDoc((typeof rptHead==='function'?rptHead():'')+`<div class=gcvh><h2>RAPPORT MENSUEL G.C.V</h2><div>Gestion Chrétienne de la Vie — ${E(MOIS[st.m])} ${st.y}</div><div><b>${E(r.eglise_groupe)}</b> · Montants en ${E(r.devise)}</div></div>`+tableHTML(r,false).replace(/<th class=gcvno>.*?<\/th>/,'').replace(/<td class=gcvno>.*?<\/td>/g,'').replace(/<th style="text-align:right">Valeur<th class=gcvno>Source \/ calcul/,'<th style="text-align:right">Valeur')+`<p style="margin-top:12px">Pasteur responsable : <b>${E(r.pasteur_responsable||'—')}</b></p><div class=gcvsig><div>Le Secrétaire</div><div>Le Pasteur</div><div>Le Responsable GCV</div></div>`)};
+  printDoc(paperHead(r)+tableHTML(r,false).replace(/<th class=gcvno>.*?<\/th>/,'').replace(/<td class=gcvno>.*?<\/td>/g,'').replace(/<th style="text-align:right">Valeur<th class=gcvno>Source \/ calcul/,'<th style="text-align:right">Valeur')+paperFoot(r))};
 window.gcvOld=function(){const o=G('gcvold');if(o)o.style.display=o.style.display==='none'?'block':'none'};
 
 V.gcv=function(){
@@ -160,8 +161,8 @@ V.gcv=function(){
   ${edit?`<div class=gcvsel style="margin-top:8px"><div style="flex:1;min-width:220px"><label>Pasteur responsable</label><input id=gcv_pas value="${E(r.pasteur_responsable)}" oninput="gcvLive()"></div></div>`:''}
   <div class=row style="gap:8px;flex-wrap:wrap;margin-top:10px">${edit?'<button type=button class=pri onclick="gcvSave()">💾 Enregistrer le rapport</button>':''}<button type=button onclick="gcvPrint()">🖨 Imprimer</button>${ex&&edit?'<button type=button class=ko onclick="gcvDel()">🗑 Supprimer l’enregistrement</button>':''}</div>
   <p class=mut style="margin:6px 0 0"><small>${ex?`✅ Rapport enregistré le ${E(ex.date_creation)}${ex.date_maj?' (mis à jour le '+E(ex.date_maj)+')':''}. Les chiffres ci-dessous sont recalculés en direct ; cliquez sur « Enregistrer » pour figer la version.`:'Les chiffres sont calculés en direct. « Enregistrer » conserve ce rapport dans l’historique.'} Taux de conversion : ceux du module Budget.</small></p></div>
-  <div class=card style="padding:14px"><div class=gcvh><h2>RAPPORT MENSUEL G.C.V</h2><div class=mut>Gestion Chrétienne de la Vie — ${E(MOIS[st.m])} ${st.y}</div><div><b>${E(r.eglise_groupe||'—')}</b> · montants en ${E(r.devise)}</div></div>
-  <div id=gcvtab class=tw>${tableHTML(r,edit)}</div><p style="margin-top:10px">Pasteur responsable : <b>${E(r.pasteur_responsable||'—')}</b></p></div>
+  <div class=card style="padding:14px">${paperHead(r)}
+  <div id=gcvtab class=tw>${tableHTML(r,edit)}</div>${paperFoot(r)}</div>
   ${visitesHTML()}
   <div class="card gcvno"><h4 style="margin:0 0 6px">📚 Rapports enregistrés</h4>${AR('gcvRapports').filter(x=>nz(x.eglise_groupe)===nz(eg())).sort((a,b)=>(b.annee*100+b.mois)-(a.annee*100+a.mois)).slice(0,24).map(x=>`<button type=button class=gcvh2 onclick="__gcv.m=${x.mois};__gcv.y=${x.annee};go('gcv')" style="margin:2px">${MOIS[x.mois].slice(0,4)}. ${x.annee}</button>`).join('')||'<p class=mut>Aucun rapport enregistré.</p>'}</div>
   ${old.length?`<div class="card gcvno"><button type=button onclick="gcvOld()">🗂 Anciens enregistrements G.C.V (${old.length})</button><div id=gcvold style="display:none;margin-top:6px">${old.map(x=>`<div class=ev><small>${E(x.date||'')}</small> <b>${E(x.titre||'G.C.V')}</b> — ${E(x.obs||'')} <small class=mut>${E(x.par||'')}</small></div>`).join('')}</div></div>`:''}

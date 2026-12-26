@@ -44,3 +44,23 @@ L'extraction des scripts fonctionne avec n'importe quelle CSP. Pour lever un blo
 
 ## Photos ajoutées (10/12)
 - campTentes1, campTentes2 → carte « Camp » des événements (diaporama) ; choraleBleue → galerie « Nos chorales » ; priereA/B/C → galerie « Ferveur dans la prière » et page Méditation/prière.
+
+## GCV — fiche « Évaluation mensuelle des églises/groupe » (11/12)
+- `b062.js` : 22 rubriques dans l'ordre et avec les libellés du formulaire papier ; en-tête officiel (Mission Évangélique… / Mission de Kinshasa / Gestion Chrétienne de la Vie) et pied (Fait à Kinshasa, le … / Par le pasteur … / Signature), à l'écran et à l'impression.
+- Effectif (rubrique 1) = tous les membres de la base de l'église sauf statuts « Transféré » et « Radié » (inscrits au plus tard à la fin du mois évalué).
+- Per capita dîmes/offrandes (rubriques 12 et 21) = montant du mois ÷ effectif des membres.
+- Dîmes/offrandes/nombre de donateurs : tirés des entrées Finance ; présence : cultes ; visites : visites pastorales.
+
+## Lanterne du menu (11/12)
+- `assets/js/c003-lanterne.js` : lampe suspendue qui suit le curseur/le doigt et éclaire le module le plus proche (sections et pages du menu). Purement visuel. Désactivation : `window.GLANTERNE_OFF=true` ou retirer la ligne de index.html.
+
+## Régie des annonces (module autonome)
+- Nouveaux fichiers uniquement : `public_html/annonces.html`, `public_html/assets/js/annonces-app.js`, `public_html/assets/js/c004-annonces-lien.js`, `public_html/assets/css/annonces.css`, `GEGISS_REGIE_ANNONCES_AUTONOME.html` (hors application).
+- `index.html` : une seule ligne ajoutée (`c004-annonces-lien.js`), qui affiche un bouton « Annonces » après connexion. Désactivable : `window.GANNONCES_LINK_OFF=true`.
+- CSP : aucun script en ligne dans `annonces.html` (JS et CSS externes). Données : navigateur (localStorage) + sauvegarde JSON ; aucune route ni table de GEGISS n'est utilisée (stockage en base : étape ultérieure à valider).
+- Mise à jour : `GEGISS_MAJ_GITHUB_SECURisee.bat` (dossier GitHub) et `GEGISS_MAJ_LOCALE_SECURisee.bat` (dossier local) : sauvegarde préalable, aucune suppression.
+
+## Espace Membre (apercu, local uniquement)
+- `public_html/espace-membre-pro.html` + `assets/js/espace-membre-pro.js` + `assets/css/espace-membre-pro.css` : aucun script inline (compatible CSP `script-src-elem 'self'`).
+- Donnees de demonstration, aucun appel serveur. Ne pas deployer sur GitHub tant que le branchement reel (API contributions/messagerie/Gegiss Pay) n'est pas valide.
+- Version autonome : `GEGISS_ESPACE_MEMBRE_AUTONOME.html` (ouverture directe sur telephone).

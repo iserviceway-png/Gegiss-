@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Sitemap: https://gegiss.onrender.com/sitemap.xml
+Disallow: /config/
+Disallow: /database/

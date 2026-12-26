@@ -1,0 +1,65 @@
+/* GEGISS — couche de design « registre d'église » (ajout seulement : aucune structure, aucun ID, aucune classe retirés).
+   Chargée en dernier ; préfixe « html body » pour passer devant les règles existantes ; n'impose aucune couleur de fond (thèmes clair/sombre respectés). */
+html body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+html body h2,html body h3{letter-spacing:-.012em;line-height:1.2}
+html body .big,html body td,html body .kpi,html body .clk,html body input[type=number]{font-variant-numeric:tabular-nums lining-nums}
+html body .big{letter-spacing:-.02em}
+html{scrollbar-width:thin}
+
+/* Focus visible partout (clavier) */
+html body :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid color-mix(in srgb,var(--acc,#c8962e) 75%,transparent);outline-offset:2px;border-radius:6px}
+html body :is(input,select,textarea):focus{border-color:var(--acc,#c8962e);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc,#c8962e) 22%,transparent);outline:0}
+html body :is(input,select,textarea){min-height:40px;transition:border-color .15s,box-shadow .15s}
+html body textarea{min-height:84px}
+html body input[type=checkbox],html body input[type=radio]{min-height:0;accent-color:var(--acc,#c8962e)}
+html body label{letter-spacing:.005em}
+
+/* Boutons : états nets */
+html body button{min-height:38px;transition:filter .12s,transform .08s,box-shadow .12s,background-color .12s}
+html body button:hover{filter:brightness(.96)}
+html body button:active{transform:translateY(1px);filter:brightness(.92)}
+html body button:disabled,html body button[disabled]{opacity:.5;cursor:not-allowed;filter:none;transform:none}
+html body button.pri{box-shadow:0 1px 0 rgba(0,0,0,.18),inset 0 -2px 0 color-mix(in srgb,var(--acc,#c8962e) 55%,transparent)}
+html body button.ok,html body button.ko{box-shadow:0 1px 0 rgba(0,0,0,.18)}
+
+/* Tableaux : lecture façon registre */
+html body th{font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--mut,#5d6d78);border-bottom:2px solid var(--bd,#d5dde3);white-space:nowrap}
+html body td{vertical-align:middle;line-height:1.35}
+html body tr:not(:first-child):hover>td{background:color-mix(in srgb,var(--acc,#c8962e) 8%,transparent)}
+html body tr:not(:first-child):hover>td:first-child{box-shadow:inset 3px 0 var(--acc,#c8962e)}
+html body .tw{border-radius:10px;scrollbar-width:thin}
+html body td button,html body td .btn{min-height:32px;padding:4px 10px}
+
+/* Cartes et chiffres */
+html body .card{border-radius:12px;transition:box-shadow .15s}
+html body .grid .card{border-top-width:3px}
+html body .kpi{transition:transform .12s,box-shadow .12s}
+html body .kpi:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(18,50,74,.14)}
+html body .tag,html body .chip{line-height:1.5}
+html body .hero{border-radius:16px;box-shadow:0 8px 24px rgba(18,50,74,.18)}
+
+/* En-tête et menu */
+html body header{box-shadow:0 2px 14px rgba(8,22,34,.22)}
+html body nav{scrollbar-width:thin}
+html body nav a{transition:background-color .15s,box-shadow .15s;border-radius:0 10px 10px 0;margin-right:8px}
+html body nav a.cur{font-weight:600}
+html body nav summary{letter-spacing:.01em}
+
+/* Écran de connexion : fond « registre » (lignes fines) + carte plus nette */
+html body .login{background:repeating-linear-gradient(to bottom,transparent 0 35px,rgba(255,255,255,.055) 35px 36px),linear-gradient(150deg,#0e2a40,#1d4a6b 65%,#c8962e)}
+html body .login .card{border-radius:18px;padding:30px 28px;box-shadow:0 24px 60px rgba(4,14,24,.42),0 2px 0 rgba(255,255,255,.4) inset}
+html body .login .card h2{letter-spacing:-.02em}
+html body .login input{min-height:44px}
+html body .login button{min-height:46px;font-weight:600;border-radius:10px}
+
+/* Messages */
+html body .tst{border-radius:12px;box-shadow:0 10px 30px rgba(4,14,24,.3)}
+html body .warn{border-left:4px solid #c8962e}
+
+/* Mobile et tactile */
+@media(max-width:600px){html body main{padding:10px}html body .card{padding:12px}html body th,html body td{padding:7px 6px}}
+@media(pointer:coarse){html body button,html body .btn{min-height:44px}html body nav a{padding-top:13px;padding-bottom:13px}}
+
+/* Mouvement réduit */
+@media(prefers-reduced-motion:reduce){html body *,html body *::before,html body *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media print{html body header,html body nav{display:none!important}}
