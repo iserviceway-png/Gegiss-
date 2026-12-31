@@ -4,6 +4,13 @@ ServerSignature Off
 AddDefaultCharset UTF-8
 DirectoryIndex index.html
 
+<IfModule mod_headers.c>
+  <FilesMatch "^index\.html$">
+    Header unset Content-Security-Policy
+    Header always unset Content-Security-Policy
+  </FilesMatch>
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   # HTTPS obligatoire (directement ou derrière un proxy / CDN)
