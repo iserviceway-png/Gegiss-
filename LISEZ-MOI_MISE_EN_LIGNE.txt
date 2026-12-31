@@ -1,0 +1,26 @@
+GEGISS - DOSSIER STABLE POUR LA MISE EN LIGNE (Render + GitHub + Supabase)
+Base : votre index V1.59 (version recente) + toutes les mises a jour, le stabilisateur et le systeme intelligent de surveillance.
+
+A) GitHub
+   Remplacez le contenu de votre depot "Gegiss-" par le contenu de ce dossier (METTRE_A_JOUR_GITHUB.bat le fait pour vous),
+   puis commit + push. Aucun mot de passe ni secret n'est dans ces fichiers.
+
+B) Supabase (base de donnees) - mise a jour des tables
+   1. supabase.com > votre projet > SQL Editor > New query.
+   2. Ouvrez le fichier SUPABASE_MISE_A_JOUR.sql (ce dossier), copiez tout, collez, cliquez Run.
+   3. Il cree les tables Gouvernance, Proces-verbaux, Patrimoine, Affectation Pasteur et Sante de l'application,
+      avec les droits par module. Il peut etre relance sans risque.
+
+C) Render
+   Le deploiement se declenche tout seul apres le push GitHub. Variables a verifier (Environment) :
+   APP_ENV=production, DB_DRIVER=pgsql, DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASS (Supabase),
+   API_TOKEN, FED_TOKEN_SECRET (stable, ne pas changer), BACKUP_ENCRYPTION_KEY,
+   MEMBER_LOGIN_ENABLED=1 (espace membre), CALLS_ENABLED=1 + TURN (appels), cles Brevo (e-mails).
+   Controle : https://VOTRE-SERVICE.onrender.com/api/health.php doit repondre {"ok":true}.
+
+STABILISATEUR ET SYSTEME INTELLIGENT (deja inclus)
+   - Anti-clignotement : l'ecran ne se vide plus pendant le chargement ; si l'affichage reste vide, il est restaure.
+   - Surveillance : detecte les lenteurs, ecrans vides, erreurs et conflits de fiches, repare ce qui peut l'etre
+     automatiquement et envoie un rapport au superadmin (icone Sante de l'application).
+   - Fiche membre en conflit : fusion automatique plus patiente, plus de fenetre bloquante.
+   - Tableau Master Control : statut reseau et disponibilite calcules sur les vrais tests de connexion.

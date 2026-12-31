@@ -227,11 +227,11 @@ tbody tr:hover{background:#FAFBFD}
       <div><h1>GEGISS</h1><p>Procès-verbaux</p></div>
     </div>
     <div class="entity-card">
-      <label for="entity-select">Entité / Antenne</label>
+      <label for="entity-select">Entité / Église</label>
       <select id="entity-select">
         <option value="GEG-KIN">Siège — Kinshasa</option>
-        <option value="GEG-LUB">Antenne — Lubumbashi</option>
-        <option value="GEG-GOM">Antenne — Goma</option>
+        <option value="GEG-LUB">Église — Lubumbashi</option>
+        <option value="GEG-GOM">Église — Goma</option>
       </select>
       <div class="sync-row"><span id="sync-dot" class="dot"></span><span id="sync-text">Synchronisé</span></div>
     </div>
@@ -296,12 +296,17 @@ function ggMembers(){
     const mine = norm(GG_EGL);
     const staff = new Set((d.users || []).filter(u => !u.egl || norm(u.egl) === mine || norm(u.eglise) === mine).map(u => norm(u.nom)));
     const rx = /president|secretaire|tresorier|administrat|pasteur|ancien|diacre|comite|censeur/;
+    /* Module « Membres du comité » : mandats en cours de l'église (source de vérité des membres du comité) */
+    const tod = new Date().toISOString().slice(0,10), comMap = {};
+    (Array.isArray(d.comite) ? d.comite : []).forEach(c => { if(c && c.mid && (!c.egl || norm(c.egl) === mine) && (c.fin || '9999') >= tod && (!c.debut || c.debut <= tod)) comMap[c.mid] = c; });
+    const hasCom = Object.keys(comMap).length > 0;
     d.membres.forEach((m, i) => {
       if(m.egl && norm(m.egl) !== mine) return;
       if(/transf|d[eé]c[eé]d|radi|exclu/i.test(String(m.statut || ''))) return;
       const role = String(m.fonction || m.role || m.poste || 'Membre');
       const mat = String(m.matricule || m.num || m.numero || ('GEG-MBR-' + String(i + 1).padStart(4, '0'))).toUpperCase();
-      out.push({matricule:mat, nom:String(m.nom || mat), role:role, entity:GG_ENT, committee: rx.test(norm(role)) || staff.has(norm(m.nom))});
+      const cm = comMap[m.id];
+      out.push({matricule:mat, nom:String(m.nom || mat), role:(cm ? String(cm.poste || 'Comité') + (cm.dept ? ' — ' + cm.dept : '') : role), entity:GG_ENT, committee: hasCom ? !!cm : (rx.test(norm(role)) || staff.has(norm(m.nom))), fromComite: !!cm});
     });
   }catch(e){}
   return out;
@@ -554,12 +559,12 @@ function renderMeeting0(){
           ${pv.locked ? `<div class="hash">Empreinte d'intégrité : ${esc(pv.hash)} · ${fmtDateTime(pv.signedAt)}</div>` : ''}
           <div class="sign-row">
             <div class="sign-chip ${pv.sg?'done':''}">${pv.sg?'✓':'○'} Secrétaire Général${pv.signers&&pv.signers.sg?' — '+esc(pv.signers.sg.nom):''}</div>
-            <div class="sign-chip ${pv.pres?'done':''}">${pv.pres?'✓':'○'} Président${pv.signers&&pv.signers.pres?' — '+esc(pv.signers.pres.nom):''}</div>
+            <div class="sign-chip ${pv.pres?'done':''}">${pv.pres?'✓':'○'} Pasteur${pv.signers&&pv.signers.pres?' — '+esc(pv.signers.pres.nom):''}</div>
           </div>
           <div class="sign-row">
             ${!pv.locked ? `<button class="btn btn-sm btn-outline" data-action="save-pv">Enregistrer le brouillon</button>
             <button class="btn btn-sm btn-navy" data-action="sign-sg">Signer SG</button>
-            <button class="btn btn-sm btn-gold" data-action="sign-pres">Signer Président</button>` : ''}
+            <button class="btn btn-sm btn-gold" data-action="sign-pres">Signer Pasteur</button>` : ''}
             <button class="btn btn-sm btn-outline" data-action="send-ged" ${!pv.locked?'disabled style="opacity:.5"':''}>Envoyer vers la GED</button>
             ${pv.ged ? '<span class="badge green">Archivé GED</span>' : ''}
           </div>
@@ -620,7 +625,7 @@ function renderPVList(){
       <tbody>${ms.length ? ms.map(m => `<tr>
         <td><b>${esc(m.title)}</b></td>
         <td>${fmtDate(m.date)}</td>
-        <td>${m.pv.sg?'SG ✓':'SG ○'} · ${m.pv.pres?'Président ✓':'Président ○'}</td>
+        <td>${m.pv.sg?'SG ✓':'SG ○'} · ${m.pv.pres?'Pasteur ✓':'Pasteur ○'}</td>
         <td>${m.pv.locked ? '<span class="badge green">Verrouillé</span>' : '<span class="badge orange">En attente</span>'}</td>
         <td>${m.pv.ged ? '<span class="badge blue">Archivé</span>' : '<span class="badge gray">Non envoyé</span>'}</td>
         <td class="right"><button class="btn btn-sm btn-outline" data-action="open-meeting" data-id="${m.id}">Ouvrir</button></td>
@@ -660,6 +665,7 @@ function buildReport(am){
   lines.push('ORDRE DU JOUR');
   (am.agenda || []).forEach((point, i) => {
     lines.push((i + 1) + '. ' + point.title);
+    if(point.dept || point.resp || point.plan){ lines.push('   Département : ' + (point.dept || '—') + ' | Activité : ' + (point.activite || '—') + ' | Responsable : ' + (point.resp || '—')); lines.push('   Plan d\'action : ' + (point.plan || '—')); }
     if(point.interventions && point.interventions.length){
       lines.push('   Interventions :');
       point.interventions.forEach(it => lines.push('   - ' + it.nom + ' : ' + it.summary));
@@ -697,7 +703,7 @@ function renderSecretariat(){
   return `
     <div class="page-head">
       <div><h3>Secrétariat des réunions administratives</h3><p>Diffusion de l'ordre du jour, pointage en ligne, rédaction, validation et publication des comptes rendus.</p></div>
-      <button class="btn btn-gold" data-action="new-admin-meeting">+ Nouvelle réunion</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" data-action="import-acts">📋 Points à traiter (activités des départements)</button><button class="btn btn-gold" data-action="new-admin-meeting">+ Nouvelle réunion</button></div>
     </div>
     <div class="kpi-grid">
       <div class="kpi"><div class="k-label">Réunions administratives</div><div class="k-value">${ams.length}</div><div class="k-sub">Comité de l'entité</div></div>
@@ -747,6 +753,7 @@ function renderAdminMeeting(){
           </div>
           ${(am.agenda||[]).map((point, i) => `<div class="agenda-point">
             <div style="display:flex;justify-content:space-between;gap:8px"><h5>${i+1}. ${esc(point.title)}</h5><button class="btn btn-sm btn-outline" data-action="add-intervention" data-id="${am.id}" data-point="${point.id}">+ Intervention</button></div>
+            ${(point.dept || point.resp || point.plan) ? `<div class="small" style="margin:2px 0 8px;line-height:1.6"><b>Département :</b> ${esc(point.dept || '—')} · <b>Activité :</b> ${esc(point.activite || '—')}${point.date ? ' (' + esc(fmtDate(point.date)) + ')' : ''}<br><b>Responsable :</b> ${esc(point.resp || '—')}<br><b>Plan d'action :</b> ${esc(point.plan || '—')}</div>` : ''}
             ${(point.interventions||[]).length ? point.interventions.map(it => `<div class="intervention"><b>${esc(it.nom)}</b> — ${esc(it.summary)}</div>`).join('') : '<div class="small muted">Aucune intervention enregistrée.</div>'}
           </div>`).join('')}
         </div>
@@ -919,6 +926,34 @@ function dispatchAgenda(id){
   openModal('Ordre du jour diffusé', `<p class="note">L'ordre du jour a été marqué comme diffusé au groupe du comité.</p><div style="margin-top:12px">${am.agenda.map((p,i)=>`<div class="intervention"><b>${i+1}. ${esc(p.title)}</b></div>`).join('')}</div>`, `<button class="btn btn-gold" data-action="close-modal">Fermer</button>`);
   render();
 }
+function importActs(){
+  const d = GG_DB(); if(!d) return toast('Base de l\'application indisponible.', 'error');
+  const nz = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  const mine = nz(GG_EGL), today = new Date().toISOString().slice(0,10);
+  const acts = (d.acts || []).filter(a => a && a.nom && (!a.egl || nz(a.egl) === mine) && a.etat !== 'Réalisée');
+  if(!acts.length) return toast('Aucune activité de département à traiter.', 'warn');
+  let am = state.adminMeetings.find(x => x.pts && !x.agendaDispatched && x.entity === state.entity);
+  let created = false;
+  if(!am){
+    am = {id:'am' + state.counters.admin++, entity:state.entity, title:'Réunion du comité — points à traiter', date:today, startTime:'18:00', endTime:'20:00', location:'À préciser par le secrétariat',
+      accessCode:'GEG-ADM-' + Math.floor(1000 + Math.random() * 9000), agenda:[], agendaDispatched:false, dispatchedAt:null, openingHymn:'', closingHymn:'', meditationBy:'', prayerBy:'', attendance:[],
+      report:{content:'', conclusion:'', status:'draft', reviews:{pasteur:{status:'pending',comment:'',at:null}, premierAncien:{status:'pending',comment:'',at:null}, secretaireAncien:{status:'pending',comment:'',at:null}}, submittedAt:null, publishedAt:null, version:1},
+      fines:[], createdAt:new Date().toISOString(), pts:true};
+    state.adminMeetings.unshift(am); created = true;
+  }
+  const key = a => String(a.id || (a.nom + '|' + (a.date || '')));
+  const have = new Set((am.agenda || []).map(p => p.srcId).filter(Boolean));
+  const fresh = acts.filter(a => !have.has(key(a))).sort((x, y) => String(x.dept || '').localeCompare(String(y.dept || '')) || String(x.date || '').localeCompare(String(y.date || '')));
+  let n = am.agenda.length;
+  fresh.forEach(a => {
+    const dep = (d.depts || []).find(x => nz(x.nom) === nz(a.dept) && (!x.egl || nz(x.egl) === mine));
+    n++;
+    am.agenda.push({id:'ap' + n + '_' + Math.random().toString(36).slice(2, 6), title:(a.dept || 'Département') + ' — ' + a.nom, dept:a.dept || '', activite:a.nom,
+      resp:a.resp || (dep && dep.resp) || '', plan:a.plan || '', date:a.date || '', lieu:a.lieu || '', srcId:key(a), interventions:[]});
+  });
+  saveState(); ui.view = 'adminMeeting'; ui.adminId = am.id; render();
+  toast(fresh.length ? fresh.length + ' point(s) à traiter ajouté(s) à l\'ordre du jour du comité.' : 'L\'ordre du jour est déjà à jour.');
+}
 function adminMeetingForm(){
   const code = 'GEG-ADM-' + Math.floor(1000 + Math.random() * 9000);
   openModal('Nouvelle réunion administrative', `
@@ -1084,7 +1119,7 @@ function meetingForm(){
   openModal('Nouvelle séance', `
     <form data-form="meeting">
       <div class="form-grid">
-        <div class="field"><label>Type de séance</label><select name="type" required><option>Assemblée Générale</option><option>Conseil d'Administration</option><option>Bureau Exécutif</option></select></div>
+        <div class="field"><label>Type de séance</label><select name="type" required><option>Assemblée Générale</option><option>Conseil d'Administration</option><option>Bureau Exécutif</option><option>Réunion administrative</option></select></div>
         <div class="field"><label>Date & heure</label><input type="datetime-local" name="date" required></div>
         <div class="field full"><label>Intitulé</label><input name="title" required placeholder="Ex. AG ordinaire — Budget 2027"></div>
         <div class="field full"><label>Lieu / lien</label><input name="location" required placeholder="Salle, siège ou lien visio"></div>
@@ -1237,7 +1272,7 @@ function signPV(role){
     if(GG_P){
       if(!who) return toast('Compte non identifié : reconnectez-vous à GEGISS.', 'error');
       const okRoles = role === 'sg' ? ['secretaire','admin','admin_limite'] : ['pasteur','ancien1','admin'];
-      if(!who.sup && okRoles.indexOf(who.role) < 0) return toast(role === 'sg' ? 'Seul le secrétaire (ou l\u2019administrateur) peut signer comme Secrétaire Général.' : 'Seul le pasteur, l\u2019ancien responsable (ou l\u2019administrateur) peut signer comme Président.', 'error');
+      if(!who.sup && okRoles.indexOf(who.role) < 0) return toast(role === 'sg' ? 'Seul le secrétaire (ou l\u2019administrateur) peut signer comme Secrétaire Général.' : 'Seul le pasteur, l\u2019ancien responsable (ou l\u2019administrateur) peut signer comme Pasteur.', 'error');
       m.pv.signers = m.pv.signers || {};
       const other = m.pv.signers[role === 'sg' ? 'pres' : 'sg'];
       if(other && other.id === who.id) return toast('Un même compte ne peut pas signer les deux rôles : la double signature exige deux personnes.', 'error');
@@ -1409,6 +1444,7 @@ document.addEventListener('click', (e) => {
   if(action === 'view-asset') return assetDetail(id);
   if(action === 'print-label') return printLabel(id);
   if(action === 'new-movement') return movementForm();
+  if(action === 'import-acts') return importActs();
   if(action === 'new-admin-meeting') return adminMeetingForm();
   if(action === 'open-admin-meeting'){ ui.adminId = id; ui.view = 'adminMeeting'; render(); return; }
   if(action === 'back-secretariat'){ ui.view = 'secretariat'; ui.adminId = null; render(); return; }
@@ -1554,6 +1590,7 @@ function ggPersistLocal(){
   try{ const d = GG_DB(); if(d){ d.govpv = d.govpv || {}; d.govpv[GG_EGL] = copy; if(typeof GG_P.__ggSave === 'function') GG_P.__ggSave(); } }catch(e){}
 }
 function ggStart(){
+  try{ if(GG_P && GG_P.__ggPtsPending){ GG_P.__ggPtsPending = 0; setTimeout(function(){ try{ importActs(); }catch(e){} }, 1200); } }catch(e){}
   ggStatus(GG_P && typeof GG_P.__ggSrv === 'function' ? 'sync' : 'none');
   ggPull();
   setInterval(() => { if(document.visibilityState === 'visible' && Date.now() - ggLast > 120000) ggPull(); }, 30000);
