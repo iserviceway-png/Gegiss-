@@ -29,9 +29,20 @@ const MOMO_FINAL_OK  = ['PAID', 'ACKNOWLEDGED', 'COMPLETED'];
 
 function momo_mode(): string
 {
+    if (g_env('GEGISS_PAY_ENABLED', '0') !== '1') { return 'off'; }   // GEGISS Pay DÉSACTIVÉ par défaut : mettre GEGISS_PAY_ENABLED=1 pour le réactiver
     $m = strtolower(g_env('MOMO_MODE', 'off'));
-    if ($m === 'sandbox' && g_env('APP_ENV', 'production') === 'production') { return 'off'; }   // simulateur interdit en production
+    if ($m === 'sandbox' && !in_array(strtolower(trim(g_env('APP_ENV', 'production'))), ['local', 'development', 'test'], true)) { return 'off'; }   // simulateur : environnements de développement/test UNIQUEMENT (liste blanche)
     return in_array($m, ['sandbox', 'live'], true) ? $m : 'off';
+}
+
+/** P-16 : plafond par paiement PAR DEVISE. MOMO_MAX_AMOUNT_<DEVISE> sinon MOMO_MAX_AMOUNT (défaut 5 000 000) ; USD et EUR plafonnés à 10 000 par défaut. */
+function momo_max_for(string $cur): float
+{
+    $cur = strtoupper(trim($cur));
+    $own = g_env('MOMO_MAX_AMOUNT_' . $cur);
+    if ($own !== '' && is_numeric($own) && (float) $own > 0) { return (float) $own; }
+    $g = (float) g_env('MOMO_MAX_AMOUNT', '5000000');
+    return in_array($cur, ['USD', 'EUR'], true) ? min($g, 10000.0) : $g;
 }
 
 function momo_ttl(): int { return max(120, min(3600, (int) g_env('MOMO_TTL', '900'))); }
@@ -115,7 +126,7 @@ final class MomoSandbox extends MomoProvider
         $j = json_decode($raw, true);
         $j = is_array($j) ? $j : [];
         return ['ok' => $ok, 'event_id' => isset($j['event_id']) ? (string) $j['event_id'] : null, 'client_ref' => isset($j['reference']) ? (string) $j['reference'] : null,
-                'provider_ref' => isset($j['provider_ref']) ? (string) $j['provider_ref'] : null, 'status' => strtoupper((string) ($j['status'] ?? 'PENDING')),
+                'provider_ref' => isset($j['provider_ref']) ? (string) $j['provider_ref'] : null, 'status' => in_array($s0 = strtoupper((string) ($j['status'] ?? 'PENDING')), ['PAID', 'FAILED', 'PENDING'], true) ? $s0 : 'PENDING',
                 'amount' => isset($j['amount']) ? number_format((float) $j['amount'], 2, '.', '') : null, 'currency' => isset($j['currency']) ? strtoupper((string) $j['currency']) : null,
                 'fee' => isset($j['fee']) && is_numeric($j['fee']) && (float) $j['fee'] >= 0 ? number_format((float) $j['fee'], 2, '.', '') : null];
     }
@@ -171,7 +182,9 @@ class MomoGateway extends MomoProvider
             $tok = (string) ($this->dig($j, $this->cfg('TOKEN_FIELD', 'access_token')) ?? '');
             if ($st >= 300 || $tok === '') { throw new RuntimeException('Authentification opérateur refusée (HTTP ' . $st . ').'); }
             $ttl = (int) ($this->dig($j, 'expires_in') ?? 300);
+            $um = umask(0077);                       // P-13 : fichier créé directement en 0600 (pas de fenêtre de lecture)
             @file_put_contents($cache, json_encode(['t' => $tok]));
+            umask($um);
             @chmod($cache, 0600);
             @touch($cache, time() + max(30, $ttl - 30));
             return ['Authorization: Bearer ' . $tok];
@@ -222,7 +235,10 @@ class MomoGateway extends MomoProvider
     public function parseWebhook(string $raw, array $headers, array $query): array
     {
         $secret = $this->secret();
-        $ok = $this->sigOk($raw, $headers, $secret, $this->cfg('WH_SIG_HEADER', 'X-Signature')) || $this->tokenOk($query, $secret);
+        /* MOMO_WH_REQUIRE_SIG (défaut 1, SÛR) : la signature HMAC du corps est OBLIGATOIRE ; le jeton d'URL seul ne suffit pas (il ne prouve pas l'intégrité du message).
+           Mettre 0 UNIQUEMENT si l'opérateur ne signe pas ses rappels et que vous acceptez ce risque (documenté dans la checklist). */
+        $needSig = g_env('MOMO_WH_REQUIRE_SIG', '1') === '1';
+        $ok = $this->sigOk($raw, $headers, $secret, $this->cfg('WH_SIG_HEADER', 'X-Signature')) || (!$needSig && $this->tokenOk($query, $secret));
         $j = json_decode($raw, true);
         $j = is_array($j) ? $j : [];
         $g = fn (string $k, string $d) => $this->dig($j, $this->cfg($k, $d));
@@ -282,6 +298,14 @@ function momo_phone(string $raw): string
     elseif (strlen($d) === 9) { $d = '243' . $d; }
     if (!preg_match('/^\d{11,15}$/', $d)) { g_fail(422, 'Numéro de téléphone invalide (ex. 0812345678 ou +243812345678).'); }
     return $d;
+}
+/** P-11 : journaux — les suites de 9 chiffres ou plus (numéros de téléphone) sont masquées avant stockage. */
+function momo_redact(string $s): string
+{
+    return (string) preg_replace_callback('/\+?\d[\d .\-]{7,}\d/', static function (array $m): string {
+        $d = preg_replace('/\D+/', '', $m[0]) ?? '';
+        return strlen($d) >= 9 ? substr($d, 0, 3) . str_repeat('*', strlen($d) - 5) . substr($d, -2) : $m[0];
+    }, $s);
 }
 function momo_mask(string $phone): string { if (str_contains($phone, '•')) { return $phone; } return strlen($phone) > 6 ? substr($phone, 0, 5) . str_repeat('•', strlen($phone) - 8) . substr($phone, -3) : '•••'; }
 function momo_cents(string $a): int { return (int) round(((float) $a) * 100); }
@@ -353,10 +377,11 @@ function momo_initiate(PDO $pdo, array $member, array $in): array
     if ((float) $other > 0) { $ocat = momo_category_label($pdo, $cid, (string) ($in['other_category'] ?? '')); }
     $total = number_format((float) $dime + (float) $off + (float) $other, 2, '.', '');
     if ((float) $total <= 0) { g_fail(422, 'Indiquez au moins un montant à payer.'); }
-    $max = (float) g_env('MOMO_MAX_AMOUNT', '5000000');
-    if ((float) $total > $max) { g_fail(422, 'Montant trop élevé pour un paiement en ligne.'); }
-    if ($cty && (float) $total > (float) $cty['amount_max']) { g_fail(422, 'Montant supérieur au plafond autorisé dans votre pays (' . $cty['amount_max'] . ' ' . $cty['currency'] . ').'); }
-    if ($cty && (float) $total < (float) $cty['amount_min']) { g_fail(422, 'Montant inférieur au minimum autorisé dans votre pays (' . $cty['amount_min'] . ' ' . $cty['currency'] . ').'); }
+    $max = momo_max_for($cur);
+    if ((float) $total > $max) { g_fail(422, 'Montant trop élevé pour un paiement en ligne (maximum ' . rtrim(rtrim(number_format($max, 2, '.', ''), '0'), '.') . ' ' . $cur . ').'); }
+    $local = $cty && $cur === strtoupper(trim((string) $cty['currency']));      // P-16c : plafonds/minimums du pays exprimés dans SA devise : jamais comparés tels quels à une autre devise
+    if ($local && (float) $total > (float) $cty['amount_max']) { g_fail(422, 'Montant supérieur au plafond autorisé dans votre pays (' . $cty['amount_max'] . ' ' . $cty['currency'] . ').'); }
+    if ($local && (float) $total < (float) $cty['amount_min']) { g_fail(422, 'Montant inférieur au minimum autorisé dans votre pays (' . $cty['amount_min'] . ' ' . $cty['currency'] . ').'); }
     // numéro : portefeuille enregistré du membre (de préférence) ou numéro saisi
     $walletId = null;
     if (!empty($in['wallet_id'])) {
@@ -375,7 +400,7 @@ function momo_initiate(PDO $pdo, array $member, array $in): array
         if (!isset($cops[$op])) { g_fail(422, 'Cet opérateur n\'est pas disponible dans votre pays.'); }
         if (!pay_prefix_ok($cops[$op], $phone, $cty)) { g_fail(422, 'Ce numéro ne correspond pas à l\'opérateur ' . momo_label($op) . '.'); }
         [$lmin, $lmax] = pay_limits($cops[$op], $cty);
-        if ((float) $total < $lmin || ($lmax > 0 && (float) $total > $lmax)) { g_fail(422, 'Montant hors limites pour ' . momo_label($op) . ' (' . $lmin . ' – ' . $lmax . ' ' . $cty['currency'] . ').'); }
+        if ($local && ((float) $total < $lmin || ($lmax > 0 && (float) $total > $lmax))) { g_fail(422, 'Montant hors limites pour ' . momo_label($op) . ' (' . $lmin . ' – ' . $lmax . ' ' . $cty['currency'] . ').'); }
     } elseif (!momo_prefix_ok($op, $phone)) { g_fail(422, 'Ce numéro ne correspond pas à l\'opérateur ' . momo_label($op) . '.'); }
     $key = (string) ($in['idempotency_key'] ?? '');
     if (!preg_match('/^[A-Za-z0-9_-]{8,64}$/', $key)) { g_fail(422, 'Clé d\'idempotence invalide.'); }
@@ -385,6 +410,17 @@ function momo_initiate(PDO $pdo, array $member, array $in): array
     if (g_rate_count('momo_init_' . $mid, 600, false) >= 8) { header('Retry-After: 600'); g_fail(429, 'Trop de demandes de paiement. Réessayez dans quelques minutes.'); }
     $ex = g_query($pdo, 'SELECT * FROM momo_payments WHERE member_id = ? AND idempotency_key = ?', [$mid, $key])->fetch();
     if ($ex) { return ['payment' => momo_view($ex), 'duplicate' => true]; }          // même demande rejouée : pas de second débit
+    // P-04 : un paiement identique (même membre, opérateur, devise, montant) déjà en attente de confirmation = double paiement probable
+    $win = max(30, min(900, (int) g_env('MOMO_DUP_WINDOW', '120')));
+    $dupe = g_query($pdo, "SELECT id FROM momo_payments WHERE member_id = ? AND operator = ? AND currency = ? AND amount = CAST(? AS DECIMAL(16,2)) AND status IN ('INITIATED','PENDING') AND created_at > ? LIMIT 1",
+        [$mid, $op, $cur, $total, gmdate('Y-m-d H:i:s', time() - $win)])->fetchColumn();
+    if ($dupe) { g_security_log('momo_double_payment_blocked', 'm=' . $mid); g_fail(409, 'Un paiement identique est déjà en attente de confirmation sur votre téléphone. Validez-le ou annulez-le avant d\'en lancer un autre.'); }
+    // P-16b : plafond cumulé sur 24 h par membre et par devise (MOMO_DAILY_MEMBER_MAX, 0 = désactivé)
+    $dayMax = (float) g_env('MOMO_DAILY_MEMBER_MAX', '0');
+    if ($dayMax > 0) {
+        $day = (float) g_query($pdo, "SELECT COALESCE(SUM(amount),0) FROM momo_payments WHERE member_id = ? AND currency = ? AND status NOT IN ('FAILED','EXPIRED','CANCELLED') AND created_at > ?", [$mid, $cur, gmdate('Y-m-d H:i:s', time() - 86400)])->fetchColumn();
+        if ($day + (float) $total > $dayMax) { g_security_log('momo_daily_cap', 'm=' . $mid); g_fail(422, 'Plafond quotidien de paiement atteint. Réessayez demain ou contactez le trésorier.'); }
+    }
     $ref = momo_new_ref($cid);
     $prov = momo_provider($op);
     // vérifications préalables chez l'opérateur (si son API les propose) : le paiement n'est pas lancé si elles échouent
@@ -424,20 +460,24 @@ function momo_initiate(PDO $pdo, array $member, array $in): array
  * Applique un événement opérateur déjà authentifié. Idempotent et sûr en concurrence.
  * Retour : ['outcome' => PAID|FAILED|ALREADY|DUPLICATE|MISMATCH|IGNORED|UNKNOWN].
  */
-function momo_apply_event(PDO $pdo, string $provider, array $ev, string $raw, ?array $verified = null): array
+function momo_apply_event(PDO $pdo, string $provider, array $ev, string $raw, ?array $verified = null, ?string $op = null): array
 {
     $ref = (string) ($ev['client_ref'] ?? '');
     $cid = momo_church_of_ref($ref);
     if ($cid === null) { g_security_log('momo_unknown_ref'); return ['outcome' => 'UNKNOWN']; }
     momo_scope_church($pdo, $cid);
     $evId = $ev['event_id'] !== null && $ev['event_id'] !== '' ? (string) $ev['event_id'] : 'h:' . hash('sha256', $raw);
-    return g_tx($pdo, function () use ($pdo, $provider, $ev, $raw, $ref, $cid, $evId, $verified) {
+    // P-01 : la clé de déduplication distingue l'opérateur ET le statut : un rappel « en attente » ne bloque plus le rappel « payé » qui porte le même identifiant (Airtel), et deux opérateurs ne se bloquent plus entre eux
+    $evId = mb_substr(strtoupper((string) ($op ?? '')) . ':' . $evId . ':' . ($verified['status'] ?? $ev['status']), 0, 100);
+    return g_tx($pdo, function () use ($pdo, $provider, $ev, $raw, $ref, $cid, $evId, $verified, $op) {
         $p = g_query($pdo, 'SELECT * FROM momo_payments WHERE client_ref = ? AND church_id = ? FOR UPDATE', [$ref, $cid])->fetch();
         if (!$p) { return ['outcome' => 'UNKNOWN']; }
+        // P-06 : un événement authentifié pour l'opérateur X ne peut jamais confirmer un paiement lancé chez l'opérateur Y
+        if ($op !== null && strtoupper((string) $p['operator']) !== strtoupper($op)) { g_security_log('momo_operator_mismatch', $op . '/' . $p['operator']); return ['outcome' => 'OPERATOR_MISMATCH']; }
         $evSql = g_is_pg($pdo) ? 'INSERT INTO momo_events (church_id, payment_id, provider, event_id, signature_ok, outcome, payload) VALUES (?,?,?,?,TRUE,?,?) ON CONFLICT DO NOTHING'
                                : 'INSERT IGNORE INTO momo_events (church_id, payment_id, provider, event_id, signature_ok, outcome, payload) VALUES (?,?,?,?,1,?,?)';
         $log = function (string $outcome) use ($pdo, $evSql, $cid, $p, $provider, $evId, $raw): bool {
-            $st = g_query($pdo, $evSql, [$cid, (int) $p['id'], $provider, $evId, $outcome, mb_substr($raw, 0, 4000)]);
+            $st = g_query($pdo, $evSql, [$cid, (int) $p['id'], $provider, $evId, $outcome, mb_substr(momo_redact($raw), 0, 4000)]);
             return $st->rowCount() > 0;
         };
         // 1. contrôle montant + devise (donnée de l'opérateur, jamais celle du navigateur)
@@ -468,6 +508,8 @@ function momo_apply_event(PDO $pdo, string $provider, array $ev, string $raw, ?a
         $fee = isset($ev['fee']) && is_numeric($ev['fee']) && (float) $ev['fee'] >= 0 ? number_format((float) $ev['fee'], 2, '.', '') : '0.00';
         $rcp = sprintf('GP%d-%s-%06d', $cid, gmdate('Y'), (int) $p['id']);
         g_query($pdo, "UPDATE momo_payments SET status = 'PAID', paid_at = CURRENT_TIMESTAMP, balance_applied = ?, failure_reason = NULL, provider_ref = COALESCE(provider_ref, ?), fee = ?, receipt_no = COALESCE(receipt_no, ?) WHERE id = ?", [1, $ev['provider_ref'], $fee, $rcp, (int) $p['id']]);
+        pay_ledger_post($pdo, $p, 'RECEIPT', (string) $p['amount']);                       // P-07 : grand livre en partie double (additif, append-only)
+        if ((float) $fee > 0) { pay_ledger_post($pdo, $p, 'FEE', $fee); }
         // un numéro n'est « vérifié » que par un paiement réellement confirmé par l'opérateur depuis ce numéro
         if (!empty($p['wallet_id'])) { g_query($pdo, 'UPDATE momo_wallets SET verified_at = COALESCE(verified_at, CURRENT_TIMESTAMP) WHERE id = ? AND member_id = ?', [(int) $p['wallet_id'], (int) $p['member_id']]); }
         if (g_is_pg($pdo)) {
@@ -483,6 +525,28 @@ function momo_apply_event(PDO $pdo, string $provider, array $ev, string $raw, ?a
     });
 }
 
+/**
+ * P-07 : grand livre en partie double des mouvements de GEGISS PAY (table pay_ledger, migration 72 ; ajout seul, jamais modifié ni effacé).
+ * RECEIPT : débit CLEARING:<OP> / crédit TREASURY · FEE : débit FEES:<OP> / crédit CLEARING:<OP> · REFUND (contrepassation) : débit TREASURY / crédit CLEARING:<OP>.
+ * Ne remplace pas finance_accounts (solde inchangé) : trace complémentaire et vérifiable. Silencieux si la table n'est pas installée.
+ */
+function pay_ledger_ok(PDO $pdo): bool
+{
+    static $ok = null;
+    if ($ok === null) {
+        try { $ok = g_is_pg($pdo) && (bool) g_query($pdo, "SELECT to_regclass('public.pay_ledger')")->fetchColumn(); } catch (Throwable $e) { $ok = false; }
+    }
+    return $ok;
+}
+function pay_ledger_post(PDO $pdo, array $p, string $kind, string $amount, ?int $refundId = null): void
+{
+    if (!pay_ledger_ok($pdo) || momo_cents($amount) <= 0) { return; }
+    $op = strtoupper((string) $p['operator']);
+    [$d, $c] = match ($kind) { 'RECEIPT' => ['CLEARING:' . $op, 'TREASURY'], 'FEE' => ['FEES:' . $op, 'CLEARING:' . $op], default => ['TREASURY', 'CLEARING:' . $op] };
+    g_query($pdo, 'INSERT INTO pay_ledger (church_id, payment_id, refund_id, kind, currency, debit_account, credit_account, amount) VALUES (?,?,?,?,?,?,?,CAST(? AS DECIMAL(16,2))) ON CONFLICT DO NOTHING',
+        [(int) $p['church_id'], (int) $p['id'], $refundId, $kind, trim((string) $p['currency']), $d, $c, $amount]);
+}
+
 /** Point d'entrée d'un webhook brut : authentification, contre-vérification serveur à serveur (live), application. */
 function momo_handle_webhook(PDO $pdo, string $op, string $raw, array $headers, array $query): array
 {
@@ -495,15 +559,23 @@ function momo_handle_webhook(PDO $pdo, string $op, string $raw, array $headers, 
     $cid = momo_church_of_ref($ref);
     if ($cid === null) { return ['http' => 200, 'outcome' => 'UNKNOWN']; }
     $verified = null;
+    momo_scope_church($pdo, $cid);
+    $own = g_query($pdo, 'SELECT operator, status FROM momo_payments WHERE client_ref = ? AND church_id = ?', [$ref, $cid])->fetch();
+    if ($own && strtoupper((string) $own['operator']) !== $op) { g_security_log('momo_operator_mismatch', $op . '/' . $own['operator']); return ['http' => 200, 'outcome' => 'OPERATOR_MISMATCH']; }   // P-06
+    if ($ev['status'] === 'PAID' && $own && $prov->code() === 'live' && !$prov->mustVerify() && g_env('MOMO_REQUIRE_VERIFY', '1') === '1') {
+        // P-05 : aucune contre-vérification serveur à serveur possible chez cet opérateur → jamais de crédit sur la seule foi du webhook
+        g_security_log('momo_verify_required', $op);
+        g_query($pdo, "UPDATE momo_payments SET status = 'REVIEW', failure_reason = 'Confirmation reçue sans contre-vérification possible auprès de l''opérateur : vérification manuelle.' WHERE client_ref = ? AND church_id = ? AND status IN ('INITIATED','PENDING','EXPIRED')", [$ref, $cid]);
+        return ['http' => 200, 'outcome' => 'VERIFY_REQUIRED'];
+    }
     if ($ev['status'] === 'PAID' && $prov->mustVerify()) {
-        momo_scope_church($pdo, $cid);
         $p = g_query($pdo, 'SELECT * FROM momo_payments WHERE client_ref = ? AND church_id = ?', [$ref, $cid])->fetch();
         if (!$p) { return ['http' => 200, 'outcome' => 'UNKNOWN']; }
         try { $verified = $prov->verify($p + ['provider_ref' => $p['provider_ref'] ?? $ev['provider_ref']]); } catch (Throwable $e) { error_log('[GEGISS momo] verify ' . $op . ' : ' . $e->getMessage()); $verified = null; }
         if ($verified === null) { return ['http' => 503, 'outcome' => 'VERIFY_UNAVAILABLE']; }     // l'opérateur réessaiera : on ne crédite jamais sans contre-vérification
         if ($verified['status'] !== 'PAID') { return ['http' => 200, 'outcome' => 'NOT_CONFIRMED']; }
     }
-    $r = momo_apply_event($pdo, $prov->code(), $ev, $raw, $verified);
+    $r = momo_apply_event($pdo, $prov->code(), $ev, $raw, $verified, $op);
     return ['http' => 200, 'outcome' => $r['outcome']];
 }
 
@@ -512,6 +584,8 @@ function momo_handle_webhook(PDO $pdo, string $op, string $raw, array $headers, 
 /** MAJ 19/12 : à l'accusé de réception du trésorier, l'écriture comptable passe automatiquement (journal des entrées) avec la répartition choisie par le membre. */
 function momo_autopost(PDO $pdo, array $U, array $p): bool
 {
+    $sp = $pdo->inTransaction();
+    if ($sp) { $pdo->exec('SAVEPOINT momo_autopost'); }      // P-09 : un échec d'écriture n'abandonne plus la transaction englobante (accusé + notifications conservés)
     try {
         $cur = trim((string) $p['currency']);
         $dime = momo_money($p['amount_dime'] ?? 0, 'dîme', true); $off = momo_money($p['amount_offrande'] ?? 0, 'offrande', true); $other = momo_money($p['amount_other'] ?? 0, 'autre', true);
@@ -535,7 +609,10 @@ function momo_autopost(PDO $pdo, array $U, array $p): bool
         momo_notify_member($pdo, $p, 'momo_thanks', 'Merci pour votre fidélité', 'Merci ' . $M['full_name'] . ' ! Votre contribution de ' . momo_money_fmt((string) $p['amount'], $cur) . ' est enregistrée dans les comptes de l\'église. Que Dieu vous bénisse.');
         momo_notify_church($pdo, $p, '✅ Écriture enregistrée', $M['full_name'] . ' : ' . momo_money_fmt((string) $p['amount'], $cur) . ' inscrit automatiquement au journal des entrées (réf. ' . $p['client_ref'] . ').', 'completed');
         return true;
-    } catch (Throwable $e) { error_log('[GEGISS pay] écriture automatique : ' . $e->getMessage()); return false; }
+    } catch (Throwable $e) {
+        if ($sp) { try { $pdo->exec('ROLLBACK TO SAVEPOINT momo_autopost'); } catch (Throwable $e2) { } }
+        error_log('[GEGISS pay] écriture automatique : ' . $e->getMessage()); return false;
+    }
 }
 
 function momo_acknowledge(PDO $pdo, array $U, int $id): array
@@ -546,6 +623,7 @@ function momo_acknowledge(PDO $pdo, array $U, int $id): array
         if (!$p) { g_fail(404, 'Paiement introuvable.'); }
         if ($p['status'] === 'ACKNOWLEDGED' || $p['status'] === 'COMPLETED') { return ['payment' => $p, 'already' => true]; }
         if ($p['status'] !== 'PAID') { g_fail(409, 'Seuls les paiements confirmés par l\'opérateur peuvent faire l\'objet d\'un accusé de réception.'); }
+        if (pay_tables_ok($pdo) && (int) g_query($pdo, "SELECT COUNT(*) FROM pay_refunds WHERE payment_id = ? AND status = 'rembourse'", [$id])->fetchColumn() > 0) { g_fail(409, 'Ce paiement a déjà fait l\'objet d\'un remboursement : accusé de réception impossible.'); }
         g_query($pdo, "UPDATE momo_payments SET status = 'ACKNOWLEDGED', ack_by = ?, ack_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'PAID'", [$U['id'], $id]);
         momo_notify_member($pdo, $p, 'momo_ack', 'Réception confirmée par le trésorier',
             'Le trésorier a validé la réception de ' . momo_money_fmt((string) $p['amount'], trim((string) $p['currency'])) . '. Votre contribution est enregistrée dans les comptes de l\'église.');

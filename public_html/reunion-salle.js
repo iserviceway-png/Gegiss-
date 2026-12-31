@@ -15,12 +15,12 @@ $('code').addEventListener('keydown',function(e){if(e.key==='Enter')join()});
 $('bJoin').addEventListener('click',join);
 function join(){
   var code=$('code').value.trim().toUpperCase();$('eJoin').textContent='';
-  if(!/^REU-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)){$('eJoin').textContent='Le code a la forme REU-XXXX-XXXX.';return}
+  if(!/^REU-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)){$('eJoin').textContent='Code Erronée, Contactez Le secrétariat de votre Église.';return}
   $('bJoin').disabled=true;
   api('join',{code:code}).then(function(r){
     $('bJoin').disabled=false;
-    if(!r.ok){$('eJoin').textContent=r.error||'Entrée impossible.';return}
-    S.token=r.token;S.me=r.me;S.ice=r.ice||[];S.mod=r.me.role==='moderateur';
+    if(!r.ok){$('eJoin').textContent=r.net?'Réseau indisponible. Réessayez.':(r.error||'Code Erronée, Contactez Le secrétariat de votre Église.');return}
+    S.token=r.token;S.me=r.me;S.ice=r.ice||[];S.mod=r.me.role==='moderateur';S.sec=r.me.role==='secretaire';
     $('vJoin').classList.add('hidden');$('vRoom').classList.remove('hidden');
     $('rTitle').textContent=r.session.titre;$('sub').textContent=(r.session.date?'Séance du '+r.session.date+' · ':'')+'Vous êtes identifié(e) dans la salle.';
     $('rMe').textContent=r.me.nom+(r.me.poste?' — '+r.me.poste:'');
@@ -90,7 +90,7 @@ $('list').addEventListener('click',function(e){var b=e.target.closest('button[da
 function render(){
   var arr=S.people.slice().sort(function(a,b){return (b.online-a.online)||((a.role==='moderateur'?0:1)-(b.role==='moderateur'?0:1))||a.nom.localeCompare(b.nom)});
   $('list').innerHTML=arr.map(function(p){
-    var t='';if(p.role==='moderateur')t+='<span class="tag mod">Modérateur</span> ';if(p.floor)t+='<span class="tag floor">Parole</span> ';if(p.hand)t+='<span class="tag hand">✋ Main levée</span> ';if(p.online&&p.mic)t+='<span class="tag mic">🎙️ Micro</span> ';if(p.muted&&p.online)t+='<span class="tag mute">Coupé</span> ';
+    var t='';if(p.role==='moderateur')t+='<span class="tag mod">Modérateur</span> ';if(p.role==='secretaire')t+='<span class="tag mod" style="background:#6b4e12">Secrétaire de séance</span> ';if(p.floor)t+='<span class="tag floor">Parole</span> ';if(p.hand)t+='<span class="tag hand">✋ Main levée</span> ';if(p.online&&p.mic)t+='<span class="tag mic">🎙️ Micro</span> ';if(p.muted&&p.online)t+='<span class="tag mute">Coupé</span> ';
     var m=S.mod&&p.role!=='moderateur'&&p.online?'<button class="btn sm line" data-op="'+(p.muted?'unmute':'mute')+'" data-id="'+p.id+'">'+(p.muted?'Autoriser':'Couper')+'</button>':'';
     return '<div class="pp'+(p.online?'':' off')+'"><span class="dot'+(p.online?' on':'')+'"></span><div class="n"><b>'+esc(p.nom)+(p.id===S.me.id?' (vous)':'')+'</b><small>'+esc(p.poste)+(p.online?'':' · absent(e)')+'</small></div><div>'+t+'</div>'+m+'</div>'
   }).join('')||'<span class="note">Personne pour le moment.</span>';

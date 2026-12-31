@@ -170,7 +170,7 @@ const uid2=()=>(typeof uid==='function'?uid():Date.now().toString(36)+Math.rando
 
 /* ---------- Catalogue des départements ---------- */
 const DEPS=[['musique','🎵','Musique','Chorales, concerts, sorties, journées de louange'],['mifem','👩','Mifem','Ministère de la femme'],['dorcas','🧵','Dorcas','Service social et entraide'],['coordmiss','🌍','Coordinateur missionnaire','Mission et évangélisation'],['publication','📚','Ministère de publication','Publications et littérature'],['ja','🧭','Jeunesse Adventiste (J.A)','Les jeunes de l’église : sorties, formations'],['enfants','🧒','Ministère des enfants','Enfants de l’église'],['communication','📡','Communication','Communication et médias'],['education','🎓','Éducation','Éducation et écoles'],['viefamille','👪','Vie et familles','Couples et familles']];
-window.DEPS_CAT=DEPS;const SPECDEP={gcv:['gcv','🧭','G.C.V',''],developpement:['developpement','🌱','Développement',''],minperso:['minperso','🙋','Ministère personnel','']};const depFind=k=>DEPS.find(x=>x[0]===k)||SPECDEP[k];
+window.DEPS_CAT=DEPS;const SPECDEP={gcv:['gcv','🧭','G.C.V',''],developpement:['developpement','🌱','Développement',''],minperso:['minperso','🙋','Ministère personnel','']};window.SPECDEP=SPECDEP;const depFind=k=>DEPS.find(x=>x[0]===k)||SPECDEP[k];
 window.depSeed=function(e){e=e||eg();if(!e||!db.depts)return false;db.depSeeded=db.depSeeded||{};const k=nz(e);if(db.depSeeded[k])return false;let ch=false;
  return false};
 /* ---------- 1. Utilisateur départementaire : la liste des départements s'affiche toujours ---------- */

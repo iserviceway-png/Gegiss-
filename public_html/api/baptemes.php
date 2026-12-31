@@ -188,8 +188,9 @@ if ($act === 'import') {
     g_json(200, ['ok' => true, 'dry_run' => $dry, 'crees' => $c, 'mis_a_jour' => $u, 'refuses' => $x, 'resultats' => $res]);
 }
 if ($act === 'delete') {
-    bp_need($U, 'bapteme', 'delete');
+    if (!empty($U['is_super'])) { bp_need($U, 'bapteme', 'delete'); }
     $id = (string) ($in['id'] ?? '');
+    ua_delete_gate($pdo, $U, 'bapteme', $id);   // MAJ 08/12-SEC : suppression = superadmin, ou admin sur ORDRE du superadmin
     $cur = bp_find($pdo, $church, $id);
     if (!$cur) { g_fail(404, 'Dossier introuvable.'); }
     g_tx($pdo, function () use ($pdo, $U, $church, $cur) {

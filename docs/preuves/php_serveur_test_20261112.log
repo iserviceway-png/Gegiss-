@@ -1,0 +1,33 @@
+[Thu Nov 12 01:14:47 2026] PHP 8.3.6 Development Server (http://127.0.0.1:8099) started
+[Thu Nov 12 01:14:49 2026] 127.0.0.1:36412 Accepted
+[Thu Nov 12 01:14:49 2026] 127.0.0.1:36412 [200]: GET /api/health.php
+[Thu Nov 12 01:14:49 2026] 127.0.0.1:36412 Closing
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43784 Accepted
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43784 [200]: POST /api/relay.php?a=push
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43784 Closing
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43798 Accepted
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43798 [200]: POST /api/relay.php?a=pull
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43798 Closing
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43808 Accepted
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43808 [200]: POST /api/relay.php?a=push
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43808 Closing
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43812 Accepted
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43812 [200]: POST /api/relay.php?a=push
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43812 Closing
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43828 Accepted
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43828 [200]: POST /api/relay.php?a=push
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43828 Closing
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43832 Accepted
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43832 [200]: POST /api/relay.php?a=push
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43832 Closing
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43848 Accepted
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43848 [200]: POST /api/relay.php?a=pull
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43848 Closing
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43854 Accepted
+[Thu Nov 12 01:15:02 2026] GEGISS-SECURITY event=relay_key_fail ip=127.0.0.1 uri=/api/relay.php
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43854 [401]: POST /api/relay.php?a=pull
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43854 Closing
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43866 Accepted
+[Thu Nov 12 01:15:02 2026] GEGISS-SECURITY event=relay_key_fail ip=127.0.0.1 uri=/api/relay.php
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43866 [401]: POST /api/relay.php?a=pull
+[Thu Nov 12 01:15:02 2026] 127.0.0.1:43866 Closing

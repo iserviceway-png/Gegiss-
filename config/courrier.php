@@ -479,6 +479,7 @@ function cr_send_mail(string $to, string $subject, string $body, string $numero)
         return $mid;
     }
     if ($t === 'smtp' && $from !== '' && filter_var($from, FILTER_VALIDATE_EMAIL)) { cr_smtp_send($to, $subject, $body, $cf, $mid); return $mid; }
+    if ($t === 'brevo' && $from !== '' && filter_var($from, FILTER_VALIDATE_EMAIL)) { cr_brevo_send($to, $subject, $body, $from, $mid); return $mid; }
     if ($t === 'log') {
         $d = cr_storage() . '/outbox';
         if (!is_dir($d) && !@mkdir($d, 0750, true) && !is_dir($d)) { g_fail(503, 'Boîte d\'envoi indisponible.'); }
@@ -488,6 +489,22 @@ function cr_send_mail(string $to, string $subject, string $body, string $numero)
     g_fail(503, 'La messagerie n\'est pas encore reliée : lancez CONFIGURER_MESSAGERIE.bat (serveur SMTP, adresse, mot de passe) puis réessayez. Aucun envoi effectué et aucun code modifié.');
 }
 
+
+/** Envoi par l'API web Brevo (HTTPS 443) : fonctionne sur Render gratuit, où les ports SMTP sont bloqués. Variables : COURRIER_MAIL_TRANSPORT=brevo, BREVO_API_KEY, COURRIER_MAIL_FROM (expéditeur validé chez Brevo). */
+function cr_brevo_send(string $to, string $subject, string $body, string $from, string $mid): void
+{
+    $key = cr_cfg('BREVO_API_KEY', '');
+    if ($key === '') { g_fail(503, 'Messagerie non configurée (BREVO_API_KEY manquant).'); }
+    $payload = json_encode(['sender' => ['name' => 'GEGISS', 'email' => $from], 'to' => [['email' => $to]], 'subject' => $subject, 'textContent' => $body], JSON_UNESCAPED_UNICODE);
+    $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $payload, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20,
+        CURLOPT_HTTPHEADER => ['accept: application/json', 'content-type: application/json', 'api-key: ' . $key]]);
+    $res = curl_exec($ch); $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch); curl_close($ch);
+    if ($res === false || $http < 200 || $http >= 300) {
+        error_log('[GEGISS] brevo ' . $http . ' ' . $err . ' ' . substr((string) $res, 0, 200));
+        g_fail(502, 'Le service de messagerie a refusé l\'envoi (code ' . $http . ') : aucun état modifié.');
+    }
+}
 
 /** V02/12-H — réglage de la messagerie : variables d'environnement, sinon fichier config/messagerie.ini (créé par CONFIGURER_MESSAGERIE.bat). */
 function cr_cfg(string $k, string $d = ''): string

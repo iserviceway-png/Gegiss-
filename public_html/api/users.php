@@ -248,6 +248,7 @@ switch ($act) {
         ua_require($U, 'passation', 'add');
         $dep = (string) ($in['dep'] ?? '');
         $FN = ['musique' => ['president_chorale', 'secretaire_chorale', 'tresorier_chorale'], 'ecole' => ['moniteur_classe', 'secretaire_classe'], 'ja' => ['directeur_club', 'secretaire_club']];
+        if (preg_match('/^d_[a-z0-9_]{1,40}$/', $dep)) { $FN[$dep] = ['departement']; }
         if (!isset($FN[$dep])) { g_fail(422, 'Département de passation inconnu.'); }
         $service = mb_substr(trim((string) ($in['entite'] ?? '')), 0, 100);
         if ($service === '') { g_fail(422, 'Entité (chorale / classe / club) obligatoire.'); }
@@ -262,10 +263,10 @@ switch ($act) {
             if ((int) $tg['id'] === $U['id']) { g_fail(403, 'Vous ne pouvez pas modifier votre propre compte.'); }
             $r = g_query($pdo, 'SELECT id FROM roles WHERE code = ?', [$role])->fetch();
             if (!$r) { g_fail(422, 'Rôle inconnu.'); }
-            $mod = $dep === 'musique' ? 'chorale' : ($dep === 'ja' ? 'clubsja' : 'maclasse');
+            $mod = strpos($dep, 'd_') === 0 ? 'dep_' . substr($dep, 2) : ($dep === 'musique' ? 'chorale' : ($dep === 'ja' ? 'clubsja' : 'maclasse'));
             $rights = [$mod => $dep === 'ecole' ? $V : (($e['fn'] ?? '') === 'sec' && $dep === 'ja' ? $VAE : $F)];
             if ($dep !== 'ecole') { $rights['mondept'] = $V; }
-            if ($role === 'tresorier_chorale') { $rights['mondeptfin'] = $F; }
+            if ($role === 'tresorier_chorale' || (strpos($dep, 'd_') === 0 && ($e['fn'] ?? '') === 'tres')) { $rights['mondeptfin'] = $F; }
             g_tx($pdo, function () use ($pdo, $U, $tg, $r, $service, $rights, $role) {
                 g_query($pdo, 'UPDATE users SET role_id = ?, department = ? WHERE id = ?', [(int) $r['id'], $service, (int) $tg['id']]);
                 foreach ($rights as $m => $a) {

@@ -7,7 +7,7 @@
 (function(){'use strict';if(window.__v56stab)return;window.__v56stab=1;
 const G=i=>document.getElementById(i);const CUR=()=>{try{return cur}catch(e){return ''}};
 const css=document.createElement('style');css.textContent=`
-body.v56acc #main,body.v56acc #main *{animation:none!important;transition:none!important}
+body.v56acc #main,body.v56acc #main *:not(.pxmc):not(.pxmc *){animation:none!important;transition:none!important}
 body.v56acc #main .card:hover,body.v56acc #main .v21t:hover,body.v56acc #main .kpi:hover{transform:none!important}
 #main.v56set>*{visibility:hidden!important}
 #main.v56set{position:relative;min-height:60vh}

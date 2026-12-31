@@ -25,6 +25,15 @@ function au_profile(PDO $pdo, array $u): array
         'imitation' => !empty($u['impersonator_id']) ? (string) g_query($pdo, 'SELECT login FROM users WHERE id = ?', [(int) $u['impersonator_id']])->fetchColumn() : null];
 }
 
+/** Redemande le mot de passe pour les opérations sensibles de la 2FA (limite d'essais par compte). */
+function au_recheck_password(PDO $pdo, array $u, string $pw): void
+{
+    $b = 'totp_pw_u' . (int) $u['id'];
+    if (g_rate_count($b, 900, false) >= 5) { header('Retry-After: 900'); g_fail(429, 'Trop d\'essais. Réessayez dans 15 minutes.'); }
+    $h = (string) g_query($pdo, 'SELECT password_hash FROM users WHERE id = ?', [(int) $u['id']])->fetchColumn();
+    if ($pw === '' || $h === '' || !password_verify($pw, $h)) { g_rate_count($b, 900, true); g_security_log('totp_pw_fail', 'u=' . (int) $u['id']); g_fail(401, 'Mot de passe incorrect.'); }
+}
+
 if ($method === 'GET') {
     if ($act !== 'me') { g_fail(404, 'Action inconnue.'); }
     $u = ua_user($pdo, true);
@@ -44,10 +53,12 @@ switch ($act) {
         $u = g_query($pdo, 'SELECT id, password_hash, is_active, failed_attempts, locked_until, is_super FROM users WHERE LOWER(login) = ?', [$login])->fetch();
         $isSup = $u && filter_var($u['is_super'] ?? false, FILTER_VALIDATE_BOOLEAN);   // le superadmin n'est jamais verrouillé par les échecs (limite par IP conservée)
         $generic = 'Identifiant ou mot de passe incorrect.';
+        if ($isSup && g_rate_count('superlogin_ip', 900, false) >= 5) { header('Retry-After: 900'); g_security_log('superlogin_ip_blocked'); $log(false, 'super_throttled'); g_fail(429, 'Trop de tentatives sur le compte racine depuis cette adresse. Réessayez dans 15 minutes.'); }
         if (!$u) { password_verify($pw, '$2y$10$abcdefghijklmnopqrstuuMfCbS4cQ0rFzKJm3mYk1b1jH1u1m7e2'); g_rate_count('userlogin_ip', 900, true); g_security_log('userlogin_fail'); $log(false, 'unknown'); g_fail(401, $generic); }
         if (!$isSup && $u['locked_until'] && ua_ts((string) $u['locked_until']) > time()) { g_security_log('userlogin_locked'); $log(false, 'locked'); g_fail(423, 'Compte temporairement verrouillé après plusieurs échecs. Réessayez dans quelques minutes.'); }
         if (!password_verify($pw, (string) $u['password_hash'])) {
             g_rate_count('userlogin_ip', 900, true);
+            if ($isSup) { g_rate_count('superlogin_ip', 900, true); g_security_log('superlogin_fail'); }
             $n = (int) $u['failed_attempts'] + 1;
             g_query($pdo, 'UPDATE users SET failed_attempts = ?, locked_until = ? WHERE id = ?', [($isSup || $n >= UA_MAX_FAILS) ? 0 : $n, (!$isSup && $n >= UA_MAX_FAILS) ? gmdate('Y-m-d H:i:s', time() + UA_LOCK_SECONDS) : null, (int) $u['id']]);
             g_security_log('userlogin_fail');
@@ -62,12 +73,94 @@ switch ($act) {
         if (password_needs_rehash((string) $u['password_hash'], defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT)) {
             g_query($pdo, 'UPDATE users SET password_hash = ? WHERE id = ?', [ua_hash($pw), (int) $u['id']]);
         }
+        if ($isSup && ($al = trim((string) g_env('SUPERADMIN_IPS', ''))) !== '' && !in_array(g_client_ip(), array_map('trim', explode(',', $al)), true)) { g_security_log('super_ip_denied'); $log(false, 'super_ip'); g_fail(403, 'Le compte racine n\'est autorisé que depuis les adresses approuvées.'); }
+        /* 2FA : le mot de passe est correct ; si le compte a activé la double authentification, un code est exigé (TOTP ou code de secours). */
+        $tr = totp_available($pdo) ? totp_row($pdo, (int) $u['id']) : null;
+        if ($tr && $tr['enabled']) {
+            $given = totp_str($in['totp'] ?? '');
+            if ($given === '') { $log(false, 'totp_required'); g_json(401, ['ok' => false, 'totp_required' => true, 'error' => 'Code de vérification requis.']); }
+            if (!totp_check_login($pdo, (int) $u['id'], $given)) { $log(false, 'totp_bad'); g_fail(401, 'Code de vérification incorrect.'); }
+        }
         g_query($pdo, 'UPDATE users SET failed_attempts = 0, locked_until = NULL, last_login_at = ?, last_login_ip = ? WHERE id = ?', [gmdate('Y-m-d H:i:s'), g_client_ip(), (int) $u['id']]);
         $log(true, 'ok');
         $t = ua_issue($pdo, (int) $u['id']);                 // nouvelle session à chaque connexion (jamais de réutilisation)
         $_SERVER['HTTP_X_USER_TOKEN'] = $t['token'];
         $me = ua_user($pdo, true);
         g_json(200, ['ok' => true, 'token' => $t['token'], 'exp' => $t['exp'], 'user' => au_profile($pdo, $me)]);
+    }
+    case 'totp_status': {
+        $u = ua_user($pdo);
+        $av = totp_available($pdo); $r = $av ? totp_row($pdo, (int) $u['id']) : null;
+        g_json(200, ['ok' => true, 'available' => $av, 'enabled' => (bool) ($r['enabled'] ?? false), 'pending' => (bool) ($r['pending'] ?? false),
+            'enforced' => totp_enforced_for($u), 'recovery_left' => ($r && $r['enabled']) ? totp_recovery_left($pdo, (int) $u['id']) : 0]);
+    }
+    case 'totp_setup': {   // 1) mot de passe actuel, 2) génération d'un secret en attente (non actif tant que le premier code n'est pas validé)
+        $u = ua_user($pdo);
+        if (!totp_available($pdo)) { g_fail(503, 'Double authentification indisponible : la migration 71 n\'est pas appliquée à la base.'); }
+        au_recheck_password($pdo, $u, totp_str($in['password'] ?? '', 200));
+        $r = totp_row($pdo, (int) $u['id']);
+        if ($r && $r['enabled']) { g_fail(409, 'La double authentification est déjà active. Désactivez-la d\'abord si vous voulez la réenregistrer.'); }
+        $sec = totp_new_secret();
+        g_query($pdo, 'UPDATE users SET totp_secret_enc = ?, totp_enabled = ?, totp_last_step = 0 WHERE id = ?', [totp_seal($sec), false, (int) $u['id']]);
+        g_json(200, ['ok' => true, 'secret' => totp_b32e($sec), 'uri' => totp_uri($sec, (string) $u['login']), 'issuer' => 'GEGISS', 'account' => (string) $u['login']]);
+    }
+    case 'totp_enable': {  // validation du premier code => activation + codes de secours (affichés une seule fois)
+        $u = ua_user($pdo);
+        if (!totp_available($pdo)) { g_fail(503, 'Double authentification indisponible.'); }
+        $r = totp_row($pdo, (int) $u['id']);
+        if (!$r || !$r['pending']) { g_fail(409, 'Aucun enregistrement en attente : recommencez la configuration.'); }
+        if (g_rate_count('totp_en_u' . (int) $u['id'], 900, false) >= TOTP_MAX_FAILS) { header('Retry-After: 900'); g_fail(429, 'Trop d\'essais. Réessayez dans 15 minutes.'); }
+        $step = totp_verify(totp_open($r['enc']), totp_str($in['code'] ?? ''), 0);
+        if ($step === null) { g_rate_count('totp_en_u' . (int) $u['id'], 900, true); g_security_log('totp_enable_fail', 'u=' . (int) $u['id']); g_fail(422, 'Code incorrect. Vérifiez l\'heure de votre téléphone et réessayez.'); }
+        $codes = g_tx($pdo, function () use ($pdo, $u, $step) {
+            g_query($pdo, 'UPDATE users SET totp_enabled = ?, totp_last_step = ?, totp_enrolled_at = ? WHERE id = ?', [true, $step, gmdate('Y-m-d H:i:s'), (int) $u['id']]);
+            $c = totp_make_recovery($pdo, (int) $u['id']);
+            ua_audit($pdo, $u, 'totp_enable', 'users', (string) $u['id'], []);
+            return $c;
+        });
+        g_json(200, ['ok' => true, 'recovery' => $codes]);
+    }
+    case 'totp_disable': {
+        $u = ua_user($pdo);
+        if (!totp_available($pdo)) { g_fail(503, 'Double authentification indisponible.'); }
+        if (totp_enforced_for($u)) { g_fail(403, 'Votre profil exige la double authentification : elle ne peut pas être désactivée.'); }
+        au_recheck_password($pdo, $u, totp_str($in['password'] ?? '', 200));
+        $r = totp_row($pdo, (int) $u['id']);
+        if (!$r || (!$r['enabled'] && !$r['pending'])) { g_json(200, ['ok' => true, 'enabled' => false]); }
+        if ($r['enabled'] && !totp_check_login($pdo, (int) $u['id'], totp_str($in['code'] ?? ''))) { g_fail(401, 'Code de vérification incorrect.'); }
+        g_tx($pdo, function () use ($pdo, $u) {
+            g_query($pdo, 'UPDATE users SET totp_enabled = ?, totp_secret_enc = NULL, totp_last_step = 0 WHERE id = ?', [false, (int) $u['id']]);
+            g_query($pdo, 'DELETE FROM user_recovery_codes WHERE user_id = ?', [(int) $u['id']]);
+            ua_audit($pdo, $u, 'totp_disable', 'users', (string) $u['id'], []);
+        });
+        g_json(200, ['ok' => true, 'enabled' => false]);
+    }
+    case 'totp_recovery': {   // nouveaux codes de secours (les anciens sont invalidés)
+        $u = ua_user($pdo);
+        if (!totp_available($pdo)) { g_fail(503, 'Double authentification indisponible.'); }
+        au_recheck_password($pdo, $u, totp_str($in['password'] ?? '', 200));
+        $r = totp_row($pdo, (int) $u['id']);
+        if (!$r || !$r['enabled']) { g_fail(409, 'La double authentification n\'est pas active.'); }
+        if (!totp_check_login($pdo, (int) $u['id'], totp_str($in['code'] ?? ''))) { g_fail(401, 'Code de vérification incorrect.'); }
+        $codes = g_tx($pdo, function () use ($pdo, $u) { $c = totp_make_recovery($pdo, (int) $u['id']); ua_audit($pdo, $u, 'totp_recovery_regen', 'users', (string) $u['id'], []); return $c; });
+        g_json(200, ['ok' => true, 'recovery' => $codes]);
+    }
+    case 'totp_reset': {   // appareil perdu : le super administrateur réinitialise la 2FA d'un autre compte (jamais le sien : voir security/scripts/reset-totp.php)
+        $u = ua_user($pdo);
+        if (empty($u['is_super'])) { g_fail(403, 'Réservé au super administrateur.'); }
+        if (!totp_available($pdo)) { g_fail(503, 'Double authentification indisponible.'); }
+        $tid = (int) ($in['user_id'] ?? 0);
+        if ($tid === (int) $u['id']) { g_fail(422, 'Pour votre propre compte, utilisez la procédure en ligne de commande (reset-totp.php).'); }
+        $t = g_query($pdo, 'SELECT id, login FROM users WHERE id = ?', [$tid])->fetch();
+        if (!$t) { g_fail(404, 'Compte introuvable.'); }
+        g_tx($pdo, function () use ($pdo, $u, $tid) {
+            g_query($pdo, 'UPDATE users SET totp_enabled = ?, totp_secret_enc = NULL, totp_last_step = 0 WHERE id = ?', [false, $tid]);
+            g_query($pdo, 'DELETE FROM user_recovery_codes WHERE user_id = ?', [$tid]);
+            g_query($pdo, 'UPDATE user_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL', [gmdate('Y-m-d H:i:s'), $tid]);
+            ua_audit($pdo, $u, 'totp_reset', 'users', (string) $tid, []);
+        });
+        g_security_log('totp_reset', 'by=' . (int) $u['id'] . ' target=' . $tid);
+        g_json(200, ['ok' => true]);
     }
     case 'violation': {   // 3 tentatives d'accès à un espace non attribué => session bloquée, rapport à l'administrateur et au superadmin
         $u = ua_user($pdo);

@@ -91,6 +91,36 @@ function mb_find(PDO $pdo, int $church, string $legacy): ?array
     return $r ?: null;
 }
 
+/* ───── MAJ 08/12-L : anti-doublon de membres côté serveur (même nom, mêmes mots dans n'importe quel ordre, téléphone compatible) ───── */
+function mb_name_key(string $s): string
+{
+    $t = function_exists('iconv') ? (string) @iconv('UTF-8', 'ASCII//TRANSLIT', $s) : $s;
+    $w = preg_split('/[^a-z0-9]+/', strtolower($t !== '' ? $t : $s), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    sort($w);
+    return implode(' ', $w);
+}
+function mb_dup_find(PDO $pdo, int $church, array $p): ?array
+{
+    static $cache = [];
+    if (!isset($cache[$church])) {
+        $cache[$church] = [];
+        foreach (g_query($pdo, 'SELECT legacy_id, full_name, phone, status FROM members WHERE church_id = ?', [$church])->fetchAll() as $r) {
+            $st = strtolower((string) @iconv('UTF-8', 'ASCII//TRANSLIT', (string) $r['status']));
+            if (preg_match('/transf|dece|radi/', $st)) { continue; }
+            $cache[$church][] = ['k' => mb_name_key((string) $r['full_name']), 'nom' => (string) $r['full_name'], 'tel' => substr(preg_replace('/\D+/', '', (string) $r['phone']), -9), 'id' => (string) $r['legacy_id']];
+        }
+    }
+    $k = mb_name_key($p['nom']); $t = substr(preg_replace('/\D+/', '', (string) $p['tel']), -9);
+    if ($k === '') { return null; }
+    foreach ($cache[$church] as $c) {
+        if ($c['k'] !== $k || $c['id'] === $p['legacy']) { continue; }
+        if (strlen($t) >= 8 && strlen($c['tel']) >= 8 && $t !== $c['tel']) { continue; }   // homonymes avec deux numéros différents : pas un doublon
+        return $c;
+    }
+    $cache[$church][] = ['k' => $k, 'nom' => $p['nom'], 'tel' => $t, 'id' => $p['legacy']];
+    return null;
+}
+
 function mb_save(PDO $pdo, array $U, int $church, array $rec, ?string $baseV): array
 {
     $p = mb_prepare($rec);
@@ -106,6 +136,7 @@ function mb_save(PDO $pdo, array $U, int $church, array $rec, ?string $baseV): a
         return ['status' => 200, 'created' => false] + mb_out($row);
     }
     mb_need($U, 'add');
+    if (($dup = mb_dup_find($pdo, $church, $p))) { return ['status' => 409, 'dup' => true, 'existing' => $dup['id'], 'error' => 'Doublon : « ' . $dup['nom'] . ' » existe déjà dans cette église. Enregistrement bloqué.']; }
     try {
         g_tx($pdo, function () use ($pdo, $p, $church, $U) {
             g_query($pdo, 'DELETE FROM data_trash WHERE entity = ? AND entity_id = ? AND church_id = ?', ['membres', $p['legacy'], $church]);   // la fiche est de nouveau vivante : plus de copie en corbeille
@@ -121,7 +152,8 @@ function mb_save(PDO $pdo, array $U, int $church, array $rec, ?string $baseV): a
 
 function mb_delete(PDO $pdo, array $U, int $church, string $legacy): array
 {
-    mb_need($U, 'delete');
+    if (!empty($U['is_super'])) { mb_need($U, 'delete'); }
+    ua_delete_gate($pdo, $U, 'membres', $legacy);   // MAJ 08/12-SEC : suppression = superadmin, ou admin sur ORDRE du superadmin
     $cur = mb_find($pdo, $church, $legacy);
     if (!$cur) { return ['status' => 404, 'error' => 'Fiche introuvable.']; }
     try {
@@ -264,7 +296,8 @@ if ($act === 'restore') {
     if (mb_find($pdo, $church, (string) $t['entity_id'])) { g_fail(409, 'Cette fiche existe déjà.'); }
     $rec = mb_json($t['payload']); $rec['id'] = (string) $t['entity_id'];
     g_tx($pdo, function () use ($pdo, $U, $church, $rec, $t) {
-        mb_save($pdo, $U, $church, $rec, null);
+        $sv = mb_save($pdo, $U, $church, $rec, null);
+        if (is_array($sv) && isset($sv['status']) && (int) $sv['status'] >= 300) { throw new MbError((string) ($sv['error'] ?? 'Restauration impossible : une fiche de même identité existe déjà.'), (int) $sv['status']); }
         g_query($pdo, 'DELETE FROM data_trash WHERE id = ?', [(int) $t['id']]);
         ua_audit($pdo, $U, 'member_restored', 'members', (string) $t['entity_id']);
     });

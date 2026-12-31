@@ -129,6 +129,12 @@ switch ($act) {
     case 'fx_save': {
         $f = $cur3($in['from'] ?? '', 'Devise source'); $t = $cur3($in['to'] ?? '', 'Devise cible'); if ($f === $t) { g_fail(422, 'Devises identiques.'); }
         $r = $num($in['rate'] ?? 0, 'Taux', 0.00000001, 1.0E9);
+        // P-08 : un taux qui s'écarte de plus de 25 % du précédent (même paire) exige une confirmation explicite (faute de frappe, manipulation)
+        $prev = g_query($pdo, 'SELECT rate FROM pay_fx_rates WHERE from_cur = ? AND to_cur = ? ORDER BY id DESC LIMIT 1', [$f, $t])->fetchColumn();
+        if ($prev !== false && (float) $prev > 0 && ($r / (float) $prev > 1.25 || $r / (float) $prev < 0.75) && !$bool($in['confirm_large_change'] ?? false)) {
+            pay_audit($pdo, $U, 'fx_refused_large_change', $f . '/' . $t, ['ancien' => (float) $prev, 'propose' => $r]);
+            g_fail(409, 'Ce taux diffère de plus de 25 % du précédent (' . $prev . '). Vérifiez-le puis renvoyez avec confirm_large_change=true.');
+        }
         g_query($pdo, 'INSERT INTO pay_fx_rates (from_cur, to_cur, rate, set_by, note) VALUES (?,?,?,?,?)', [$f, $t, $r, (int) $U['id'], $txt($in['note'] ?? '', 200)]);
         pay_audit($pdo, $U, 'fx_set', $f . '/' . $t, ['rate' => $r]);
         g_json(200, ['ok' => true]);
@@ -152,14 +158,17 @@ switch ($act) {
     }
     case 'refund_create': {
         $id = g_int($in['payment_id'] ?? null, 'payment_id');
-        $p = g_query($pdo, 'SELECT * FROM momo_payments WHERE id = ?', [$id])->fetch();
-        if (!$p) { g_fail(404, 'Paiement introuvable.'); }
-        if (!in_array((string) $p['status'], MOMO_FINAL_OK, true)) { g_fail(409, 'Seul un paiement confirmé par l\'opérateur peut être remboursé.'); }
         $amt = $num($in['amount'] ?? 0, 'Montant', 0.01);
-        $done = (float) g_query($pdo, "SELECT COALESCE(SUM(amount),0) FROM pay_refunds WHERE payment_id = ? AND status IN ('demande','rembourse')", [$id])->fetchColumn();
-        if ($amt + $done > (float) $p['amount'] + 0.0001) { g_fail(422, 'Le total des remboursements dépasserait le montant payé (' . $p['amount'] . ' ' . $p['currency'] . ').'); }
         $reason = $txt($in['reason'] ?? '', 300); if (mb_strlen($reason) < 5) { g_fail(422, 'Motif du remboursement requis.'); }
-        g_query($pdo, 'INSERT INTO pay_refunds (payment_id, church_id, amount, currency, reason, requested_by) VALUES (?,?,?,?,?,?)', [$id, (int) $p['church_id'], $amt, (string) $p['currency'], $reason, (int) $U['id']]);
+        // P-02 : le paiement est verrouillé le temps du contrôle du cumul : deux demandes simultanées ne peuvent plus dépasser le montant payé
+        g_tx($pdo, function () use ($pdo, $id, $amt, $reason, $U) {
+            $p = g_query($pdo, 'SELECT * FROM momo_payments WHERE id = ? FOR UPDATE', [$id])->fetch();
+            if (!$p) { g_fail(404, 'Paiement introuvable.'); }
+            if (!in_array((string) $p['status'], MOMO_FINAL_OK, true)) { g_fail(409, 'Seul un paiement confirmé par l\'opérateur peut être remboursé.'); }
+            $done = (float) g_query($pdo, "SELECT COALESCE(SUM(amount),0) FROM pay_refunds WHERE payment_id = ? AND status IN ('demande','rembourse')", [$id])->fetchColumn();
+            if ($amt + $done > (float) $p['amount'] + 0.0001) { g_fail(422, 'Le total des remboursements dépasserait le montant payé (' . $p['amount'] . ' ' . $p['currency'] . ').'); }
+            g_query($pdo, 'INSERT INTO pay_refunds (payment_id, church_id, amount, currency, reason, requested_by) VALUES (?,?,?,?,?,?)', [$id, (int) $p['church_id'], $amt, (string) $p['currency'], $reason, (int) $U['id']]);
+        });
         pay_audit($pdo, $U, 'refund_request', 'pay#' . $id, ['amount' => $amt]);
         g_json(200, ['ok' => true]);
     }
@@ -170,7 +179,17 @@ switch ($act) {
         if ($r['status'] !== 'demande') { g_fail(409, 'Déjà traité.'); }
         $st = ($in['status'] ?? '') === 'refuse' ? 'refuse' : 'rembourse';
         $ref = $txt($in['provider_ref'] ?? '', 80); if ($st === 'rembourse' && $ref === '') { g_fail(422, 'Référence du remboursement chez l\'opérateur requise.'); }
-        g_query($pdo, 'UPDATE pay_refunds SET status = ?, provider_ref = ?, done_by = ?, done_at = CURRENT_TIMESTAMP WHERE id = ? AND status = \'demande\'', [$st, $ref !== '' ? $ref : null, (int) $U['id'], $id]);
+        // P-03 : PAY_REFUND_DUAL=1 → le remboursement doit être validé par un AUTRE super administrateur que celui qui l'a demandé
+        if (g_env('PAY_REFUND_DUAL', '0') === '1' && (int) $r['requested_by'] === (int) $U['id']) { pay_audit($pdo, $U, 'refund_dual_refused', 'refund#' . $id); g_fail(403, 'Double validation requise : un autre super administrateur doit valider ce remboursement.'); }
+        // atomique : changement d'état + contrepassation au grand livre dans la même transaction (tout ou rien)
+        g_tx($pdo, function () use ($pdo, $st, $ref, $U, $id, $r) {
+            $upd = g_query($pdo, 'UPDATE pay_refunds SET status = ?, provider_ref = ?, done_by = ?, done_at = CURRENT_TIMESTAMP WHERE id = ? AND status = \'demande\'', [$st, $ref !== '' ? $ref : null, (int) $U['id'], $id]);
+            if ($upd->rowCount() < 1) { g_fail(409, 'Déjà traité.'); }
+            if ($st === 'rembourse') {      // P-07 : contrepassation traçable au grand livre (aucune opération validée n'est effacée)
+                $pp = g_query($pdo, 'SELECT * FROM momo_payments WHERE id = ?', [(int) $r['payment_id']])->fetch();
+                if ($pp) { pay_ledger_post($pdo, $pp, 'REFUND', (string) $r['amount'], $id); }
+            }
+        });
         pay_audit($pdo, $U, 'refund_' . $st, 'refund#' . $id, ['ref' => $ref]);
         g_json(200, ['ok' => true, 'note' => $st === 'rembourse' ? 'Remboursement enregistré. Le solde de l\'église n\'est pas modifié automatiquement : passez l\'écriture de régularisation en finance.' : 'Demande refusée.']);
     }

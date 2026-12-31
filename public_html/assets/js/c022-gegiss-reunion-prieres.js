@@ -31,10 +31,16 @@
       var m = (d.membres || []).find(function (x) { return String(x.id) === String(c.mid); });
       if (!m) return;
       var k = String(c.mid); if (seen[k]) return; seen[k] = 1;
-      out.push({ mid: String(c.mid), nom: String(m.nom || ''), poste: String(c.poste || 'Comit\u00E9') + (c.dept ? ' \u2014 ' + c.dept : ''), tel: String(m.tel || m.telephone || m.whatsapp || '') });
+      out.push({ mid: String(c.mid), nom: String(m.nom || ''), poste: String(c.poste || 'Comit\u00E9') + (c.dept ? ' \u2014 ' + c.dept : ''), tel: String(m.tel || m.telephone || m.whatsapp || ''), role: 'membre' });
     });
+    /* Mod\u00E9rateur : le Pasteur, sinon le 1er Ancien. Secr\u00E9taire de circonstance : le secr\u00E9taire de l\u2019\u00E9glise. */
+    var mod = out.find(function (c) { return /pasteur/i.test(c.poste); }) || out.find(function (c) { return /(premier|1er|1\u00E8re?)\s*ancien|ancien\s*(principal|sup)/i.test(c.poste); });
+    if (mod) mod.role = 'moderateur';
+    var sec = out.find(function (c) { return c !== mod && /secr[e\u00E9]taire/i.test(c.poste) && !/adjoint/i.test(c.poste); });
+    if (sec) sec.role = 'secretaire';
     return out;
   }
+  function userName(roles) { var d = DBX(), mine = nz(EGL()); var u = d && (d.users || []).find(function (x) { return x && !x.blocked && roles.indexOf(x.role) >= 0 && (!x.eglise || !mine || nz(x.eglise) === mine); }); return u ? String(u.nom || u.login || '') : ''; }
   function roomUrl(code) { var u = new URL('reunion.html', location.href); if (code) u.searchParams.set('code', code); return u.href; }
 
   /* ── Page du module « Réunion en ligne » ── */
@@ -66,7 +72,7 @@
   function detail() {
     var s = R.sessions.find(function (x) { return x.id === R.sel; }) || {};
     var h = '<div style="margin-top:16px;padding:14px;border:2px solid #b8923c;border-radius:12px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h4 style="margin:0">' + esc(s.titre || '') + '</h4><span><button data-ggr="close" ' + (s.status === 'ouverte' ? '' : 'style="display:none"') + '>Terminer</button><button data-ggr="reopen" ' + (s.status === 'ouverte' ? 'style="display:none"' : '') + '>Rouvrir</button> <button data-ggr="hide">Fermer</button></span></div>';
-    h += '<p>Lien de la salle : <input readonly id="ggrLink" value="' + esc(roomUrl('')) + '" style="width:min(420px,100%)"> <button data-ggr="copylink">Copier</button></p>';
+    h += '<p><button class="pri" data-ggr="room">\uD83C\uDF99\uFE0F Acc\u00E9der \u00E0 la salle de r\u00E9union</button> <small class="mut">Chaque membre y entre avec son code personnel. Le mod\u00E9rateur est le Pasteur ou le 1er Ancien ; le secr\u00E9taire de l\u2019\u00E9glise est secr\u00E9taire de s\u00E9ance et r\u00E9dige le compte rendu.</small></p>';
     h += '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Membre</th><th align="left">Poste</th><th align="left">Code personnel</th><th align="left">Pr\u00E9sence</th><th></th></tr></thead><tbody>';
     var live = {}; (R.live || []).forEach(function (p) { live[p.nom + '|' + p.role] = p; });
     R.codes.forEach(function (c) {
@@ -74,7 +80,7 @@
       var st = p.online ? '\uD83D\uDFE2 en ligne' + (p.hand ? ' \u270B' : '') + (p.mic ? ' \uD83C\uDF99\uFE0F' : '') : '\u26AA absent(e)';
       var tel = (c.tel || '').replace(/\D/g, '');
       var msg = 'Bonjour ' + c.nom + ', voici votre code personnel pour la r\u00E9union en ligne du comit\u00E9 \u00AB ' + (s.titre || '') + ' \u00BB : ' + c.code + '\nLien : ' + roomUrl(c.code) + '\nCe code est strictement personnel.';
-      h += '<tr style="border-top:1px solid #eee8da"><td><b>' + esc(c.nom) + '</b></td><td><small>' + esc(c.poste) + '</small></td><td><code style="font-size:15px;font-weight:700">' + esc(c.code) + '</code></td><td><small>' + st + '</small></td><td style="white-space:nowrap"><button data-ggr="copy" data-v="' + esc(msg) + '">Copier le message</button> <a target="_blank" rel="noopener" href="https://wa.me/' + tel + '?text=' + encodeURIComponent(msg) + '"><button type="button">WhatsApp</button></a> <button data-ggr="regen" data-id="' + c.id + '">Nouveau code</button></td></tr>';
+      h += '<tr style="border-top:1px solid #eee8da"><td><b>' + esc(c.nom) + '</b>' + (c.role === 'moderateur' ? ' <small>\u2696\uFE0F Mod\u00E9rateur</small>' : c.role === 'secretaire' ? ' <small>\uD83D\uDCDD Secr\u00E9taire de s\u00E9ance</small>' : '') + '</td><td><small>' + esc(c.poste) + '</small></td><td><code style="font-size:15px;font-weight:700">' + esc(c.code) + '</code></td><td><small>' + st + '</small></td><td style="white-space:nowrap"><button data-ggr="copy" data-v="' + esc(msg) + '">Copier le message</button> <a target="_blank" rel="noopener" href="https://wa.me/' + tel + '?text=' + encodeURIComponent(msg) + '"><button type="button">WhatsApp</button></a> <button data-ggr="regen" data-id="' + c.id + '">Nouveau code</button></td></tr>';
     });
     h += '</tbody></table></div><h4 style="margin-top:14px">Compte rendu et communiqu\u00E9 (r\u00E9serv\u00E9s au comit\u00E9)</h4><textarea id="ggrRep" rows="5" style="width:100%" placeholder="Compte rendu"></textarea><textarea id="ggrCom" rows="3" style="width:100%;margin-top:6px" placeholder="Communiqu\u00E9"></textarea><p><button class="pri" data-ggr="saverep">Enregistrer</button></p></div>';
     return h;
@@ -86,7 +92,7 @@
     if (q('ggrCancel')) q('ggrCancel').onclick = function () { q('ggrForm').style.display = 'none'; };
     if (q('ggrCreate')) q('ggrCreate').onclick = function () {
       var b = this; b.disabled = true;
-      api('create', { titre: q('ggrT').value, date: q('ggrD').value, members: committee().map(function (c) { return { mid: c.mid, nom: c.nom, poste: c.poste }; }) }).then(function (r) {
+      api('create', { titre: q('ggrT').value, date: q('ggrD').value, members: committee().map(function (c) { return { mid: c.mid, nom: c.nom, poste: c.poste, role: c.role }; }), moderateur_nom: userName(['pasteur', 'ancien_sup']), secretaire_nom: userName(['secretaire']) }).then(function (r) {
         R.msg = ''; toast('Codes g\u00E9n\u00E9r\u00E9s.'); return openSession(r.id, true);
       }).catch(function (e) { b.disabled = false; R.msg = String((e && e.message) || 'Erreur'); paint(); });
     };
@@ -95,7 +101,7 @@
       if (a === 'open') return openSession(+b.dataset.id);
       if (a === 'hide') { R.sel = null; clearInterval(R.timer); return paint(); }
       if (a === 'copy') return copy(b.dataset.v);
-      if (a === 'copylink') return copy(roomUrl(''));
+      if (a === 'room') { window.open(roomUrl(''), '_blank', 'noopener'); return; }
       if (a === 'regen') return api('regen', { id: R.sel, code_id: +b.dataset.id }).then(function () { return openSession(R.sel); });
       if (a === 'close' || a === 'reopen') return api('status', { id: R.sel, status: a === 'close' ? 'close' : 'ouverte' }).then(function () { loadList(); });
       if (a === 'saverep') return api('report_set', { id: R.sel, report: q('ggrRep').value, communique: q('ggrCom').value }).then(function () { toast('Enregistr\u00E9.'); });

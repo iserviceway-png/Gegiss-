@@ -26,7 +26,23 @@ $pdo = g_db();
 $act = (string) ($_GET['a'] ?? '');
 if (g_is_pg($pdo)) { g_query($pdo, "SELECT set_config('app.scope', 'all', false)"); }
 
-function pt_norm(string $s): string { return ua_norm($s); }
+function pt_norm(string $s): string
+{
+    /* normalisation indépendante des locales du serveur : accents retirés à la main, minuscules, lettres/chiffres seuls */
+    $s = mb_strtolower(trim($s), 'UTF-8');
+    $s = strtr($s, ['à'=>'a','á'=>'a','â'=>'a','ä'=>'a','ã'=>'a','å'=>'a','ç'=>'c','è'=>'e','é'=>'e','ê'=>'e','ë'=>'e','ì'=>'i','í'=>'i','î'=>'i','ï'=>'i','ñ'=>'n','ò'=>'o','ó'=>'o','ô'=>'o','ö'=>'o','õ'=>'o','ù'=>'u','ú'=>'u','û'=>'u','ü'=>'u','ý'=>'y','ÿ'=>'y','œ'=>'oe','æ'=>'ae','’'=>' ',"'"=>' ']);
+    return trim((string) preg_replace('/[^a-z0-9]+/', ' ', $s));
+}
+/** Même personne si les mots du nom sont les mêmes, quel que soit l'ordre (Nom Postnom Prénom / Prénom Nom) ; un nom à 2 mots peut être contenu dans l'autre. */
+function pt_same_name(string $a, string $b): bool
+{
+    $x = array_values(array_filter(explode(' ', pt_norm($a)))); $y = array_values(array_filter(explode(' ', pt_norm($b))));
+    if (!$x || !$y) { return false; }
+    sort($x); sort($y);
+    if ($x === $y) { return true; }
+    [$small, $big] = count($x) <= count($y) ? [$x, $y] : [$y, $x];
+    return count($small) >= 2 && !array_diff($small, $big);
+}
 function pt_digits(string $s): string { return preg_replace('/\D/', '', $s); }
 function pt_same_phone(string $a, string $b): bool
 {
@@ -68,7 +84,7 @@ function pt_member_by(PDO $pdo, string $nom, string $tel): array
     $rows = g_query($pdo, "SELECT m.id, m.church_id, m.full_name, m.phone, m.legacy_id, m.email, m.status, a.pin_hash, a.failed_attempts, a.locked_until
         FROM members m LEFT JOIN member_access a ON a.member_id = m.id WHERE right(regexp_replace(coalesce(m.phone,''), '[^0-9]', '', 'g'), 9) = ? LIMIT 200", [$last])->fetchAll();
     foreach ($rows as $r) {
-        if (pt_norm((string) $r['full_name']) === pt_norm($nom) && pt_same_phone((string) $r['phone'], $tel)) { $out[] = $r; }
+        if (pt_same_name((string) $r['full_name'], $nom) && pt_same_phone((string) $r['phone'], $tel)) { $out[] = $r; }
     }
     return $out;
 }
@@ -76,6 +92,11 @@ function pt_issue(PDO $pdo, array $m): array
 {
     $ch = g_query($pdo, 'SELECT nom FROM churches WHERE id = ?', [(int) $m['church_id']])->fetch();
     return ['id' => (string) ($m['legacy_id'] ?? $m['id']), 'sid' => (int) $m['id'], 'nom' => $m['full_name'], 'eglise' => $ch['nom'] ?? null, 'church_id' => (int) $m['church_id'], 'tel' => (string) ($m['phone'] ?? '')];
+}
+/** Vrai si le compte membre est verrouillé (locked_until dans le futur). */
+function pt_row_locked(array $r): bool
+{
+    return !empty($r['locked_until']) && ua_ts((string) $r['locked_until']) > time();
 }
 /** Verifie un code pour une liste de candidats ; gere les compteurs de member_access. */
 function pt_check_code(PDO $pdo, array $cands, string $code): array
@@ -85,13 +106,13 @@ function pt_check_code(PDO $pdo, array $cands, string $code): array
     $locked = false; $hit = null;
     foreach ($cands as $r) {
         if (!$r['pin_hash']) { continue; }
-        if ((int) ($r['left_s'] ?? 0) > 0) { $locked = true; continue; }
+        if (pt_row_locked($r)) { $locked = true; continue; }   // verrou par membre (la colonne left_s n'était jamais lue : le verrou ne s'appliquait pas)
         if (password_verify($code, (string) $r['pin_hash'])) { $hit = $r; break; }
     }
     if (!$hit) {
         g_rate_count('portail_membre_ip', 900, true);
         foreach ($cands as $r) {
-            if (!$r['pin_hash']) { continue; }
+            if (!$r['pin_hash'] || pt_row_locked($r)) { continue; }   // un compte déjà verrouillé n'est ni compté ni déverrouillé par un nouvel échec
             $n = (int) $r['failed_attempts'] + 1;
             g_query($pdo, 'UPDATE member_access SET failed_attempts = ?, locked_until = ? WHERE member_id = ?', [$n >= 5 ? 0 : $n, $n >= 5 ? gmdate('Y-m-d H:i:s', time() + 900) : null, (int) $r['id']]);
         }
@@ -131,6 +152,7 @@ if ($method === 'POST' && $act === 'membre_email_login') {
 }
 
 /* ─────────── membre : reinitialisation du code (envoi par e-mail) ─────────── */
+if ($method === 'POST' && $act === 'membre_reset' && g_env('MEMBER_LOGIN_ENABLED', '0') !== '1') { g_fail(503, 'Ce service n\'est pas encore configuré, merci d\'entrer en contact avec l\'administrateur système.'); }   // réinitialisation membre DÉSACTIVÉE
 if ($method === 'POST' && $act === 'membre_reset') {
     $in = g_input();
     $nom = g_str($in['nom'] ?? null, 'nom', 2, 150);
@@ -178,6 +200,11 @@ if ($method === 'POST' && in_array($act, ['fed_state', 'fed_fail', 'fed_ok'], tr
     g_rate_count('portail_fed_ip', 900, true);
     $r = pt_fed_row($pdo, $key);
     if ($act === 'fed_state') { g_json(200, pt_fed_state($r)); }
+    /* Ces deux actions sont ouvertes sans clé d'application : elles ne sont acceptées que si le serveur a LUI-MÊME vu, depuis cette adresse,
+       un vrai échec / une vraie réussite de connexion fédérale (fed_auth.php). Impossible donc de bloquer le compte d'autrui ou de remettre les compteurs à zéro. */
+    $mk = $act === 'fed_ok' ? 'fedmark_ok' : 'fedmark_fail';
+    if (g_rate_count($mk . ':' . $key, 900, false) <= g_rate_count($mk . 'used:' . $key, 900, false)) { g_json(200, pt_fed_state($r)); }
+    g_rate_count($mk . 'used:' . $key, 900, true);
     $dev = pt_device(is_array($in['device'] ?? null) ? $in['device'] : []);
     $email = pt_email($in['email'] ?? '');
     if ($act === 'fed_ok') {

@@ -172,7 +172,8 @@ if ($act === 'delete') {
     $id = (string) ($in['id'] ?? '');
     $cur = fi_find($pdo, $church, $id);
     if (!$cur) { g_fail(404, 'Écriture introuvable.'); }
-    fi_need($U, $cur['entry_type'] === 'SORTIE' ? 'S' : 'E', 'delete');
+    fi_need($U, $cur['entry_type'] === 'SORTIE' ? 'S' : 'E', 'delete');   // audit 30/12 : droit du module + verrou financier exigés AUSSI pour un administrateur muni d'un ordre
+    ua_delete_gate($pdo, $U, 'finances', $id);   // MAJ 08/12-SEC : suppression = superadmin, ou admin sur ORDRE du superadmin
     try { g_tx($pdo, function () use ($pdo, $U, $church, $cur) {
     soldes_guard($pdo, $church, array_keys(soldes_flat($pdo, $church)), function () use ($pdo, $U, $church, $cur) {
         g_query($pdo, 'INSERT INTO data_trash (entity, entity_id, church_id, payload, deleted_by) VALUES (?,?,?,?,?)', ['finance', (string) $cur['legacy_id'], $church, json_encode(fi_out($cur), JSON_UNESCAPED_UNICODE), (int) $U['id']]);

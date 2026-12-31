@@ -12,7 +12,7 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/userauth.php';
 
-const MA_TTL = 7200;            // 2 h
+const MA_TTL = 86400;           // 24 h
 const MA_MAX_FAILS = 5;
 const MA_LOCK_SECONDS = 900;
 

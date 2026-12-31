@@ -179,6 +179,16 @@ if ($act === 'threads' && $method === 'GET') {
     g_json(200, ['ok' => true, 'fils' => $out]);
 }
 
+/* MAJ 19/12 : liste des membres de MON église (nom seulement), pour écrire à un membre sans chercher. */
+if ($act === 'members' && $method === 'GET') {
+    $rows = gc_all($pdo, $ch, static function () use ($pdo, $ch, $me) {
+        return g_query($pdo, "SELECT id, full_name FROM members WHERE church_id = ? AND id <> ? AND COALESCE(status, '') NOT IN ('Transféré', 'Décédé', 'Radié', 'Exclu') ORDER BY full_name LIMIT 2000", [$ch, $me])->fetchAll();
+    });
+    $out = [];
+    foreach ($rows as $r) { $n = trim((string) $r['full_name']); if ($n !== '') { $out[] = ['id' => (int) $r['id'], 'nom' => $n]; } }
+    g_json(200, ['ok' => true, 'membres' => $out]);
+}
+
 if ($act === 'search' && $method === 'GET') {
     $q = trim((string) ($_GET['q'] ?? ''));
     if (mb_strlen($q) < 3 || mb_strlen($q) > 60) { g_fail(422, 'Tapez au moins 3 lettres.'); }
@@ -227,6 +237,62 @@ if ($act === 'send' && $method === 'POST') {
     [$type, $text, $payload] = gc_clean($in);
     $id = gc_insert($pdo, $t, $ch, 'm', $me, (string) $M['full_name'], $type, $text, $payload);
     g_json(201, ['ok' => true, 'id' => $id]);
+}
+
+/* ───────────── MAJ 18/12 : appels vocaux entre membres (signalisation ; actifs seulement si CALLS_ENABLED=1) ───────────── */
+if (in_array($act, ['call_ice', 'call_sig', 'call_poll', 'call_incoming'], true)) {
+    if (g_env('CALLS_ENABLED', '0') !== '1') { g_fail(503, 'Ce service n\'est pas encore configuré, merci d\'entrer en contact avec l\'administrateur système.'); }
+    $pg = g_is_pg($pdo); $idc = $pg ? 'BIGSERIAL PRIMARY KEY' : 'BIGINT AUTO_INCREMENT PRIMARY KEY'; $tsc = $pg ? 'TIMESTAMPTZ' : 'TIMESTAMP';
+    try { $pdo->exec("CREATE TABLE IF NOT EXISTS gm_call_sig (id $idc, thread VARCHAR(90) NOT NULL, from_id BIGINT NOT NULL, kind VARCHAR(10) NOT NULL, data TEXT, created_at $tsc NOT NULL DEFAULT CURRENT_TIMESTAMP)"); } catch (Throwable $e) { error_log('[GEGISS] gm_call_sig: ' . $e->getMessage()); }
+    $cut = gmdate('Y-m-d H:i:s', time() - 600);
+    if ($act === 'call_ice' && $method === 'GET') {
+        $cfg = static function (string $k, string $d = ''): string {
+            $v = g_env($k, ''); if ($v !== '') { return $v; }
+            static $ini = null;
+            if ($ini === null) { $ini = []; $f = dirname(__DIR__, 2) . '/config/turn.ini'; if (is_file($f)) { $a = @parse_ini_file($f, false, INI_SCANNER_RAW); if (is_array($a)) { $ini = $a; } } }
+            $x = isset($ini[$k]) ? trim((string) $ini[$k], " \t\"'") : ''; return $x !== '' ? $x : $d;
+        };
+        $urls = static function (string $raw, array $sc): array {
+            $o = []; foreach (explode(',', $raw) as $u) { $u = trim($u); if ($u !== '' && preg_match('/^(' . implode('|', $sc) . '):[A-Za-z0-9.\-\[\]:]+(\?transport=(udp|tcp))?$/i', $u) === 1) { $o[] = $u; } }
+            return array_values(array_unique($o));
+        };
+        $stun = $urls($cfg('CALL_STUN_URLS', 'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302'), ['stun', 'stuns']);
+        $turn = $urls($cfg('TURN_URLS'), ['turn', 'turns']); $secret = $cfg('TURN_SECRET'); $ttl = max(300, min(86400, (int) $cfg('TURN_TTL', '3600')));
+        $srv = []; if ($stun) { $srv[] = ['urls' => $stun]; }
+        if ($turn && $secret !== '') { $u = (string) (time() + $ttl) . ':m' . $me; $srv[] = ['urls' => $turn, 'username' => $u, 'credential' => base64_encode(hash_hmac('sha1', $u, $secret, true))]; }
+        elseif ($turn && $cfg('TURN_USERNAME') !== '' && $cfg('TURN_PASSWORD') !== '') { $srv[] = ['urls' => $turn, 'username' => $cfg('TURN_USERNAME'), 'credential' => $cfg('TURN_PASSWORD')]; }
+        header('Cache-Control: no-store');
+        g_json(200, ['ok' => true, 'iceServers' => $srv, 'turn' => (bool) $turn]);
+    }
+    if ($act === 'call_sig' && $method === 'POST') {
+        $in = g_input(40000); $t = (string) ($in['thread'] ?? ''); $k = (string) ($in['kind'] ?? '');
+        if (!str_starts_with($t, 'd|') || !gc_member_thread_ok($t, $M)) { g_fail(403, 'Appel non autorisé.'); }
+        if (!in_array($k, ['offer', 'answer', 'ice', 'hangup'], true)) { g_fail(422, 'Signal invalide.'); }
+        if (g_rate_count('gccall', 60, false) >= 240) { g_fail(429, 'Trop de signaux : patientez.'); }
+        g_rate_count('gccall', 60, true);
+        $d = mb_substr((string) ($in['data'] ?? ''), 0, 20000);
+        try { g_query($pdo, 'DELETE FROM gm_call_sig WHERE created_at < ?', [$cut]); } catch (Throwable $e) {}
+        g_query($pdo, 'INSERT INTO gm_call_sig (thread, from_id, kind, data, created_at) VALUES (?,?,?,?,?)', [$t, $me, $k, $d, gc_now()]);
+        g_json(201, ['ok' => true]);
+    }
+    if ($act === 'call_poll' && $method === 'GET') {
+        $t = (string) ($_GET['thread'] ?? ''); if (!str_starts_with($t, 'd|') || !gc_member_thread_ok($t, $M)) { g_fail(403, 'Appel non autorisé.'); }
+        $rows = g_query($pdo, 'SELECT id, kind, data FROM gm_call_sig WHERE thread = ? AND id > ? AND from_id <> ? AND created_at > ? ORDER BY id LIMIT 100', [$t, max(0, (int) ($_GET['after'] ?? 0)), $me, $cut])->fetchAll();
+        g_json(200, ['ok' => true, 'signaux' => array_map(static fn ($r) => ['id' => (int) $r['id'], 'kind' => $r['kind'], 'data' => (string) $r['data']], $rows)]);
+    }
+    if ($act === 'call_incoming' && $method === 'GET') {
+        $since = gmdate('Y-m-d H:i:s', time() - 40);
+        $o = g_query($pdo, "SELECT id, thread, from_id FROM gm_call_sig WHERE kind = 'offer' AND from_id <> ? AND created_at > ? AND (thread LIKE ? OR thread LIKE ?) ORDER BY id DESC LIMIT 5", [$me, $since, 'd|' . $me . '|%', 'd|%|' . $me])->fetchAll();
+        foreach ($o as $r) {
+            if (!gc_member_thread_ok((string) $r['thread'], $M)) { continue; }
+            $fin = g_query($pdo, "SELECT 1 FROM gm_call_sig WHERE thread = ? AND id > ? AND kind IN ('answer','hangup')", [(string) $r['thread'], (int) $r['id']])->fetchColumn();
+            if ($fin) { continue; }
+            $nm = gc_all($pdo, $ch, static function () use ($pdo, $r) { return g_query($pdo, 'SELECT full_name FROM members WHERE id = ?', [(int) $r['from_id']])->fetchColumn(); });
+            g_json(200, ['ok' => true, 'appel' => ['thread' => (string) $r['thread'], 'offre' => (int) $r['id'], 'de' => (string) ($nm ?: 'Membre')]]);
+        }
+        g_json(200, ['ok' => true, 'appel' => null]);
+    }
+    g_fail(405, 'Méthode non autorisée.');
 }
 
 g_fail(404, 'Action inconnue.');

@@ -143,5 +143,6 @@ function pay_member_cfg(PDO $pdo, int $churchId): array
             $ops = $f; $cur = pay_country_currencies($c); $max = min($max, (float) $c['amount_max']);
         }
     }
-    return ['operators' => $ops, 'currencies' => $cur, 'max_amount' => $max, 'country' => $country, 'ops_info' => (object) $info];
+    $byCur = []; foreach ($cur as $x) { $byCur[$x] = ($c && strtoupper((string) $c['currency']) !== strtoupper((string) $x)) ? momo_max_for((string) $x) : min(momo_max_for((string) $x), $max); }
+    return ['operators' => $ops, 'currencies' => $cur, 'max_amount' => $max, 'max_by_currency' => $byCur, 'country' => $country, 'ops_info' => (object) $info];
 }

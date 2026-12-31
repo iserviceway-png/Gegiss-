@@ -67,6 +67,8 @@ var ACTS=[
  {t:'Campagne de collecte pour le temple',a:addDays(-3),b:addDays(4),lieu:'Quartiers de la commune',rol:'Responsable d’équipe'},
  {t:'Journée missionnaire',a:addDays(9),b:addDays(9),lieu:'Église Gloire',rol:'Animateur'},
  {t:'Concert de fin d’année',a:addDays(30),b:addDays(30),lieu:'Salle des fêtes',rol:'Organisation'}];
+/* Connecté à un serveur : aucune valeur d'exemple ne doit subsister (tout est remplacé par les données réelles du membre). */
+if(window.GMSRV){ME.nom='';ME.ini='?';ME.eglise='';ME.depuis='';ME.tel='';ME.choriste=false;ME.club='';ME.dept='';ME.deptRole='';ACTS.length=0;MEMBERS_LOCAL.length=0;MEMBERS_CENTRAL.length=0;CONTACTS[0].name='Pasteur de mon église'}
 var REQ_KINDS=[
  {id:'transfert',l:'Demande de transfert',ic:'🔁',to:'Pasteur + Secrétariat',steps:['Envoyée','Reçue par le secrétariat','Avis du pasteur','Décision de la commission','Lettre prête']},
  {id:'deplacement',l:'Information de déplacement',ic:'🧳',to:'Pasteur + Secrétariat',steps:['Envoyée','Reçue','Enregistrée au dossier']},
@@ -630,9 +632,19 @@ function answerCall(){var a=INC;if(!a)return;INC=null;var c=null;Object.keys(S.c
 
 /* ───────────── Démarrage ───────────── */
 /* Services réels : notifications, demande au secrétariat, reçus Dîmes et Offrandes, assistance pastorale, rappels, attributions (lecture seule) */
+/* Activités de mes départements et activités dont je suis responsable (lues dans la base, lecture seule) */
+function actsCard(){
+  var L=(ACTS||[]).slice().sort(function(a,b){return a.a<b.a?-1:1}),up=L.filter(function(x){return (x.b||x.a)>=TODAY}),pa=L.filter(function(x){return (x.b||x.a)<TODAY}).reverse().slice(0,6);
+  function li(x){var d=x.a&&x.a!==x.b&&x.b?fd(x.a)+' → '+fd(x.b):(x.a?fd(x.a):'');return '<div class="gm-li"><div class="gm-ic">📅</div><div class="m"><b>'+E(x.t)+'</b><span>'+E(d)+(x.lieu?' · '+E(x.lieu):'')+(x.rol?' · '+E(x.rol):'')+'</span></div></div>'}
+  var h='<div class="gm-card"><h3>📅 Activités</h3>';
+  if(!L.length)return h+'<p class="gm-mut" style="margin:0">Aucune activité enregistrée pour vos départements pour le moment.</p></div>';
+  if(up.length)h+='<div class="gm-mut" style="font-size:12px;margin:4px 0">À venir</div>'+up.map(li).join('');
+  if(pa.length)h+='<div class="gm-mut" style="font-size:12px;margin:8px 0 4px">Récentes</div>'+pa.map(li).join('');
+  return h+'</div>'}
 function vSrv(){
   var h='';
   ['notifs','demande','recus','assist','rappels','taches'].forEach(function(k){h+='<div class="gmx" data-gmx="'+k+'"></div>'});
+  h+=actsCard();
   h+='<div class="gm-card"><button class="gm-btn sec" data-act="hym">🎶 Hymnes (français · tshiluba)</button></div>';
   return h+'<div class="gm-card"><button class="gm-btn sec" data-act="gmxout">Se déconnecter</button></div>';
 }

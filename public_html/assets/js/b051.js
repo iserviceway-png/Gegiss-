@@ -28,11 +28,11 @@ function lockState(){try{return JSON.parse(lsg('egl_lock')||'{}')}catch(e){retur
     return r}})();
 
 /* ---- 2. inactivité ---- */
-const IDLE=20*60*1000,WARN=IDLE-60*1000;let last=Date.now(),warned=false;
+const IDLE=20*60*1000,WARN=IDLE-60*1000;let last=Date.now(),warned=false;window.__ggAct=Date.now();const __ggBump=()=>{window.__ggAct=Date.now()};window.addEventListener('message',__ggBump);setInterval(()=>{document.querySelectorAll('iframe').forEach(f=>{try{const d=f.contentDocument;if(d&&!d.__ggH){d.__ggH=1;['mousemove','mousedown','keydown','touchstart','scroll','click'].forEach(ev=>d.addEventListener(ev,__ggBump,{passive:true,capture:true}))}}catch(e){}})},3000);
 ['mousemove','mousedown','keydown','touchstart','scroll','click'].forEach(ev=>document.addEventListener(ev,()=>{last=Date.now();warned=false},{passive:true,capture:true}));
 setInterval(()=>{try{
   const logged=!!(MEv()||(window._fedSession&&window._fedSession.user));if(!logged){last=Date.now();return}
-  const idle=Date.now()-last;
+  const idle=Date.now()-Math.max(last,window.__ggAct||0);
   if(idle>=WARN&&!warned&&idle<IDLE){warned=true;try{toast('🔒','Session bientôt fermée','Sans action, vous serez déconnecté(e) dans 1 minute.',()=>{last=Date.now();warned=false})}catch(e){}}
   if(idle>=IDLE){try{log('Sécurité : session fermée après 20 min d’inactivité')}catch(e){}try{save()}catch(e){}
     if(typeof closeApp==='function')closeApp('Session fermée après 20 minutes d’inactivité.');else location.reload()}

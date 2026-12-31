@@ -79,7 +79,7 @@ const ST={Membre:'Membre actif',Inactif:'Membre inactif',Censuré:'Membre censur
 const KINDS=[['attestation','Attestation de membre'],['certificat','Certificat'],['visite','Demande de visite'],['priere','Sujet de prière'],['transfert','Demande de transfert'],['autre','Autre demande']];
 const stt={nouvelle:'📨 Envoyée',en_cours:'⏳ En cours',traitee:'✅ Traitée',refusee:'❌ Refusée'};
 async function home(note){const r=await rq('me',{member:MT});const nr=r.s===200?await rq('notifs',{member:MT}):{s:0,j:{}};const NL=(nr.s===200&&nr.j.notifications)||[],NU=(nr.s===200&&nr.j.non_lues)||0;
-  if(r.s===401){MT=null;window.memberUI();const e=$('le');if(e)e.textContent='Votre session a expiré : reconnectez-vous.';return}
+  if(r.s===401){MT=null;window.memberUI();window.__gmSessOk=1;return}
   if(r.s!==200)return msg(r.j.error||'Chargement impossible.');
   const d=r.j,m=d.membre,q=d.qr||{};let qrc='';
   if(q.actif&&q.code&&window.gQR)qrc=`<div style="text-align:center">${window.gQR.svg(q.code,230)}<p class=mut style="font-size:12px">Présentez ce QR au secrétariat. Gardez-le privé.</p></div>`;

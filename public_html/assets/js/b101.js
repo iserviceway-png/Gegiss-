@@ -197,7 +197,7 @@ function S(){const r=REMOTE&&REMOTE.settings&&typeof REMOTE.settings==='object'?
   if(String(o.email||'').trim().toLowerCase()==='issacano@gmail.com')o.email='gegiss@gmail.com';return o}
 function blogList(){return items('blog').sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(+b.u||0)-(+a.u||0))}
 function evList(){return items('events').sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')))}
-function newsList(){const a=items('news').map(x=>({...x,_k:'n'})),b=items('blog').filter(x=>x.cat==='Actualité').map(x=>({...x,_k:'b'}));
+function newsList(){const a=items('news').concat((window.__gActus||[]).filter(g=>g&&g.id&&!(P().del||[]).includes(g.id)&&!items('news').some(y=>y.id===g.id))).map(x=>({...x,_k:'n'})),b=items('blog').filter(x=>x.cat==='Actualité').map(x=>({...x,_k:'b'}));
   const k=x=>String(x.pubAt||x.date||'');return [...a,...b].sort((x,y)=>k(y).localeCompare(k(x))||(+y.u||0)-(+x.u||0))}
 function encList(){return items('enc').sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(+b.u||0)-(+a.u||0))}
 /* églises : uniquement celles enregistrées dans GEGISS (db.eglises, église courante, comptes) ou dans l'export public */
@@ -206,6 +206,7 @@ function churches(){const d=DB(),map=new Map();const F=['nom','adresse','ville',
   safe(()=>{(d&&d.eglises||[]).forEach(e=>put(e))});safe(()=>{if(d&&d.eg&&d.eg.nom)put(d.eg)});
   safe(()=>{(typeof knownEglises==='function'?knownEglises():[]).forEach(n=>put({nom:n}))});
   safe(()=>{(REMOTE&&Array.isArray(REMOTE.eglises)?REMOTE.eglises:[]).forEach(e=>put(e))});
+  safe(()=>{(window.__srvEglises||[]).forEach(e=>put(e))});
   const gc=geoCacheGet();const all=[...map.values()];
   all.forEach(c=>{if(!fin(c.lat)||!fin(c.lng)){const g=gc[N(c.nom)];if(g&&fin(g.lat)&&fin(g.lng)){c.lat=String(g.lat);c.lng=String(g.lng);c.approx='1'}}});
   /* synchronisation : une même église (identifiant, lieu Google ou même nom au même endroit) n'apparaît qu'une fois */
@@ -397,7 +398,7 @@ function heroList(){const ALL=SLIDES.concat(visExtras('hero').map(e=>({p:e.key,t
 function hdChurchLogo(lg){const v=visSlot('logoEglise');if(v&&v.actif===false)return '';const s=(v&&v.src&&VIS_OK.test(v.src))?v.src:((window.GP_IMG&&GP_IMG.logoAdv)||lg||'');return s?`<img src="${E(s)}" alt="Logo de l’Église adventiste du septième jour" data-gpchlogo>`:''}
 function header(cur){const lg=LOGO();const nav=NAV.map(([k,l])=>`<a href="#/${k}" ${cur===k?'aria-current="page"':''}>${l}</a>`).join('');const md=mode(),lb=(md==='member'||md==='federal')?'Mon espace':'Se connecter',la=(md==='member'||md==='federal')?'myspace':'login';
   return `<a class="gp-skip" href="#gpMain" data-skip>Aller au contenu</a><div class="gp-hd" id="gpHd" role="banner"><div class="gp-wrap gp-hdi">
-  ${window.GP_IMG&&(GP_IMG.logoGeg||GP_IMG.logoAdv2)?`<a class="gp-brand2" href="#/" aria-label="GEGISS — Gestion et Administration de l’Église"><img src="${E(GP_IMG.logoAdv2||GP_IMG.logoGeg)}" alt="${GP_IMG.logoAdv2?'Logo de l’Église adventiste du septième jour':'Logo GEGISS'}"${GP_IMG.logoAdv2?' class="gp-lgadv"':''}><span class="gp-brand2t"><b>Église adventiste</b><small>du 7e jour</small></span></a>`:`<a class="gp-brand gp-brand-adv" href="#/" aria-label="Accueil"><span><b>Église adventiste</b><small>du 7e jour</small></span></a>`}
+  ${true?`<a class="gp-brand2" href="#/" aria-label="GEGISS — Gestion et Administration de l’Église"><img src="assets/photos/maj/logoGeg.png" alt="Logo GEGISS" class="gp-lgadv gp-lggeg"><span class="gp-brand2t"><b>GEGISS</b><small>Gestion et Administration de l’Église</small></span></a>`:`<a class="gp-brand gp-brand-adv" href="#/" aria-label="Accueil"><span><b>Église adventiste</b><small>du 7e jour</small></span></a>`}
   <div class="gp-nav" role="navigation" aria-label="Navigation principale">${nav}</div>
   <button class="gp-btn gp-btn-navy gp-btn-sm gp-login" type="button" data-act="${la}">${lb}</button>
   <a class="gp-brand gp-brand-adv gp-brand-r" id="gpChLogo" href="#/" aria-label="GEGISS — Accueil"><span><b>GEGISS</b></span>${hdChurchLogo(lg)}</a>
@@ -596,7 +597,7 @@ function geoCacheGet(){try{const o=JSON.parse(lsg(GCK)||'{}');return o&&typeof o
 function geoCacheSet(k,v){const o=geoCacheGet();o[k]=v;lss(GCK,JSON.stringify(o))}
 let GCBUSY=0;
 async function geocodeMissing(){if(GCBUSY)return 0;GCBUSY=1;let n=0;
- try{const gc=geoCacheGet();const todo=churches().filter(c=>(!fin(c.lat)||!fin(c.lng))&&!gc[N(c.nom)]&&(c.adresse||c.ville||c.commune)).slice(0,6);
+ try{const gc=geoCacheGet();const todo=churches().filter(c=>(!fin(c.lat)||!fin(c.lng))&&!gc[N(c.nom)]&&(c.adresse||c.ville||c.commune)).slice(0,8);
   for(let i=0;i<todo.length;i++){const c=todo[i],q=[c.adresse,c.quartier,c.commune,c.ville,c.pays].filter(Boolean).join(', ');
    try{const p=await nomGeocode(q);geoCacheSet(N(c.nom),p?{lat:p.lat,lng:p.lng,t:NOW()}:{none:1,t:NOW()});if(p)n++}catch(e){break}
    if(i<todo.length-1)await new Promise(r=>setTimeout(r,1100))}}finally{GCBUSY=0}return n}
@@ -678,12 +679,12 @@ function rubCard(c,i){const [h,t,ph,d]=c;const soon=h==='soon';
 function newsHref(x){return x._k==='b'?'#/blog/'+encodeURIComponent(x.id):'#/actualites/'+encodeURIComponent(x.id)}
 function newsDate(x){return String(x.pubAt||x.date||'').slice(0,10)}
 function newsPrev(x){const t=String(x.resume||x.contenu||'').replace(/\s+/g,' ').trim();return t.length>190?t.slice(0,187).replace(/\s+\S*$/,'')+'…':t}
-function newsCard(x,i){return `<article class="gp-card gp-news" data-rv="${(i%3)+1}"><a class="gp-media" href="${newsHref(x)}" tabindex="-1" aria-hidden="true">${itemImg(x,'culte')}<span class="gp-tag">Actualité</span></a>
+function newsCard(x,i){return `<article class="gp-card gp-news" data-rv="${(i%3)+1}"><a class="gp-media" href="${newsHref(x)}" tabindex="-1" aria-hidden="true">${itemImg(x,'culte')}<span class="gp-tag">${E(x.org?((x.orgType?x.orgType+' · ':'')+x.org):'Actualité')}</span></a>
  <div class="gp-cb"><div class="gp-meta">${newsDate(x)?`<span>${IC.cal}Publié le ${E(fdate(newsDate(x)))}</span>`:''}</div><h3>${E(x.titre)}</h3><p>${E(newsPrev(x))}</p><a class="gp-link" href="${newsHref(x)}">Lire l’actualité ${IC.arrow}</a></div></article>`}
 function pageNews(id){const L=newsList();
  if(id){const x=L.find(a=>a.id===id&&a._k==='n');if(!x)return pageHead('Actualité','Actualité introuvable','Cette actualité n’existe pas ou n’est plus publiée.')+`<section class="gp-sec"><div class="gp-wrap"><a class="gp-btn gp-btn-navy" href="#/actualites">Toutes les actualités</a></div></section>`;
-  return `<section class="gp-ph"><div class="gp-wrap"><div class="gp-crumb"><a href="#/">Accueil</a> · <a href="#/actualites">Actualités</a></div><span class="gp-kick">Actualité officielle</span><h1>${E(x.titre)}</h1><p>${newsDate(x)?'Publié le '+E(fdate(newsDate(x),1)):''}</p></div></section>
-  <section class="gp-sec" id="gpMain" tabindex="-1"><div class="gp-wrap"><article class="gp-article"><div class="gp-media">${itemImg(x,'culte','(max-width:800px) 100vw, 760px')}</div><div class="gp-body">${E(x.contenu||'')}</div><p style="margin-top:36px"><a class="gp-btn gp-btn-line" href="#/actualites">← Toutes les actualités</a></p></article></div></section>`}
+  return `<section class="gp-ph"><div class="gp-wrap"><div class="gp-crumb"><a href="#/">Accueil</a> · <a href="#/actualites">Actualités</a></div><span class="gp-kick">${E(x.org?((x.orgType?x.orgType+' · ':'')+x.org):'Actualité officielle')}</span><h1>${E(x.titre)}</h1><p>${newsDate(x)?'Publié le '+E(fdate(newsDate(x),1)):''}</p></div></section>
+  <section class="gp-sec" id="gpMain" tabindex="-1"><div class="gp-wrap"><article class="gp-article"><div class="gp-media">${itemImg(x,'culte','(max-width:800px) 100vw, 760px')}</div><div class="gp-body">${E(x.contenu||'')}</div>${x.lien&&/^https?:\/\//i.test(x.lien)?`<p style="margin-top:18px"><a class="gp-btn gp-btn-gold" href="${E(x.lien)}" target="_blank" rel="noopener noreferrer">Lien officiel ↗</a></p>`:''}<p style="margin-top:36px"><a class="gp-btn gp-btn-line" href="#/actualites">← Toutes les actualités</a></p></article></div></section>`}
  return pageHead('Actualité','Actualités','Les communications officielles de GEGISS, publiées par l’administration. Les plus récentes apparaissent en premier.')+
  `<section class="gp-sec" id="gpMain" tabindex="-1"><div class="gp-wrap">${L.length?`<div class="gp-grid3">${L.map(newsCard).join('')}</div>`:empty('Aucune actualité publiée pour le moment.','Dès qu’un administrateur publie une actualité, elle apparaît ici automatiquement.')}</div></section>`}
 const rubImgs=key=>{const base=RUB[key].imgs.concat(visExtras('rub:'+key).map(e=>[e.key,'','center']));const on=base.filter(i=>visOn(i[0]));return visOrder('rub:'+key,on.map(i=>i[0])).map(k=>{const i=on.find(x=>x[0]===k),v=visSlot(k);return v&&v.titre?[i[0],v.titre,i[2]]:i})};
@@ -813,7 +814,12 @@ function pendingDemands(){return safe(()=>(typeof dm==='function'?dm():[]).filte
 function regList(withPending){const L=churches().map(c=>({nom:c.nom,lat:fin(c.lat)?+c.lat:null,lng:fin(c.lng)?+c.lng:null,placeId:c.placeId||'',approx:c.approx||'',adresse:[c.adresse,c.quartier,c.commune,c.ville,c.pays].filter(Boolean).join(', ')}));return withPending?L.concat(pendingDemands()):L}
 function findDup(c,excl){const ex=excl?N(excl):'';return regList(true).find(x=>(!ex||N(x.nom)!==ex)&&sameChurch(x,c,false))||null}
 /* ---- moteur commun ---- */
-async function nearby(pos,r,withPending,onlyReg){let L=null;GEO.gmErr=0;const rx=r>0?r:50,lim=r>0?r:Infinity;
+let SRVE=null;
+function srvEglises(){if(SRVE&&Date.now()-SRVE.t<300000)return SRVE.p;
+ const P={t:Date.now()};P.p=fj('api/eglises_publiques.php',{},12000).then(j=>{if(j&&Array.isArray(j.eglises)){window.__srvEglises=j.eglises}return true}).catch(()=>false);SRVE=P;return P.p}
+async function nearby(pos,r,withPending,onlyReg){
+ await Promise.race([srvEglises(),new Promise(ok=>setTimeout(ok,6000))]);
+ try{await Promise.race([geocodeMissing(),new Promise(ok=>setTimeout(ok,10000))])}catch(e){}let L=null;GEO.gmErr=0;const rx=r>0?r:50,lim=r>0?r:Infinity;
  if(onlyReg){L=[];L.src='geg'}else{
   if(gmKey()&&!GM_BAD){try{L=await gmNearby(pos.lat,pos.lng,rx);L.src='google'}catch(e){GEO.gmErr=1;L=null}}
   if(!L){L=await osmNearby(pos.lat,pos.lng,rx);L.src='osm'}}
@@ -845,14 +851,19 @@ function geoStatus(){const r=GEO.r,sc=GEO.scope==='geg'?' GEGISS':'',zone=r>0?'d
 function geoList(){if(!GEO.items.length)return GEO.st==='searching'||GEO.st==='asking'?'<div class="gp-nsk"><i></i><i></i><i></i></div>':'';
  const lim=GEO.more?GEO.items.length:12,rest=GEO.items.length-lim;return `<ol class="gp-nl">${GEO.items.slice(0,lim).map((x,i)=>`<li class="gp-ni${GEO.sel===x.id?' on':''}" data-gid="${E(x.id)}"><span class="gp-nin">${i+1}</span><div class="gp-nib"><h3>${E(x.nom)}</h3><p>${x.adresse?E(x.adresse):'<span class="gp-na">Adresse non renseignée sur la carte</span>'}</p>
   <div class="gp-nim"><span class="gp-dist">${IC.pin}${E(fdist(x.dist))} · ≈ ${E(fmin(minTo(x.dist)))}</span>${x.geg?'<span class="gp-tag st-a">Inscrite dans GEGISS</span>':(x.adv?`<span class="gp-tag st-b">${x.advTag?'Adventiste du 7e jour (d’après la carte)':'Adventiste (d’après le nom)'}</span>`:'')}${x.approx?'<span class="gp-tag st-b" title="Position estimée à partir de l’adresse">Position estimée</span>':''}</div>
-  <div class="gp-nia"><button class="gp-link" type="button" data-geosel="${E(x.id)}">Voir sur la carte</button><a class="gp-btn gp-btn-navy gp-btn-sm" href="${E(dirUrl(GEO.pos,x))}" target="_blank" rel="noopener">Itinéraire</a>${x.geg?`<button class="gp-link" type="button" data-fiche="${E(x.geg)}">Fiche détaillée</button>`:''}</div></div></li>`).join('')}</ol>${rest>0?`<button type="button" class="gp-nmore" data-act="geomore">Afficher les ${rest} autres églises</button>`:''}`}
+  ${(()=>{const d=geoDet(x),t=telClean(d.tel);return t?`<p class="gp-ntel"><a href="tel:${E(t)}">📞 ${E(d.tel)}</a></p>`:'<p class="gp-ntel gp-na">📞 Numéro non renseigné</p>'})()}<div class="gp-nia"><button class="gp-link" type="button" data-geosel="${E(x.id)}">Voir sur la carte</button><a class="gp-btn gp-btn-navy gp-btn-sm" href="${E(dirUrl(GEO.pos,x))}" target="_blank" rel="noopener">Itinéraire</a>${x.geg?`<button class="gp-link" type="button" data-fiche="${E(x.geg)}">Fiche détaillée</button>`:''}</div></div></li>`).join('')}</ol>${rest>0?`<button type="button" class="gp-nmore" data-act="geomore">Afficher les ${rest} autres églises</button>`:''}`}
 function bearing(a,b,c,d){const t=x=>x*Math.PI/180;return Math.atan2((d-b)*Math.cos(t((a+c)/2)),(c-a))}
 function radar(){const it=GEO.items.slice(0,40);if(!GEO.pos||!it.length)return '';
  const mx=GEO.r>0?GEO.r:Math.max(1,...it.map(x=>x.dist))*1.08,R=128,C=150;
  const rings=[1/3,2/3,1].map(f=>`<circle cx="${C}" cy="${C}" r="${(R*f).toFixed(1)}" class="gp-rd-r"/><text x="${C+4}" y="${(C-R*f+11).toFixed(1)}" class="gp-rd-t">${E(fdistS(mx*f))}</text>`).join('');
  const pts=it.map((x,i)=>{const th=bearing(GEO.pos.lat,GEO.pos.lng,+x.lat,+x.lng),d=Math.min(1,x.dist/mx)*R,px=C+d*Math.sin(th),py=C-d*Math.cos(th),on=GEO.sel===x.id;
   return `<g class="gp-rd-p${on?' on':''}" data-geosel="${E(x.id)}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)})"><title>${E(x.nom)} — ${E(fdist(x.dist))}</title><circle r="${on?13:10}"/><text y="3.8">${i+1}</text></g>`}).join('');
- return `<svg class="gp-radar" viewBox="0 0 300 300" role="img" aria-label="Carte schématique : ${it.length} église${it.length>1?'s':''} autour de votre position, rayon ${E(rlab(GEO.r).toLowerCase())}">${rings}<line x1="${C}" y1="${C-R}" x2="${C}" y2="${C+R}" class="gp-rd-ax"/><line x1="${C-R}" y1="${C}" x2="${C+R}" y2="${C}" class="gp-rd-ax"/><text x="${C}" y="11" class="gp-rd-n">N</text><circle cx="${C}" cy="${C}" r="6" class="gp-rd-me"><title>Vous êtes ici</title></circle>${pts}</svg>`}
+ /* style « course » : onde de recherche + trajet animé de votre position jusqu'à l'église choisie */
+ const sx=it.find(x=>x.id===GEO.sel);let route='';
+ if(sx){const th=bearing(GEO.pos.lat,GEO.pos.lng,+sx.lat,+sx.lng),d=Math.min(1,sx.dist/mx)*R,ex=C+d*Math.sin(th),ey=C-d*Math.cos(th),mxp=(C+ex)/2+(ey-C)*.18,myp=(C+ey)/2-(ex-C)*.18,pth=`M${C} ${C} Q${mxp.toFixed(1)} ${myp.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  route=`<path d="${pth}" fill="none" stroke="#1d4e89" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 6" opacity=".85"/><circle r="6" fill="#c9a24a" stroke="#fff" stroke-width="2"><animateMotion dur="3.2s" repeatCount="indefinite" path="${pth}"/></circle>`}
+ const sweep=`<circle cx="${C}" cy="${C}" r="8" fill="none" stroke="#1d4e89" stroke-width="2"><animate attributeName="r" from="8" to="${R}" dur="2.6s" repeatCount="indefinite"/><animate attributeName="opacity" from=".6" to="0" dur="2.6s" repeatCount="indefinite"/></circle><circle cx="${C}" cy="${C}" r="7" fill="#1d4e89" stroke="#fff" stroke-width="2.5"/>`;
+ return `<svg class="gp-radar" viewBox="0 0 300 300" role="img" aria-label="Carte schématique : ${it.length} église${it.length>1?'s':''} autour de votre position, rayon ${E(rlab(GEO.r).toLowerCase())}">${rings}<line x1="${C}" y1="${C-R}" x2="${C}" y2="${C+R}" class="gp-rd-ax"/><line x1="${C-R}" y1="${C}" x2="${C+R}" y2="${C}" class="gp-rd-ax"/><text x="${C}" y="11" class="gp-rd-n">N</text><circle cx="${C}" cy="${C}" r="6" class="gp-rd-me"><title>Vous êtes ici</title></circle>${sweep}${route}${pts}</svg>`}
 function geoMap(){if(!GEO.pos)return `<div class="gp-map0">${IC.pin}<b>La carte s’affiche ici</b><small>après votre localisation</small></div>`;
  if(GEO.src==='google'&&!GM_BAD)return '<div class="gp-gmap" id="gpGmap" role="region" aria-label="Carte Google Maps des églises"></div>';
  const x=GEO.items.find(i=>i.id===GEO.sel),rd=radar(),fr=(x||GEO.scope!=='geg')?`<iframe title="Carte Google Maps${x?' — '+E(x.nom):' des églises autour de vous'}" src="${E(embUrl(GEO.pos,x,GEO.r>0?GEO.r:20))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`:'';
@@ -1067,7 +1078,7 @@ async function accApi(route,data){
 function openAcces(){
  if(G('gpAcces'))return;
  const prev=document.activeElement,root=document.createElement('div');root.id='gpAcces';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Connexion GEGISS');
- const lg=window.GP_IMG&&GP_IMG.logoGeg?`<img class="ga-logo" src="${E(GP_IMG.logoGeg)}" alt="Logo GEGISS">`:'';
+ const lg=(window.GP_IMG&&(GP_IMG.logoGeg=GP_IMG.logoGeg||'assets/photos/maj/logoGeg.png'))?`<img class="ga-logo" src="${E(GP_IMG.logoGeg)}" alt="Logo GEGISS">`:'';
  root.innerHTML=`<button type="button" class="ga-x" aria-label="Fermer la connexion" data-ga-x>${IC.close}</button>
  <main class="screen on" id="ga-role"><div class="card">${lg}
   <h1>Connexion GEGISS</h1><p class="sub">Qui êtes-vous ?</p>
@@ -1136,10 +1147,10 @@ function openAcces(){
  setTimeout(()=>{const f=root.querySelector('.role');if(f)f.focus({preventScroll:true})},80)}
 
 function chooser(){if(SITE)return openAcces();const ov=modal(`<h2 id="gpDlgT">Se connecter</h2><p class="gp-sub">Choisissez votre profil pour accéder à l’espace GEGISS qui vous correspond.</p>
- <div class="gp-choices">
-  <button class="gp-choice" type="button" data-c="visitor"><span class="gp-ic">${IC.eye}</span><span><b>Visiteur</b><small>Découvrir les églises, écouter les enseignements, écrire à une église.</small></span></button>
-  <button class="gp-choice" type="button" data-c="member"><span class="gp-ic">${IC.id}</span><span><b>Membre</b><small>Avec le code membre remis par le secrétariat de votre église.</small></span></button>
-  <button class="gp-choice" type="button" data-c="federal"><span class="gp-ic">${IC.shield}</span><span><b>Responsable fédéral</b><small>Identifiants professionnels GEGISS. Accès à l’Espace Admin selon vos droits.</small></span></button>
+ <div class="gp-choices gp-choices2">
+  <button class="gp-choice gp-ch-v" type="button" data-c="visitor"><span class="gp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="gp-cbody"><b>Visiteur</b><small>Découvrir les églises, écouter les enseignements, écrire à une église.</small><i class="gp-tag">Sans compte · accès libre</i></span><span class="gp-go" aria-hidden="true">›</span></button>
+  <button class="gp-choice gp-ch-m" type="button" data-c="member"><span class="gp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-3.6 3-5.8 6.5-5.8s6.5 2.2 6.5 5.8"/><path d="M16.5 7.5l2 2 3.5-3.8"/></svg></span><span class="gp-cbody"><b>Membre</b><small>Avec le code membre remis par le secrétariat de votre église.</small><i class="gp-tag">Nom · téléphone · code à 6 chiffres</i></span><span class="gp-go" aria-hidden="true">›</span></button>
+  <button class="gp-choice gp-ch-f" type="button" data-c="federal"><span class="gp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c2.8 3 2.8 15.4 0 18.4M12 2.8c-2.8 3-2.8 15.4 0 18.4"/></svg></span><span class="gp-cbody"><b>Responsable fédéral</b><small>Identifiants professionnels GEGISS. Accès à l’Espace Admin selon vos droits.</small><i class="gp-tag">Mission · Fédération · accès protégé</i></span><span class="gp-go" aria-hidden="true">›</span></button>
  </div><p class="gp-staff">Pasteur, secrétariat, trésorerie ou autre personnel d’église ? <button type="button" data-c="staff">Connexion du personnel</button></p>`);
  ov.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
   if(SITE){closeModal();return goApp({visitor:'visiteur',member:'membre',federal:'federal',staff:'personnel'}[c]||'visiteur')}
@@ -1533,6 +1544,7 @@ const GCX2_HTML=`
       </div>
       <p class="msg" id="g2_msgIn" role="alert"></p>
       <button class="btn" type="submit" id="g2_btnIn">Se connecter <span aria-hidden="true">→</span></button>
+      <button class="btn" type="button" id="g2_btnScan" style="margin-top:8px;background:transparent;border:1px solid currentColor">📷 Scanner ma carte</button>
     </form>
 
     <!-- Réinitialisation -->

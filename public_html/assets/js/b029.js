@@ -190,7 +190,7 @@ async function perform(){
     }
     (isU?db.users:db.fedResp).push(nu);
   }else nu=inRec;
-  if(outRec)inherit(nu,outRec);
+  const __prevEgl=(isU&&!created&&nu&&nu.eglise)||'';if(outRec)inherit(nu,outRec);
   /* identité de la fonction */
   if(isU){nu.role='pasteur';nu.eglise=S.struct;if(!outRec&&!created){nu.perms=Array.isArray(nu.perms)&&nu.perms.length?nu.perms:['accueil'];initActions(nu)}}
   else{nu.fed=fedCode;nu.fedRole=poste;if(!outRec&&!created&&!nu.fedTasks)nu.fedTasks=(typeof defaultFedTasks==='function'?defaultFedTasks(poste):{})}
@@ -206,7 +206,7 @@ async function perform(){
   const a={id:uid(),ts:Date.now(),date:today(),time:hm,level:lvl,structure:lvl==='union'?'Union (UCO)':S.struct,fed:fedCode,union:'UCO',poste:isU?'Pasteur':poste,
     out:outRec?{id:outRec.id,nom:outRec.nom,login:outRec.login||''}:null,in:{id:nu.id,nom:nu.nom,login:nu.login||'',nouveau:created},
     remplacant:!!outRec,motif:S.motif,note:S.note.trim(),by:me.nom,droits:isU?{modules:(nu.perms||[]).length}:{taches:Object.keys(nu.fedTasks||{}).length}};
-  db.affect=affs();db.affect.push(a);
+  db.affect=affs();db.affect.push(a);try{if(window.__ggAffHook)window.__ggAffHook(a,outRec,nu,typeof __prevEgl==='undefined'?'':__prevEgl,S)}catch(x){warn('pasteurs',x)}
   /* publication : communiqué visible dans l'accueil / espace membre / site public (fédéral et union) */
   if(lvl!=='eglise'){
     const fin=new Date(Date.now()+90*864e5).toISOString().slice(0,10);

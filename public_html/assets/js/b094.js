@@ -57,6 +57,7 @@ function schedule(){if(!mode()||!S.ready)return;clearTimeout(S.timer);S.timer=se
 async function chCtx(){if(!S.user&&utok()){const m=await req('auth.php','a=me');if(m.s===200&&m.j&&m.j.user)S.user=m.j.user}
   const u=S.user;const multi=!!(u&&!u.super&&Array.isArray(u.eglises)&&u.eglises.length>1);if(!u||(!u.super&&!multi))return{plain:true};if(multi)S.chs=u.eglises.slice();
   if(!S.chs||!S.chs.length){if(!S.chsP||(S.chsP.done&&Date.now()-S.chsP.t>30000)){const P={t:Date.now()};S.chsP=P;P.p=req('espace_membre.php','a=churches').finally(()=>{P.done=1})}const r=await S.chsP.p;S.chs=(r.s===200&&r.j&&r.j.eglises)||[];if(!S.chs.length)return{err:'la liste des églises du serveur est indisponible (code '+r.s+(r.j&&r.j.error?' : '+r.j.error:'')+')'}}
+  try{window.__srvChurchNames=(S.chs||[]).map(c=>c&&c.nom).filter(Boolean);S.chMaj&&S.chMaj()}catch(e){}
   const nzz=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
   const byName=nm=>{const k=nzz(nm);if(!k)return null;const ex=S.chs.filter(c=>nzz(c.nom)===k);if(ex.length>1)return null; /* V1.84 : deux églises de même nom → jamais devinée */let m=ex[0];if(!m){const c2=S.chs.filter(c=>{const z=nzz(c.nom);return z&&(z.includes(k)||k.includes(z))});if(c2.length===1)m=c2[0]}return m?m.id:null};
   /* aucune église reconnue : on demande une fois à la personne, parmi les églises du serveur (choix gardé pour la session) */
@@ -287,6 +288,9 @@ S.bpCh=S.bpCh||{};
   S.trPull=pull;S.trSoldes=soldes;S.req=req;S.chCtx=chCtx;
   S.setTok=setTok;S.localUser=localUser;S.utok=utok;/* V1.105 : « connecté en tant que » */
   setInterval(()=>{try{if(!on())return;if(!S.trPending()&&(S.sol.dirty||Date.now()-S.sol.t>20000))soldes()}catch(e){}},3000);
+  /* églises du serveur : ajoutées à la liste déroulante de l'en-tête (appareil neuf, données locales vides) */
+  S.chMaj=function(){try{const sel=document.querySelector('header select[onchange^="setAdmEgl"]');if(!sel||typeof knownEglises!=='function')return;const have=new Set([...sel.options].map(o=>o.value));knownEglises().forEach(n=>{if(n&&!have.has(n)){const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)}})}catch(e){}};
+  setInterval(()=>{try{S.chMaj()}catch(e){}},4000);
   setInterval(()=>{try{if(on()&&!S.trPending())pull()}catch(e){}},45000);
   let n0=0;const bt=setInterval(()=>{if(on()){clearInterval(bt);setTimeout(()=>pull().then(soldes),1500)}else if(++n0>120)clearInterval(bt)},1000)})();
 /* V1.87 : Écouter les enseignements ↔ serveur. Publication (admin / superadmin) : fiche + fichiers (audio, PDF, HTML, APK ; 100 Mo max) envoyés au serveur ; écoute publique, téléchargement seulement si l'administrateur l'autorise ; avis du public. La copie du navigateur est conservée. */
@@ -407,7 +411,7 @@ async function sendBatch(ops){try{const X=await chCtx();if(X.plain)return req('m
   for(const [id,list] of grp){for(let k=0;k<list.length;k+=150){const body={a:'batch',ops:list.slice(k,k+150)};if(id)body.church_id=id;const r=await req('membres.php','',body);if(r.s!==200)return r;res.push(...(r.j.results||[]));last=r}}
   return last?{s:200,j:Object.assign({},last.j,{results:res})}:{s:200,j:{ok:true,results:[]}}}catch(e){if(e&&e.net)throw e;return{s:422,j:{error:'erreur interne d\'envoi vers l\'église ('+(e&&e.message||e)+')'}}}}
 /* V08/12-L : conflit de version → fusion automatique champ par champ (mes changements + ceux de l'autre), sans alerte ni retour en arrière */
-function mergeConf(id,x,sentStr){S.mc=S.mc||{};S.mc[id]=(S.mc[id]||0)+1;if(S.mc[id]>3)return false;
+function mergeConf(id,x,sentStr){S.mc=S.mc||{};S.mc[id]=(S.mc[id]||0)+1;if(S.mc[id]>8)return false;
   try{const base=JSON.parse(S.snap.get(id)||'{}'),mine=JSON.parse(sentStr||'{}'),th=x.current.data||{},mg=Object.assign({},th);
     new Set([...Object.keys(base),...Object.keys(mine)]).forEach(k=>{if(k==='id')return;if(JSON.stringify(mine[k])!==JSON.stringify(base[k])){if(k in mine)mg[k]=mine[k];else delete mg[k]}});
     mg.id=mine.id!=null?mine.id:th.id;const m=(db.membres||[]).find(z=>z&&String(z.id)===id);if(!m)return false;
@@ -433,7 +437,7 @@ async function flush(){if(S.busy){S.again=true;return S.busy}
     const bad=[],dups=[];
     r.j.results.forEach(x=>{const id=String(x.id);if(x.status===200||x.status===201){if(x.op==='delete'){S.snap.delete(id);S.ver.delete(id)}else{S.snap.set(id,sent.get(id));S.ver.set(id,x.v)}}else if(x.op==='delete'&&x.status===404){S.snap.delete(id);S.ver.delete(id)}else if(x.status===409&&x.dup)dups.push(x);else if(x.status===409&&x.current&&mergeConf(id,x,sent.get(id)))S.again=true;else bad.push(x)});
     if(dups.length){dupHold(dups,sent)}
-    if(bad.length){const msg=[...new Set(bad.map(b=>b.status===409?'une fiche a été modifiée par quelqu\'un d\'autre':(b.error||('erreur '+b.status))))].join(' ; ');alert('⚠ '+bad.length+' modification(s) de membre refusée(s) par le serveur : '+msg+'.\nLes fiches sont rétablies à leur état enregistré.');await resync()}
+    if(bad.length){const msg=[...new Set(bad.map(b=>b.status===409?'une fiche a été modifiée par quelqu\'un d\'autre':(b.error||('erreur '+b.status))))].join(' ; ');try{const _m=bad.length+' modification(s) de membre non enregistrée(s) : '+msg+'. La fiche a été rechargée depuis le serveur.';if(typeof window.toast==='function')window.toast('⚠️','Fiche mise à jour ailleurs',_m);else console.warn(_m)}catch(e){}/*__ggConfl*/if(!(window.__gegissBad&&window.__gegissBad(bad)))await resync()}
   }while(S.again)}finally{S.busy=null;S.mc={}}})();S.busy=P_;return P_}
 S.flushNow=()=>flush();
 async function resync(){if(S.rs)return;S.rs=1;try{await load();rerender()}catch(e){}finally{S.rs=0}}
@@ -476,7 +480,7 @@ async function srvLogin(orig,args){const l=((document.getElementById('lg')||{}).
   if(prof.must_change_pw){const np=await askNewPw();const c=await req('auth.php','a=change_password',{old_password:pw,new_password:np});if(c.s!==200){setTok(null);return say(c.j.error||'Changement refusé.')}
     const r2=await req('auth.php','a=login',{login:l,password:np},{t:''});if(r2.s!==200){setTok(null);return say('Reconnectez-vous avec le nouveau mot de passe.')}setTok({t:r2.j.token,exp:r2.j.exp*1000,who:prof.login});prof=r2.j.user;pw=np}
   S.user=prof;
-  try{await load()}catch(e){setTok(null);return say('Chargement des membres impossible : '+e.message)}
+  try{await load()}catch(e){setTok(null);return say(/Authentification requise/i.test(e.message)?'Connexion acceptée, mais ce serveur exige encore une clé d\'appareil : le serveur n\'est pas à jour (poussez la dernière version sur GitHub puis laissez Render redéployer). Aucun autre appareil n\'a besoin de clé.':'Chargement des membres impossible : '+e.message)}
   try{reload()}catch(e){}guard();localUser(prof,pw);try{save();save()}catch(e){}
   /* la fiche locale est prête, le mot de passe saisi correspond : le déroulement d'origine (journal, écrans, rôles) continue */
   setTimeout(()=>{try{chip()}catch(e){}},900);return orig.apply(null,args)}

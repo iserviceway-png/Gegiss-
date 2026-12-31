@@ -1,5 +1,3 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /config/
-Disallow: /database/

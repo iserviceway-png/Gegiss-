@@ -204,17 +204,6 @@ function em_staff_member(PDO $pdo, array $U, array $in): array
     if (!$m) { $r = g_query($pdo, $sel . 'member_no = ? LIMIT 2', [$cid, $key])->fetchAll(); if (count($r) === 1) { $m = $r[0]; } }
     $nom = trim((string) ($in['nom'] ?? ''));
     if (!$m && $nom !== '' && strlen($nom) <= 150) { $r = g_query($pdo, $sel . 'lower(btrim(full_name)) = lower(btrim(?)) LIMIT 2', [$cid, $nom])->fetchAll(); if (count($r) === 1) { $m = $r[0]; } }
-    /* Dernier recours : même personne malgré un titre (Fr/Sr), un ordre de noms ou un accent différents, ou même téléphone. */
-    if (!$m && ($nom !== '' || trim((string) ($in['tel'] ?? '')) !== '')) {
-        $key = em_nk($nom); $dg = preg_replace('/\D+/', '', (string) ($in['tel'] ?? '')); $dg = strlen($dg) >= 8 ? substr($dg, -9) : '';
-        $hit = [];
-        foreach (g_query($pdo, 'SELECT id, church_id, full_name, phone, member_no, legacy_id FROM members WHERE church_id = ? LIMIT 6000', [$cid])->fetchAll() as $r) {
-            $okn = $key !== '' && em_nk($r['full_name']) === $key;
-            $okt = $dg !== '' && substr((string) preg_replace('/\D+/', '', (string) $r['phone']), -9) === $dg;
-            if ($okn || ($okt && $key === '')) { $hit[] = $r; }
-        }
-        if (count($hit) === 1) { $m = $hit[0]; }
-    }
     if ($m && trim((string) $m['legacy_id']) === '') { g_query($pdo, 'UPDATE members SET legacy_id = ? WHERE id = ? AND (legacy_id IS NULL OR btrim(legacy_id) = \'\')', ['srv' . (int) $m['id'], (int) $m['id']]); $m['legacy_id'] = 'srv' . (int) $m['id']; }
     if (!$m) { g_fail(404, 'Membre introuvable dans cette église. Si la fiche vient d\'être créée, patientez quelques secondes que l\'enregistrement sur le serveur se termine puis réessayez.'); }
     return $m;
@@ -488,7 +477,7 @@ if (in_array($act, ['me', 'change_code', 'request', 'notifs', 'notif_read', 'pro
 
 /* ───────────── Côté PERSONNEL ───────────── */
 $U = ua_user($pdo);
-$canPin = fn () => ua_can($U, 'membres', 'edit') || ua_can($U, 'membres', 'add') || ua_can($U, 'secretariat', 'edit') || ua_can($U, 'qrCards', 'edit') || ua_can($U, 'qrActiv', 'edit');
+$canPin = fn () => ua_can($U, 'membres', 'edit') || ua_can($U, 'qrCards', 'edit') || ua_can($U, 'qrActiv', 'edit');
 $deny = static function (string $what) use ($U): never { g_security_log('right_denied', 'u=' . $U['id'] . ' ' . $what); g_fail(403, 'Accès refusé : droit insuffisant.'); };
 
 if ($method === 'GET' && $act === 'status') {

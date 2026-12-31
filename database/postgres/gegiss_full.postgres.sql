@@ -4113,7 +4113,7 @@ INSERT INTO "permissions" ("code", "label", "module") VALUES
   ('gouvernance.add', 'Gouvernance — Ajouter', 'gouvernance'),
   ('gouvernance.edit', 'Gouvernance — Modifier', 'gouvernance'),
   ('gouvernance.delete', 'Gouvernance — Supprimer', 'gouvernance') ON CONFLICT DO NOTHING;
-INSERT INTO "role_permissions" ("role_id", "permission_id") SELECT r.id, p.id FROM "roles" r CROSS JOIN "permissions" p WHERE r."code" IN ('admin','secretaire','pasteur','ancien','ancien_sup','tresorier','federation','union') AND p."module" = 'gouvernance' ON CONFLICT DO NOTHING;
+INSERT INTO "role_permissions" ("role_id", "permission_id") SELECT r.id, p.id FROM "roles" r CROSS JOIN "permissions" p WHERE r."code" = 'admin' AND p."module" = 'gouvernance' ON CONFLICT DO NOTHING;
 
 -- [GEGISS-MODULE:proces_verbaux]
 -- GEGISS — module « Procès-verbaux » : tables (rejouable : CREATE TABLE IF NOT EXISTS)
@@ -4177,7 +4177,7 @@ INSERT INTO "permissions" ("code", "label", "module") VALUES
   ('pvgouv.add', 'Procès-verbaux — Ajouter', 'pvgouv'),
   ('pvgouv.edit', 'Procès-verbaux — Modifier', 'pvgouv'),
   ('pvgouv.delete', 'Procès-verbaux — Supprimer', 'pvgouv') ON CONFLICT DO NOTHING;
-INSERT INTO "role_permissions" ("role_id", "permission_id") SELECT r.id, p.id FROM "roles" r CROSS JOIN "permissions" p WHERE r."code" IN ('admin','secretaire','pasteur','ancien','ancien_sup','tresorier','federation','union') AND p."module" = 'pvgouv' ON CONFLICT DO NOTHING;
+INSERT INTO "role_permissions" ("role_id", "permission_id") SELECT r.id, p.id FROM "roles" r CROSS JOIN "permissions" p WHERE r."code" = 'admin' AND p."module" = 'pvgouv' ON CONFLICT DO NOTHING;
 
 -- [GEGISS-MODULE:patrimoine]
 -- GEGISS — module « Patrimoine » : tables (rejouable : CREATE TABLE IF NOT EXISTS)
@@ -4226,7 +4226,7 @@ INSERT INTO "permissions" ("code", "label", "module") VALUES
   ('patrimoine.add', 'Patrimoine — Ajouter', 'patrimoine'),
   ('patrimoine.edit', 'Patrimoine — Modifier', 'patrimoine'),
   ('patrimoine.delete', 'Patrimoine — Supprimer', 'patrimoine') ON CONFLICT DO NOTHING;
-INSERT INTO "role_permissions" ("role_id", "permission_id") SELECT r.id, p.id FROM "roles" r CROSS JOIN "permissions" p WHERE r."code" IN ('admin','secretaire','pasteur','ancien','ancien_sup','tresorier','federation','union') AND p."module" = 'patrimoine' ON CONFLICT DO NOTHING;
+INSERT INTO "role_permissions" ("role_id", "permission_id") SELECT r.id, p.id FROM "roles" r CROSS JOIN "permissions" p WHERE r."code" = 'admin' AND p."module" = 'patrimoine' ON CONFLICT DO NOTHING;
 
 -- [GEGISS-MODULE:pasteurs]
 -- GEGISS — module « Affectation Pasteur » : tables (rejouable : CREATE TABLE IF NOT EXISTS)
@@ -4284,7 +4284,7 @@ INSERT INTO "permissions" ("code", "label", "module") VALUES
   ('pasteurs.add', 'Affectation Pasteur — Ajouter', 'pasteurs'),
   ('pasteurs.edit', 'Affectation Pasteur — Modifier', 'pasteurs'),
   ('pasteurs.delete', 'Affectation Pasteur — Supprimer', 'pasteurs') ON CONFLICT DO NOTHING;
-INSERT INTO "role_permissions" ("role_id", "permission_id") SELECT r.id, p.id FROM "roles" r CROSS JOIN "permissions" p WHERE r."code" IN ('admin','secretaire','pasteur','federation','union') AND p."module" = 'pasteurs' ON CONFLICT DO NOTHING;
+INSERT INTO "role_permissions" ("role_id", "permission_id") SELECT r.id, p.id FROM "roles" r CROSS JOIN "permissions" p WHERE r."code" = 'admin' AND p."module" = 'pasteurs' ON CONFLICT DO NOTHING;
 
 -- [GEGISS-MODULE:sante]
 -- GEGISS — Santé de l'application (rapports de surveillance pour le superadmin). Rejouable.

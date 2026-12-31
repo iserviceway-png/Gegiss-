@@ -136,7 +136,7 @@ function ru_ice(): array
     $ice = [['urls' => ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']]];
     $ini = [];
     $f = dirname(__DIR__, 2) . '/config/turn.ini';
-    if (is_file($f)) { $p = @parse_ini_file($f); if (is_array($p)) { $ini = $p; } }
+    if (is_file($f)) { $p = @parse_ini_file($f, false, INI_SCANNER_RAW); if (is_array($p)) { foreach ($p as $k => $v) { $ini[$k] = trim((string) $v, " \t\"'"); } } }
     $cfg = static fn (string $k): string => (string) (g_env($k, '') !== '' ? g_env($k, '') : ($ini[$k] ?? ''));
     $urls = array_values(array_filter(array_map('trim', explode(',', $cfg('TURN_URLS'))), static fn ($u) => preg_match('/^turns?:/', $u) === 1));
     if ($urls) {
@@ -168,7 +168,7 @@ function ru_by_token(PDO $pdo, string $tok): array
 }
 function ru_people(PDO $pdo, int $sid): array
 {
-    $rows = g_query($pdo, 'SELECT id, nom, poste, role, last_seen, mic, hand, hand_at, forced_mute, floor, joined_at FROM reunion_codes WHERE session_id = ? ORDER BY (CASE WHEN role = \'moderateur\' THEN 0 ELSE 1 END), nom', [$sid])->fetchAll();
+    $rows = g_query($pdo, 'SELECT id, nom, poste, role, last_seen, mic, hand, hand_at, forced_mute, floor, joined_at FROM reunion_codes WHERE session_id = ? ORDER BY (CASE WHEN role = \'moderateur\' THEN 0 WHEN role = \'secretaire\' THEN 1 ELSE 2 END), nom', [$sid])->fetchAll();
     $now = ru_now(); $out = [];
     foreach ($rows as $r) {
         $out[] = ['id' => (int) $r['id'], 'nom' => $r['nom'], 'poste' => (string) $r['poste'], 'role' => $r['role'],
@@ -197,14 +197,20 @@ if (!$public) {
             $ins = static function (string $mid, string $nom, string $poste, string $role) use ($pdo, $sid): void {
                 g_query($pdo, 'INSERT INTO reunion_codes (session_id, code, mid, nom, poste, role) VALUES (?,?,?,?,?,?)', [$sid, ru_code($pdo), $mid, $nom, $poste, $role]);
             };
-            $ins('', 'Modérateur', 'Modérateur de la réunion', 'moderateur');
+            $hasMod = false; $hasSec = false;
             foreach ($mem as $m) {
                 if (!is_array($m)) { continue; }
                 $mid = ru_txt($m['mid'] ?? '', 64); $nom = ru_txt($m['nom'] ?? '', 160);
                 if ($nom === '' || isset($seen[$mid . '|' . $nom])) { continue; }
-                $seen[$mid . '|' . $nom] = 1; $ins($mid, $nom, ru_txt($m['poste'] ?? '', 160), 'membre'); $n++;
+                $role = (string) ($m['role'] ?? 'membre');
+                if ($role === 'moderateur' && !$hasMod) { $hasMod = true; }
+                elseif ($role === 'secretaire' && !$hasSec) { $hasSec = true; }
+                else { $role = 'membre'; }
+                $seen[$mid . '|' . $nom] = 1; $ins($mid, $nom, ru_txt($m['poste'] ?? '', 160), $role); $n++;
                 if ($n >= 200) { break; }
             }
+            if (!$hasMod) { $ins('', ru_txt($in['moderateur_nom'] ?? '', 160) ?: 'Modérateur', 'Pasteur ou premier ancien (modérateur)', 'moderateur'); }
+            if (!$hasSec) { $ins('', ru_txt($in['secretaire_nom'] ?? '', 160) ?: 'Secrétaire de séance', 'Secrétaire de l\'église (secrétaire de circonstance)', 'secretaire'); }
             return $sid;
         });
         g_json(200, ['ok' => true, 'id' => $res, 'codes' => g_query($pdo, 'SELECT id, code, mid, nom, poste, role FROM reunion_codes WHERE session_id = ? ORDER BY id', [$res])->fetchAll()]);
@@ -253,7 +259,7 @@ if ($act === 'join') {
     if (g_rate_count('reujoin', 600, false) >= 40) { header('Retry-After: 600'); g_fail(429, 'Trop d\'essais. Réessayez dans quelques minutes.'); }
     $code = strtoupper(ru_txt($in['code'] ?? '', 20));
     $r = preg_match('/^REU-[A-Z0-9]{4}-[A-Z0-9]{4}$/', $code) ? g_query($pdo, 'SELECT c.*, s.titre, s.date_at, s.status AS sstatus FROM reunion_codes c JOIN reunion_sessions s ON s.id = c.session_id WHERE c.code = ?', [$code])->fetch() : false;
-    if (!$r) { g_rate_count('reujoin', 600, true); usleep(random_int(200000, 450000)); g_fail(404, 'Code inconnu. Vérifiez le code reçu du secrétariat.'); }
+    if (!$r) { g_rate_count('reujoin', 600, true); usleep(random_int(200000, 450000)); g_fail(404, 'Code Erronée, Contactez Le secrétariat de votre Église.'); }
     if ($r['sstatus'] !== 'ouverte') { g_fail(423, 'Cette réunion est terminée.'); }
     $tok = bin2hex(random_bytes(16));
     g_query($pdo, 'UPDATE reunion_codes SET token = ?, joined_at = ?, last_seen = ?, mic = 0, hand = 0 WHERE id = ?', [$tok, ru_now(), ru_now(), (int) $r['id']]);
@@ -262,7 +268,7 @@ if ($act === 'join') {
 }
 $me = ru_by_token($pdo, (string) ($in['token'] ?? ''));
 $sid = (int) $me['session_id']; $mid = (int) $me['id'];
-$isMod = $me['role'] === 'moderateur';
+$isMod = $me['role'] === 'moderateur'; $isSec = $me['role'] === 'secretaire';
 if ($me['sstatus'] !== 'ouverte' && $act !== 'report') { g_json(200, ['ok' => true, 'ended' => true, 'people' => ru_people($pdo, $sid), 'signals' => []]); }
 
 if ($act === 'poll') {
@@ -276,7 +282,7 @@ if ($act === 'poll') {
     if (random_int(1, 20) === 1) { g_query($pdo, 'DELETE FROM reunion_signals WHERE created_at < ?', [ru_now() - 120000]); }
     $people = ru_people($pdo, $sid);
     $mine = null; foreach ($people as $p) { if ($p['id'] === $mid) { $mine = $p; } }
-    g_json(200, ['ok' => true, 'people' => $people, 'online' => count(array_filter($people, static fn ($p) => $p['online'])), 'me' => $mine, 'mod' => $isMod,
+    g_json(200, ['ok' => true, 'people' => $people, 'online' => count(array_filter($people, static fn ($p) => $p['online'])), 'me' => $mine, 'mod' => $isMod, 'sec' => $isSec,
         'signals' => array_map(static fn ($x) => ['from' => (int) $x['from_id'], 'data' => json_decode((string) $x['payload'], true)], $sig), 'now' => ru_now()]);
 }
 if ($act === 'hand') {
@@ -318,10 +324,10 @@ if ($act === 'mod') {
 }
 if ($act === 'report') {
     $s = g_query($pdo, 'SELECT report, communique, titre FROM reunion_sessions WHERE id = ?', [$sid])->fetch();
-    g_json(200, ['ok' => true, 'titre' => $s['titre'], 'report' => (string) $s['report'], 'communique' => (string) $s['communique'], 'editable' => $isMod]);
+    g_json(200, ['ok' => true, 'titre' => $s['titre'], 'report' => (string) $s['report'], 'communique' => (string) $s['communique'], 'editable' => $isSec]);
 }
 if ($act === 'report_set_mod') {
-    if (!$isMod) { g_fail(403, 'Réservé au modérateur.'); }
+    if (!$isSec) { g_fail(403, 'Le compte rendu est rédigé par le secrétaire de séance.'); }
     g_query($pdo, 'UPDATE reunion_sessions SET report = ?, communique = ? WHERE id = ?', [mb_substr((string) ($in['report'] ?? ''), 0, 60000), mb_substr((string) ($in['communique'] ?? ''), 0, 20000), $sid]);
     g_json(200, ['ok' => true]);
 }
